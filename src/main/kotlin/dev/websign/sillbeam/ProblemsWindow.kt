@@ -173,6 +173,7 @@ class ProblemsPanel(
 
 class ProblemsWindow : ToolWindowFactory {
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
+        toolWindow.title = "Sillbeam"
         val service = project.getService(AnalysisService::class.java)
         val root = Path.of(project.basePath ?: return)
         val panel = ProblemsPanel(project, root, { service.request() }, { service.cancel() }, { service.requestOriginalDiagnostics() }) { finding ->
@@ -193,7 +194,7 @@ class ProblemsWindow : ToolWindowFactory {
         })
         val content = ContentFactory.getInstance().createContent(panel, "", false)
         content.setPreferredFocusableComponent(panel.search)
-        val lifetime = Disposer.newDisposable("Sillbeam Problems content")
+        val lifetime = Disposer.newDisposable("Sillbeam content")
         Disposer.register(lifetime, panel)
         Disposer.register(lifetime, Disposable { if (service.onUpdate === update) service.onUpdate = null })
         content.setDisposer(lifetime)

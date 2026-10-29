@@ -2,17 +2,19 @@
     <id>dev.websign.sillbeam.phpstorm</id>
     <name>Sillbeam for PhpStorm</name>
     <vendor>WebSign</vendor>
-    <description><![CDATA[Displays real Sillbeam Core v0.2.0 architecture findings in PHP editors and Sillbeam Problems. Local PHP only.]]></description>
+    <resource-bundle>messages.SillbeamBundle</resource-bundle>
+    <description><![CDATA[Displays real Sillbeam Core v0.2.0 architecture findings in PHP editors and the Sillbeam tool window. Local PHP only.]]></description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.jetbrains.php</depends>
     <extensions defaultExtensionNs="com.intellij">
+        <iconMapper mappingFile="SillbeamIconMappings.json"/>
         <postStartupActivity implementation="dev.websign.sillbeam.SillbeamStartup"/>
         <externalAnnotator language="PHP" implementationClass="dev.websign.sillbeam.SillbeamAnnotator"/>
         <projectConfigurable instance="dev.websign.sillbeam.SillbeamConfigurable" displayName="Sillbeam" id="dev.websign.sillbeam.settings"/>
-        <toolWindow id="Sillbeam Problems" anchor="bottom" factoryClass="dev.websign.sillbeam.ProblemsWindow"/>
+        <toolWindow id="Sillbeam Problems" icon="/icons/toolWindowSillbeam.svg" anchor="bottom" factoryClass="dev.websign.sillbeam.ProblemsWindow"/>
     </extensions>
     <actions>
-        <action id="Sillbeam.RunArchitecture" class="dev.websign.sillbeam.RunArchitectureAction" text="Run Sillbeam Architecture Check" description="Run a full Core architecture analysis">
+        <action id="Sillbeam.RunArchitecture" class="dev.websign.sillbeam.RunArchitectureAction" icon="/icons/sillbeam.svg" text="Run Sillbeam Architecture Check" description="Run a full Core architecture analysis">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
     </actions>

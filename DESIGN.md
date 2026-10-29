@@ -1,4 +1,4 @@
-# Sillbeam Problems UI contract
+# Sillbeam UI contract
 
 Native JetBrains tool window for developers. Core v0.2.0 is the sole authority for diagnosis content. English UI follows Core's original headings.
 
@@ -12,3 +12,5 @@ Native JetBrains tool window for developers. Core v0.2.0 is the sole authority f
 - Native summary counts findings, fatals, modules/projects directly from JSON; timing comes from the snapshot. Diagnosis count/order remain in Core's original header. Do not infer missing counts.
 - Prepare document and layout off EDT; batch decorations, search and large folding work. Reject stale background presentation and release native editor resources with content disposal.
 - Keep existing project coordinator, cancellation, save modes and editor highlighting. Hover retains the correct original finding until an official Core group/finding mapping exists; no invented grouped advice.
+
+Branding: supplied original Sillbeam mark; visible tool-window name Sillbeam, internal ID Sillbeam Problems unchanged. Native 40px plugin logo, 13/16/20px tool-window variants and 16px action icon include light/dark assets. No modification of IDE help/diagnostic icons.

@@ -1,6 +1,8 @@
-# Sillbeam for PhpStorm 0.1.2
+# Sillbeam for PhpStorm 0.1.3
 
-**0.1.2: Core-Diagnosen als zentrale native Ansicht, technische Evidenz standardmäßig eingeklappt. Build und 32 Tests erfolgreich; interaktive grafische Gesamtabnahme bleibt offen.**
+**0.1.3: Originales Sillbeam-Logo in Plugin-Verwaltung, Tool Window und Prüfen-Aktion; das Fenster heißt jetzt „Sillbeam“. Die interne ID bleibt kompatibel.**
+
+[Branding und verwendete Logo-Varianten](docs/branding.md). Die lesbare Core-Hauptansicht aus 0.1.2 bleibt erhalten. Build und 33 Tests erfolgreich. Nach Installation des Updates PhpStorm neu starten.
 
 Aktuelle UI-Struktur, Core-Vergleich und Prüfgrenzen: [Zentrale lesbare Core-Ansicht](docs/readable-core-view.md). Frühere technische Umsetzung: [CLI-Diagnosen 0.1.1](docs/cli-diagnostics.md).
 
@@ -15,7 +17,7 @@ Lokales Kotlin-Plugin für **Sillbeam Core exakt v0.2.0** (`websign-dev/sillbeam
 - Pro Projekt ein Worker und maximal ein Analyseprozess. Neue Änderungen machen alte Ergebnisse ungültig, laufende Prozesse werden kontrolliert beendet. Prozessargumente werden ohne Shell übergeben. Timeout standardmäßig 30 Sekunden, konfigurierbar.
 - Ausführung: `php bin/console sillbeam:architecture --format=json` mit Projektwurzel als Arbeitsverzeichnis. Alle Regelcodes werden generisch verarbeitet. Exit 1 ist ein gewöhnliches Ergebnis; Exit 2 wird sichtbar als unvollständig ausgewiesen und behält verfügbare Findings.
 - External Annotator zeigt Fehlerunterstreichung auf der gemeldeten Zeile mit Regelcode und Originalmeldung. Kontextabhängige nächste Schritte kommen aus der Core-Originalansicht; das generische JSON-Suggestion-Feld bleibt technisch zugänglich. Ohne Datei/Zeile wird keine Position erfunden. Versionsabgleich erfolgt über Snapshot-Identität und tatsächlichen Datei-/Dokumentinhalt.
-- **Sillbeam Problems** stellt die echten Core-Diagnosen zentral in einem nativen, umbrochenen IDE-Textviewer dar. Vorhandene Abschnittsüberschriften werden betont; technische Abschnitte und Original-Findings sind zunächst eingeklappt. Wichtige Warnungen und nächste Schritte bleiben sichtbar.
+- **Sillbeam** stellt die echten Core-Diagnosen zentral in einem nativen, umbrochenen IDE-Textviewer dar. Vorhandene Abschnittsüberschriften werden betont; technische Abschnitte und Original-Findings sind zunächst eingeklappt. Wichtige Warnungen und nächste Schritte bleiben sichtbar.
 - Der sichtbare Diagnosebereich lädt `sillbeam:architecture --all --no-ansi -v` einmal pro Snapshot über denselben Worker und Cache. Bei verborgenem Tool Window läuft kein zusätzlicher Textaufruf. Core selbst liefert Gruppen, Reihenfolge, Anzahl und Erklärungstexte. Das Plugin baut daraus keine vermeintlich echten Diagnoseobjekte.
 - **Original Core Output** klappt denselben vollständigen Dokumenttext auf. **Find**, **Previous**, **Next** und **Next section** navigieren lokal. Kein Core-Prozess durch Auswahl, Suche, Hover, Falten oder Umschalten.
 - **Locations** zeigt die sekundären Fundstellen neben der Hauptansicht bei breiten Fenstern beziehungsweise darunter bei schmalen. **Technical details** bleibt standardmäßig geschlossen. Datei- und Zeilennavigation verwendet ausschließlich tatsächlich vorhandene Angaben.
@@ -46,16 +48,16 @@ Optional kann statt des Downloads der Ziel-IDE eine lokal installierte **passend
 
 `localIde` ist eine Build-Option und kein fester benutzerspezifischer Pfad. Die Tests benötigen lokales PHP 8.4+ im PATH und die Composer-Fixture. Der normale Plugin-Betrieb verwendet bevorzugt den in PhpStorm gewählten **lokalen** PHP-Interpreter; ein absolutes Executable in Settings → Sillbeam überschreibt ihn ausdrücklich. Remote-/Docker-Interpreter werden nicht ausgeführt.
 
-Die ZIP entsteht unter `build/distributions/sillbeam-phpstorm-0.1.2.zip`. `runIde` startet eine separate Sandbox. Der Wrapper mit Unix- und Windows-Startskripten und Wrapper-JAR ist enthalten.
+Die ZIP entsteht unter `build/distributions/sillbeam-phpstorm-0.1.3.zip`. `runIde` startet eine separate Sandbox. Der Wrapper mit Unix- und Windows-Startskripten und Wrapper-JAR ist enthalten.
 
 ## Installation
 
 1. PhpStorm 2026.2 öffnen.
 2. **Settings → Plugins → Zahnrad → Install Plugin from Disk**.
-3. `build/distributions/sillbeam-phpstorm-0.1.2.zip` auswählen und gegebenenfalls IDE neu starten.
+3. `build/distributions/sillbeam-phpstorm-0.1.3.zip` auswählen und gegebenenfalls IDE neu starten.
 4. Ein lokales Symfony-Projekt mit installiertem Core v0.2.0 öffnen.
 5. Lokalen PHP-Interpreter konfigurieren oder in **Settings → Sillbeam** ein PHP-Executable angeben.
-6. **View → Tool Windows → Sillbeam Problems** öffnen.
+6. **View → Tool Windows → Sillbeam** öffnen.
 
 ## Testen mit echter Anwendung
 
