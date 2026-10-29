@@ -9,8 +9,9 @@ object DiagnosticsPresentation {
         val report = snapshot.report
         val outcome = if (!report.complete) "Architecture analysis unavailable" else if (report.valid) "Architecture valid" else "Architecture violations found"
         val duration = snapshot.durationMs?.let { " · $it ms" } ?: ""
+        val counts = listOfNotNull(report.moduleCount?.let { "$it modules" }, report.projectCount?.let { "$it projects" }).joinToString(" · ")
         return "$outcome\n${report.findings.size} findings · ${report.findings.count { it.severity == "fatal" }} fatal errors · " +
-            (if (report.complete) "Analysis complete" else "Analysis incomplete — available evidence only") + duration
+            (if (report.complete) "Analysis complete" else "Analysis incomplete — available evidence only") + (if (counts.isEmpty()) "" else " · $counts") + duration
     }
     fun location(root: Path, finding: Finding): String {
         val file = finding.file ?: return "General architecture finding"

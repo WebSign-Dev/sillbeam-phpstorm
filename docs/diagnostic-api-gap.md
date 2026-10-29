@@ -1,5 +1,7 @@
 # Befund: Warum die aktuelle Oberfläche das CLI-Ziel verfehlt
 
+> Stand des Vorgänger-Builds 0.1.1. Die aktuelle erlaubte v0.2.0-Rückfalloberfläche in 0.1.2 ist in [readable-core-view.md](readable-core-view.md) beschrieben. Die Grenze einer semantischen nativen Gruppenzuordnung bleibt bestehen.
+
 Stand: 29. Oktober 2026. Grundlage: Nutzer-Screenshot und unveränderter Core-Tag v0.2.0, Commit cf2f4102ad7c15db30ad5c5af21852bc2aaec99a.
 
 ## Tatsächlicher Fehler im Plugin

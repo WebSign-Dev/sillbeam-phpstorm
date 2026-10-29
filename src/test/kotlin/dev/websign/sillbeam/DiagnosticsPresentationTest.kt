@@ -20,6 +20,7 @@ class DiagnosticsPresentationTest {
         assertEquals(finding.suggestion, finding.context["suggestion"])
         val summary = DiagnosticsPresentation.summary("", Snapshot(report, emptyMap(), 123))
         assertTrue(summary.contains("1 findings")); assertTrue(summary.contains("0 fatal errors"))
+        assertTrue(summary.contains("2 modules")); assertTrue(summary.contains("0 projects"))
         assertTrue(summary.contains("Analysis complete")); assertTrue(summary.contains("123 ms"))
         assertFalse(summary.contains("1 diagnoses"))
         val fatal = ReportParser.parse(javaClass.getResource("/reports/incomplete.json")!!.readText(), 2)

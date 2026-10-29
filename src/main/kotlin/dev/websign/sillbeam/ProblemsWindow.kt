@@ -1,10 +1,12 @@
 package dev.websign.sillbeam
 
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.openapi.wm.ToolWindowManager
+import com.intellij.openapi.wm.ex.ToolWindowManagerListener
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.ui.JBSplitter
@@ -13,53 +15,78 @@ import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.content.ContentFactory
 import com.intellij.util.concurrency.AppExecutorUtil
+import com.intellij.util.ui.UIUtil
+import com.intellij.util.ui.WrapLayout
 import java.awt.BorderLayout
 import java.awt.FlowLayout
-import java.awt.Font
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.nio.file.Path
 import javax.swing.*
 
-/** Native evidence navigation beside an opaque, original Core diagnosis document. */
+/** Core's own readable document is primary; raw evidence is always secondary. */
 class ProblemsPanel(
+    project: Project,
     private val root: Path,
     runCheck: () -> Unit,
     cancel: () -> Unit,
-    loadOriginal: () -> Unit,
+    private val loadOriginal: () -> Unit,
     private val navigate: (Finding) -> Unit,
-) : JPanel(BorderLayout()) {
-    val summary = wrappedText("Analysis status")
+) : JPanel(BorderLayout()), Disposable {
+    val summary = wrappedText("Architecture status").apply { rows = 2 }
+    val cliView = NativeCliView(project)
+    val originalStatus = wrappedText("Core diagnosis status").apply { rows = 1 }
+    val loadButton = JButton("Load Core diagnoses").apply { addActionListener { loadOriginal() } }
+    val referenceToggle = JToggleButton("Original Core Output").apply {
+        toolTipText = "Show the same complete Core text with technical sections expanded"
+        addActionListener { cliView.setOriginalMode(isSelected) }
+    }
+    val locationsToggle = JToggleButton("Locations").apply { addActionListener { locationsPreferenceSet = true; updateLocationsLayout() } }
+    val technicalToggle = JCheckBox("Technical details").apply { addActionListener { technicalPane.isVisible = isSelected; revalidate() } }
+    val search = JTextField(12).apply { accessibleContext.accessibleName = "Find in Core diagnoses" }
     val findingsModel = DefaultListModel<Finding>()
     val findingsList = JBList(findingsModel)
-    val findingDetail = wrappedText("Selected finding and technical details")
-    val originalText = wrappedText("Original Core CLI diagnoses", monospace = true)
-    val originalStatus = wrappedText("Original Core CLI status")
-    val loadButton = JButton("Load original Core diagnoses").apply { addActionListener { loadOriginal() } }
-    val openButton = JButton("Open reported location").apply { addActionListener { openSelection() } }
-    val search = JTextField(14).apply { accessibleContext.accessibleName = "Search original Core diagnoses" }
-    private val tabs = JTabbedPane()
+    val findingDetail = wrappedText("Selected original finding and technical evidence")
+    val openButton = JButton("Open location").apply { addActionListener { openSelection() } }
+    val split = JBSplitter(true, 0.7f)
+    private val technicalPane = JBScrollPane(findingDetail).apply { isVisible = false; preferredSize = java.awt.Dimension(200, 160) }
+    private val locationsPane = JPanel(BorderLayout())
     private var lastSnapshot: Snapshot? = null
-    private var lastOriginalText = ""
+    private var demandedSnapshot: Snapshot? = null
+    private var originalPhase = OriginalPhase.NOT_LOADED
+    private var active = false
+    private var locationsPreferenceSet = false
+    private var disposed = false
     init {
-        summary.rows = 2
+        Disposer.register(this, cliView)
         add(JPanel(BorderLayout()).apply {
-            add(summary, BorderLayout.CENTER)
-            add(JPanel(FlowLayout(FlowLayout.LEADING, 4, 0)).apply {
+            add(summary, BorderLayout.NORTH)
+            add(JPanel(WrapLayout(FlowLayout.LEADING, 4, 2)).apply {
                 add(JButton("Run check").apply { addActionListener { runCheck() } })
                 add(JButton("Cancel").apply { addActionListener { cancel() } })
-            }, BorderLayout.SOUTH)
+                add(referenceToggle); add(locationsToggle)
+            }, BorderLayout.CENTER)
+            add(JPanel(BorderLayout()).apply { add(originalStatus, BorderLayout.CENTER); add(loadButton, BorderLayout.EAST) }, BorderLayout.SOUTH)
         }, BorderLayout.NORTH)
+        val searchBar = JPanel(WrapLayout(FlowLayout.LEADING, 4, 2)).apply {
+            add(JLabel("Find:").apply { labelFor = search }); add(search)
+            add(JButton("Previous").apply { addActionListener { cliView.find(search.text, true) } })
+            add(JButton("Next").apply { addActionListener { cliView.find(search.text) } })
+            add(JButton("Next section").apply { addActionListener { cliView.nextSection() } })
+        }
+        search.addActionListener { cliView.find(search.text) }
+        val main = JPanel(BorderLayout()).apply { add(searchBar, BorderLayout.NORTH); add(cliView, BorderLayout.CENTER) }
+        split.firstComponent = main
+        add(split, BorderLayout.CENTER)
         findingsList.selectionMode = ListSelectionModel.SINGLE_SELECTION
-        findingsList.accessibleContext.accessibleName = "JSON findings and reported locations"
+        findingsList.accessibleContext.accessibleName = "All reported source locations — no inferred diagnosis assignment"
         findingsList.cellRenderer = object : DefaultListCellRenderer() {
             init { putClientProperty("html.disable", true) }
             override fun getListCellRendererComponent(list: JList<*>?, value: Any?, index: Int, selected: Boolean, focus: Boolean): java.awt.Component {
                 val finding = value as Finding
-                val label = DiagnosticsPresentation.location(root, finding) + " · ${finding.rule}"
-                return super.getListCellRendererComponent(list, label, index, selected, focus).also {
-                    toolTipText = finding.description
-                }
+                return super.getListCellRendererComponent(list, DiagnosticsPresentation.location(root, finding), index, selected, focus).also { toolTipText = finding.message }
             }
         }
         findingsList.addListSelectionListener {
@@ -80,45 +107,37 @@ class ProblemsPanel(
             override fun actionPerformed(event: java.awt.event.ActionEvent?) { openSelection() }
         })
         openButton.isEnabled = false
-        val evidence = JPanel(BorderLayout()).apply {
-            add(JBSplitter(true, 0.4f).apply {
-                firstComponent = JBScrollPane(findingsList).apply { horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER }
-                secondComponent = JBScrollPane(findingDetail).apply { horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER }
-            }, BorderLayout.CENTER)
-            add(openButton, BorderLayout.SOUTH)
+        locationsPane.add(JLabel("Reported locations — all findings"), BorderLayout.NORTH)
+        locationsPane.add(JBScrollPane(findingsList).apply { horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER }, BorderLayout.CENTER)
+        locationsPane.add(JPanel(BorderLayout()).apply {
+            add(JPanel(FlowLayout(FlowLayout.LEADING, 4, 2)).apply { add(openButton); add(technicalToggle) }, BorderLayout.NORTH)
+            add(technicalPane, BorderLayout.CENTER)
+        }, BorderLayout.SOUTH)
+        addComponentListener(object : ComponentAdapter() { override fun componentResized(event: ComponentEvent?) { updateLocationsLayout() } })
+    }
+    fun setActive(visible: Boolean) { active = visible; demandVisibleSnapshot() }
+    private fun demandVisibleSnapshot() {
+        val snapshot = lastSnapshot ?: return
+        if (!disposed && active && originalPhase == OriginalPhase.NOT_LOADED && demandedSnapshot !== snapshot) {
+            demandedSnapshot = snapshot
+            loadOriginal()
         }
-        val searchBar = JPanel(FlowLayout(FlowLayout.LEADING, 4, 0)).apply {
-            add(JLabel("Find:").apply { labelFor = search }); add(search)
-            add(JButton("Previous").apply { addActionListener { findText(backwards = true) } })
-            add(JButton("Next").apply { addActionListener { findText() } })
-        }
-        search.addActionListener { findText() }
-        val original = JPanel(BorderLayout()).apply {
-            add(JPanel(BorderLayout()).apply {
-                add(loadButton, BorderLayout.NORTH)
-                add(originalStatus, BorderLayout.CENTER)
-                add(searchBar, BorderLayout.SOUTH)
-            }, BorderLayout.NORTH)
-            add(JBScrollPane(originalText).apply { horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER }, BorderLayout.CENTER)
-        }
-        tabs.addTab("Core diagnoses (original CLI)", original)
-        tabs.addTab("Findings / locations (JSON)", evidence)
-        add(tabs, BorderLayout.CENTER)
+    }
+    private fun updateLocationsLayout() {
+        if (!locationsPreferenceSet) locationsToggle.isSelected = width >= 1000
+        split.setOrientation(width < 1000)
+        split.secondComponent = if (locationsToggle.isSelected) locationsPane else null
+        revalidate(); repaint()
     }
     private fun openSelection() {
         val finding = findingsList.selectedValue ?: return
         if (finding.file != null && finding.line != null) navigate(finding)
     }
-    private fun findText(backwards: Boolean = false) {
-        val query = search.text
-        if (query.isEmpty()) return
-        val text = originalText.text
-        val index = if (backwards) text.lastIndexOf(query, (originalText.selectionStart - 1).coerceAtLeast(-1), ignoreCase = true).let { if (it < 0) text.lastIndexOf(query, ignoreCase = true) else it }
-            else text.indexOf(query, originalText.selectionEnd, ignoreCase = true).let { if (it < 0) text.indexOf(query, ignoreCase = true) else it }
-        if (index >= 0) { originalText.requestFocusInWindow(); originalText.select(index, index + query.length) }
-    }
     fun update(status: String, snapshot: Snapshot?, original: OriginalView) {
+        if (disposed) return
         summary.text = DiagnosticsPresentation.summary(status, snapshot)
+        summary.foreground = if (snapshot != null && !snapshot.report.complete) UIUtil.getContextHelpForeground()
+            else if (snapshot != null && !snapshot.report.valid) UIUtil.getErrorForeground() else UIUtil.getLabelForeground()
         if (snapshot !== lastSnapshot) {
             val selected = findingsList.selectedValue
             findingsModel.clear()
@@ -127,51 +146,57 @@ class ProblemsPanel(
             else if (!findingsModel.isEmpty) findingsList.selectedIndex = 0
             else { findingDetail.text = ""; openButton.isEnabled = false }
             lastSnapshot = snapshot
+            locationsToggle.text = "Locations (${findingsModel.size()})"
         }
         val current = original.takeIf { snapshot != null && it.owner === snapshot } ?: OriginalView()
+        originalPhase = current.phase
         loadButton.isEnabled = snapshot != null && current.phase in setOf(OriginalPhase.NOT_LOADED, OriginalPhase.ERROR)
-        loadButton.text = if (current.phase == OriginalPhase.ERROR) "Retry original Core diagnoses" else "Load original Core diagnoses"
+        loadButton.isVisible = current.phase in setOf(OriginalPhase.NOT_LOADED, OriginalPhase.ERROR)
+        loadButton.text = if (current.phase == OriginalPhase.ERROR) "Retry Core diagnoses" else "Load Core diagnoses"
         originalStatus.text = when (current.phase) {
-            OriginalPhase.NOT_LOADED -> if (snapshot == null) "Run a check to obtain a current result." else "Diagnosis groups, counts and explanations are in the original Core view. Load on demand."
-            OriginalPhase.LOADING -> "Loading original Core diagnoses…"
-            OriginalPhase.READY -> "Original Core output · ${current.durationMs} ms · Group numbers apply only to this run."
+            OriginalPhase.NOT_LOADED -> if (snapshot == null) "Run a check to obtain a current result." else "Core diagnoses load when this window is visible."
+            OriginalPhase.LOADING -> "Loading Core diagnoses…"
+            OriginalPhase.READY -> "Core v0.2.0 · ${current.durationMs} ms · Group numbers belong only to this run."
             OriginalPhase.ERROR -> current.error ?: "Core CLI execution failed"
         }
-        val output = if (current.phase == OriginalPhase.READY) current.text else ""
-        if (output != lastOriginalText) {
-            originalText.text = output; originalText.caretPosition = 0; lastOriginalText = output
-        }
+        cliView.showOutput(if (current.phase == OriginalPhase.READY) current.text else "")
         search.isEnabled = current.phase == OriginalPhase.READY
+        referenceToggle.isEnabled = current.phase == OriginalPhase.READY
+        demandVisibleSnapshot()
     }
-    private fun wrappedText(name: String, monospace: Boolean = false): JBTextArea = JBTextArea().apply {
-        isEditable = false; lineWrap = true; wrapStyleWord = true
+    private fun wrappedText(name: String): JBTextArea = JBTextArea().apply {
+        isEditable = false; lineWrap = true; wrapStyleWord = true; font = UIUtil.getLabelFont()
         accessibleContext.accessibleName = name
-        if (monospace) font = Font(Font.MONOSPACED, Font.PLAIN, font.size)
     }
+    override fun dispose() { disposed = true; active = false }
 }
 
 class ProblemsWindow : ToolWindowFactory {
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
         val service = project.getService(AnalysisService::class.java)
         val root = Path.of(project.basePath ?: return)
-        val panel = ProblemsPanel(root, { service.request() }, { service.cancel() }, { service.requestOriginalDiagnostics() }) { finding ->
-            // Resolve disk paths off the UI thread; preserve Core's actual line, never guess one.
+        val panel = ProblemsPanel(project, root, { service.request() }, { service.cancel() }, { service.requestOriginalDiagnostics() }) { finding ->
             AppExecutorUtil.getAppExecutorService().execute {
                 val (path, line) = Locations.navigation(root, finding) ?: return@execute
+                val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path) ?: return@execute
                 ToolWindowManager.getInstance(project).invokeLater {
-                    if (!project.isDisposed) {
-                        val file = LocalFileSystem.getInstance().findFileByNioFile(path) ?: return@invokeLater
-                        OpenFileDescriptor(project, file, line, 0).navigate(true)
-                    }
+                    if (!project.isDisposed && file.isValid) OpenFileDescriptor(project, file, line, 0).navigate(true)
                 }
             }
         }
         val update = { panel.update(service.status, service.snapshots.current, service.originalDiagnostics.view) }
         service.onUpdate = update
         update()
+        panel.setActive(toolWindow.isVisible)
+        project.messageBus.connect(panel).subscribe(ToolWindowManagerListener.TOPIC, object : ToolWindowManagerListener {
+            override fun stateChanged(toolWindowManager: ToolWindowManager) { panel.setActive(toolWindow.isVisible) }
+        })
         val content = ContentFactory.getInstance().createContent(panel, "", false)
-        content.setPreferredFocusableComponent(panel.findingsList)
-        content.setDisposer(Disposable { if (service.onUpdate === update) service.onUpdate = null })
+        content.setPreferredFocusableComponent(panel.search)
+        val lifetime = Disposer.newDisposable("Sillbeam Problems content")
+        Disposer.register(lifetime, panel)
+        Disposer.register(lifetime, Disposable { if (service.onUpdate === update) service.onUpdate = null })
+        content.setDisposer(lifetime)
         toolWindow.contentManager.addContent(content)
     }
 }

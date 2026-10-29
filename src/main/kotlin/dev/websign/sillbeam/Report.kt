@@ -8,7 +8,7 @@ import java.nio.file.Path
 data class Finding(val rule: String, val severity: String, val message: String, val file: String?, val line: Int?, val suggestion: String?, val context: Map<String, String?> = emptyMap()) {
     val description: String get() = "[$rule] $message"
 }
-data class Report(val valid: Boolean, val complete: Boolean, val findings: List<Finding>)
+data class Report(val valid: Boolean, val complete: Boolean, val findings: List<Finding>, val moduleCount: Int? = null, val projectCount: Int? = null)
 object ReportParser {
     fun parse(json: String, exit: Int): Report {
         try {
@@ -35,7 +35,7 @@ object ReportParser {
                 Finding(f["rule"].asString, severity, f["message"].asString, string("file"), line, string("suggestion"), context.entrySet().associate { (key, value) -> key to if (value.isJsonNull) null else value.asString })
             }.distinct()
             require(!valid || findings.isEmpty())
-            return Report(valid, complete, findings)
+            return Report(valid, complete, findings, obj["modules"].asJsonArray.size(), obj["projects"].asJsonArray.size())
         } catch (e: Exception) {
             throw IllegalArgumentException(e.message ?: "Invalid Core JSON", e)
         }

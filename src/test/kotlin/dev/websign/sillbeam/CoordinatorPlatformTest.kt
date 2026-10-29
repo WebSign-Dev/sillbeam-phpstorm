@@ -82,6 +82,10 @@ os.execv(${JsonPrimitive(php.toString())}, [${JsonPrimitive(php.toString())}] + 
         assertEquals(callsBeforeOriginal + 1, Files.readAllLines(calls).size)
         val exactCore = LocalProcess.run(listOf(php.toString(), "bin/console", "sillbeam:architecture", "--all", "--no-ansi", "-v"), root, 30)
         assertEquals(exactCore.stdout, service.originalDiagnostics.view.text)
+        val nativeLayout = CliTextLayout.prepare(exactCore.stdout)
+        assertEquals(exactCore.stdout, nativeLayout.text)
+        assertTrue(nativeLayout.sections.any { it.title == "TECHNICAL DETAILS" && it.foldEnd != null })
+        assertTrue(nativeLayout.sections.any { it.title == "POSSIBLE NEXT STEPS" && it.foldEnd == null })
         assertFalse(service.originalDiagnostics.view.text.contains("\u001b"))
         assertTrue(service.originalDiagnostics.view.text.contains("WHAT IS WRONG"))
         repeat(5) { service.requestOriginalDiagnostics() }

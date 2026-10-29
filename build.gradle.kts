@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 group = "dev.websign.sillbeam"
-version = "0.1.1"
+version = "0.1.2"
 repositories {
     mavenCentral()
     intellijPlatform { defaultRepositories() }
@@ -25,4 +25,7 @@ intellijPlatform {
         ideaVersion { sinceBuild = "262"; untilBuild = "262.*" }
     }
 }
-tasks.test { systemProperty("sillbeam.integration.root", layout.projectDirectory.dir("integration/app").asFile.absolutePath) }
+tasks.test {
+    systemProperty("sillbeam.integration.root", layout.projectDirectory.dir("integration/app").asFile.absolutePath)
+    systemProperty("sillbeam.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+}

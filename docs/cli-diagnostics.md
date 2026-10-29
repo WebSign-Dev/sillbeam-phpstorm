@@ -1,5 +1,7 @@
 # CLI-konforme Diagnosedarstellung — 29. Oktober 2026
 
+> Stand des Vorgänger-Builds 0.1.1. Die aktuelle erlaubte v0.2.0-Rückfalloberfläche in 0.1.2 ist in [readable-core-view.md](readable-core-view.md) beschrieben. Die Grenze einer semantischen nativen Gruppenzuordnung bleibt bestehen.
+
 ## Umsetzung
 
 Die bestehende JSON-Prüfung, Projektkoordination, Core-Erkennung, Einstellungen und Editor-Pipeline bleiben erhalten. `Sillbeam Problems` besitzt jetzt zwei klar getrennte Ansichten:
