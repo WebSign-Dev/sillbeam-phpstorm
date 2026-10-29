@@ -1,0 +1,58 @@
+{
+    "schema_version": 1,
+    "status": "violations",
+    "valid": false,
+    "complete": true,
+    "findings": [
+        {
+            "rule": "code.unknown_class",
+            "message": "Cannot resolve referenced class \"App\\Missing\\Unknown\".",
+            "context": {
+                "class": "App\\Missing\\Unknown",
+                "file": "__PROJECT__/src/Module/A/Consumer.php",
+                "line": 3,
+                "module": "App\\Module\\A\\AModule",
+                "project": null,
+                "suggestion": "Correct the class name or import, restore the class, or configure its Composer autoload mapping and regenerate the autoloader."
+            },
+            "severity": "error"
+        }
+    ],
+    "modules": [
+        {
+            "id": "a",
+            "class": "App\\Module\\A\\AModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Module/A",
+            "descriptor": "__PROJECT__/src/Module/A/AModule.php",
+            "declared_dependencies": [],
+            "observed_dependencies": [],
+            "references": [],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        },
+        {
+            "id": "b",
+            "class": "App\\Module\\B\\BModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Module/B",
+            "descriptor": "__PROJECT__/src/Module/B/BModule.php",
+            "declared_dependencies": [],
+            "observed_dependencies": [],
+            "references": [],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        }
+    ],
+    "projects": []
+}

@@ -1,0 +1,35 @@
+
+  SILLBEAM CORE  / Architecture
+  ────────────────────────────────────────────────────────────────────────────
+  ✕ Architecture violations found
+  1 finding · 1 diagnosis · 3 modules · 1 projects
+
+  ────────────────────────────────────────────────────────────────────────────
+  01 Private module used outside its Project
+  1 finding · Project boundary
+
+    A → Shop / Hidden
+    A/Consumer.php:1
+    +2 related locations (see -v)
+
+    WHAT IS WRONG
+      Access crosses a private Project boundary. Reported class:
+      App\Project\Shop\Module\Hidden\Secret. Module: A. Target: Shop / Hidden.
+
+    ! IMPORTANT CONTEXT
+      Shop / Hidden is private to Project Shop. Declaring a dependency does
+      not grant access across this boundary.
+
+    POSSIBLE NEXT STEPS
+      1. Domain option: Keep the implementation in its owning Project, or move
+      reusable contracts into a shared module and update the reference or
+      dependency. Rerun architecture analysis.
+
+    ORIGINAL FINDINGS
+      A/Consumer.php:1: Module "a" uses
+      "App\Project\Shop\Module\Hidden\Secret" from module "hidden": access to
+      this private module is forbidden. At: A/Consumer.php:1
+
+  ────────────────────────────────────────────────────────────────────────────
+  Technical context: -v · No source files were changed.
+

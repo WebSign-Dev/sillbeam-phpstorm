@@ -1,0 +1,61 @@
+{
+    "schema_version": 1,
+    "status": "violations",
+    "valid": false,
+    "complete": true,
+    "findings": [
+        {
+            "rule": "dependency.cycle",
+            "message": "Circular Sillbeam module dependency detected at \"App\\Module\\A\\AModule\".",
+            "context": {
+                "cycle": "App\\Module\\A\\AModule, App\\Module\\B\\BModule",
+                "file": "__PROJECT__/src/Module/A/AModule.php",
+                "module": "App\\Module\\A\\AModule",
+                "project": null,
+                "suggestion": "Remove a dependency in the reported cycle or extract shared contracts to break it."
+            },
+            "severity": "error"
+        }
+    ],
+    "modules": [
+        {
+            "id": "a",
+            "class": "App\\Module\\A\\AModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Module/A",
+            "descriptor": "__PROJECT__/src/Module/A/AModule.php",
+            "declared_dependencies": [
+                "App\\Module\\B\\BModule"
+            ],
+            "observed_dependencies": [],
+            "references": [],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        },
+        {
+            "id": "b",
+            "class": "App\\Module\\B\\BModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Module/B",
+            "descriptor": "__PROJECT__/src/Module/B/BModule.php",
+            "declared_dependencies": [
+                "App\\Module\\A\\AModule"
+            ],
+            "observed_dependencies": [],
+            "references": [],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        }
+    ],
+    "projects": []
+}

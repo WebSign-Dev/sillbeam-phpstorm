@@ -1,0 +1,104 @@
+{
+    "schema_version": 1,
+    "status": "violations",
+    "valid": false,
+    "complete": true,
+    "findings": [
+        {
+            "rule": "code.private",
+            "message": "__PROJECT__/src/Module/A/Consumer.php:1: Module \"a\" uses \"App\\Project\\Shop\\Module\\Hidden\\Secret\" from module \"hidden\": access to this private module is forbidden.",
+            "context": {
+                "class": "App\\Project\\Shop\\Module\\Hidden\\Secret",
+                "file": "__PROJECT__/src/Module/A/Consumer.php",
+                "line": 1,
+                "module": "App\\Module\\A\\AModule",
+                "project": null,
+                "target": "App\\Project\\Shop\\Module\\Hidden\\HiddenModule",
+                "suggestion": "Keep private modules within their owning Project; move reusable contracts or code into a shared module."
+            },
+            "severity": "error"
+        }
+    ],
+    "modules": [
+        {
+            "id": "a",
+            "class": "App\\Module\\A\\AModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Module/A",
+            "descriptor": "__PROJECT__/src/Module/A/AModule.php",
+            "declared_dependencies": [],
+            "observed_dependencies": [
+                "App\\Project\\Shop\\Module\\Hidden\\HiddenModule"
+            ],
+            "references": [
+                {
+                    "module": "App\\Project\\Shop\\Module\\Hidden\\HiddenModule",
+                    "class": "App\\Project\\Shop\\Module\\Hidden\\Secret",
+                    "file": "__PROJECT__/src/Module/A/Consumer.php",
+                    "line": 1
+                }
+            ],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        },
+        {
+            "id": "b",
+            "class": "App\\Module\\B\\BModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Module/B",
+            "descriptor": "__PROJECT__/src/Module/B/BModule.php",
+            "declared_dependencies": [],
+            "observed_dependencies": [],
+            "references": [],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        },
+        {
+            "id": "hidden",
+            "class": "App\\Project\\Shop\\Module\\Hidden\\HiddenModule",
+            "scope": "private",
+            "project": "App\\Project\\Shop\\ShopProject",
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Project/Shop/Module/Hidden",
+            "descriptor": "__PROJECT__/src/Project/Shop/Module/Hidden/HiddenModule.php",
+            "declared_dependencies": [],
+            "observed_dependencies": [],
+            "references": [],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        }
+    ],
+    "projects": [
+        {
+            "id": "shop",
+            "class": "App\\Project\\Shop\\ShopProject",
+            "description": "",
+            "declaredModules": [
+                "App\\Module\\A\\AModule",
+                "App\\Project\\Shop\\Module\\Hidden\\HiddenModule"
+            ],
+            "modules": null,
+            "directory": "__PROJECT__/src/Project/Shop",
+            "descriptorFile": "__PROJECT__/src/Project/Shop/ShopProject.php",
+            "namespace": "App\\Project\\Shop",
+            "hosts": [
+                "shop.test"
+            ],
+            "controllerDirectories": [],
+            "entityDirectories": []
+        }
+    ]
+}

@@ -1,0 +1,66 @@
+
+  SILLBEAM CORE  / Architecture
+  ────────────────────────────────────────────────────────────────────────────
+  ✕ Architecture violations found
+  3 findings · 2 diagnoses · 2 modules · 0 projects
+
+  DIAGNOSIS OVERVIEW
+  In recommended review order. Select a number for its full explanation.
+
+    01  Application class cannot be resolved (1)
+      A → App\Missing\Unknown
+    02  Module accesses are not declared (2)
+      A → B
+
+  ────────────────────────────────────────────────────────────────────────────
+  01 Application class cannot be resolved
+  1 finding · Unresolved source
+
+    A → App\Missing\Unknown
+    A/Consumer.php:6
+    +1 related location (see -v)
+
+    WHAT IS WRONG
+      A referenced application class could not be found. Reported class:
+      App\Missing\Unknown. Module: A. The class was not found in the
+      application source or loaded/mapped classes available to this check.
+      This does not validate all PHP autoloading, external Composer types or
+      Symfony autowiring.
+
+    POSSIBLE NEXT STEPS
+      1. Check the class name/import and its source file. If its Composer
+      PSR-4 mapping changed, update it and regenerate the autoloader. Rerun
+      architecture analysis.
+
+    ORIGINAL FINDINGS
+      Cannot resolve referenced class "App\Missing\Unknown". At:
+      A/Consumer.php:6
+  ────────────────────────────────────────────────────────────────────────────
+  02 Module accesses are not declared
+  2 findings · Missing declarations
+
+    A → B
+    A/Consumer.php:4
+    +3 related locations (see -v)
+
+    WHAT IS WRONG
+      Code uses another module without declaring it as a direct dependency.
+      Reported class: App\Module\B\Target. Module: A. Target: B. Each module
+      must declare the modules its code uses directly. No conflicting
+      dependency was detected for this change.
+
+    POSSIBLE NEXT STEPS
+      1. Domain option: In A/AModule.php, add \App\Module\B\BModule::class to
+      the SillbeamModule dependencies list if this dependency is intended.
+      Rerun architecture analysis after the change; check which modules are
+      active.
+
+    ORIGINAL FINDINGS
+      A/Consumer.php:4: Module "a" uses "App\Module\B\Target" from module "b":
+      does not declare a direct dependency. At: A/Consumer.php:4
+      A/Consumer.php:5: Module "a" uses "App\Module\B\Target" from module "b":
+      does not declare a direct dependency. At: A/Consumer.php:5
+
+  ────────────────────────────────────────────────────────────────────────────
+  Technical context: -v · No source files were changed.
+

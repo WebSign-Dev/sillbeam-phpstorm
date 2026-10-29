@@ -1,0 +1,33 @@
+
+  SILLBEAM CORE  / Architecture
+  ────────────────────────────────────────────────────────────────────────────
+  ✕ Architecture violations found
+  1 finding · 1 diagnosis · 2 modules · 0 projects
+
+  ────────────────────────────────────────────────────────────────────────────
+  01 Circular module dependency
+  1 finding · Dependency graph
+
+    A → B → A
+    A/AModule.php
+    +1 related location (see -v)
+
+    WHAT IS WRONG
+      Declared dependencies form a cycle: A → B → A.
+
+    ! IMPORTANT CONTEXT
+      Modules cannot depend on each other in a loop. Sillbeam cannot decide
+      which dependency your application should remove.
+
+    POSSIBLE NEXT STEPS
+      1. Domain option: Review the involved descriptors: A/AModule.php,
+      B/BModule.php. Decide which module should depend on the other. Remove or
+      redirect a dependency, or move shared contracts into a separate module.
+      Rerun architecture analysis.
+
+    ORIGINAL FINDINGS
+      Circular Sillbeam module dependency detected at "A". At: A/AModule.php
+
+  ────────────────────────────────────────────────────────────────────────────
+  Technical context: -v · No source files were changed.
+

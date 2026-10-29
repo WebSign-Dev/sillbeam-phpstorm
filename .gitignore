@@ -1,0 +1,9 @@
+.gradle/
+build/
+.idea/
+*.iml
+.gradle-home/
+integration/app/vendor/
+integration/app/var/
+.intellijPlatform/
+.kotlin/

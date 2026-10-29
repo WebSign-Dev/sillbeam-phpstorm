@@ -1,0 +1,60 @@
+{
+    "schema_version": 1,
+    "status": "valid",
+    "valid": true,
+    "complete": true,
+    "findings": [],
+    "modules": [
+        {
+            "id": "a",
+            "class": "App\\Module\\A\\AModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": true,
+            "inactive_reason": null,
+            "directory": "__PROJECT__/src/Module/A",
+            "descriptor": "__PROJECT__/src/Module/A/AModule.php",
+            "declared_dependencies": [
+                "App\\Module\\B\\BModule"
+            ],
+            "observed_dependencies": [
+                "App\\Module\\B\\BModule"
+            ],
+            "references": [
+                {
+                    "module": "App\\Module\\B\\BModule",
+                    "class": "App\\Module\\B\\Target",
+                    "file": "__PROJECT__/src/Module/A/Consumer.php",
+                    "line": 4
+                }
+            ],
+            "activation_reasons": [
+                "application"
+            ],
+            "controllers": [],
+            "entities": []
+        },
+        {
+            "id": "b",
+            "class": "App\\Module\\B\\BModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": true,
+            "inactive_reason": null,
+            "directory": "__PROJECT__/src/Module/B",
+            "descriptor": "__PROJECT__/src/Module/B/BModule.php",
+            "declared_dependencies": [],
+            "observed_dependencies": [],
+            "references": [],
+            "activation_reasons": [
+                "application",
+                "dependency:App\\Module\\A\\AModule"
+            ],
+            "controllers": [],
+            "entities": []
+        }
+    ],
+    "projects": []
+}

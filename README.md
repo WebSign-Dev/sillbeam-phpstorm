@@ -1,0 +1,132 @@
+# Sillbeam for PhpStorm 0.1.1
+
+**CLI-konforme Diagnoseansicht ergänzt: Build und 26 Tests erfolgreich; vollständige interaktive grafische Abnahme bleibt offen.**
+
+Details zur aktuellen Weiterentwicklung und zum CLI-Vergleich: [CLI-konforme Diagnosedarstellung](docs/cli-diagnostics.md).
+
+Lokales Kotlin-Plugin für **Sillbeam Core exakt v0.2.0** (`websign-dev/sillbeam-core`, Namespace `Sillbeam\Core\`). Core wird nicht verändert oder installiert. Status und Nachweise stehen in [docs/verification.md](docs/verification.md).
+
+## Funktionen
+
+- Erkennt tatsächliche Composer-Installationen über `vendor/composer/installed.json`, einschließlich Composer-2-`install-path`, Symlinks/Pfadinstallationen und konfiguriertem `vendor-dir`. Ein Eintrag allein in `composer.json` genügt nicht.
+- Prüft `bin/console`, lokale PHP-Ausführbarkeit, PHP 8.4+ und die unterstützte Core-Version. Ohne Core läuft kein PHP-Prozess und kein periodischer Poller.
+- Projektbezogene Einstellungen unter **Settings → Sillbeam**, persistent in `.idea/sillbeam.xml`.
+- Standard: automatische vollständige Analyse nach Speichern einer PHP-Datei, 800 ms Debounce. Alternativ ausdrücklich beschriftetes **automatisches Speichern nach Schreibpause**: nur die tatsächlich geänderten PHP-Dokumente dieses Projekts werden über `FileDocumentManager.saveDocument` gespeichert. Beide Betriebsarten sind abschaltbar. Kein `saveAllDocuments`.
+- Pro Projekt ein Worker und maximal ein Analyseprozess. Neue Änderungen machen alte Ergebnisse ungültig, laufende Prozesse werden kontrolliert beendet. Prozessargumente werden ohne Shell übergeben. Timeout standardmäßig 30 Sekunden, konfigurierbar.
+- Ausführung: `php bin/console sillbeam:architecture --format=json` mit Projektwurzel als Arbeitsverzeichnis. Alle Regelcodes werden generisch verarbeitet. Exit 1 ist ein gewöhnliches Ergebnis; Exit 2 wird sichtbar als unvollständig ausgewiesen und behält verfügbare Findings.
+- External Annotator zeigt Fehlerunterstreichung auf der gemeldeten Zeile mit Regelcode und Originalmeldung. Kontextabhängige nächste Schritte kommen aus der Core-Originalansicht; das generische JSON-Suggestion-Feld bleibt technisch zugänglich. Ohne Datei/Zeile wird keine Position erfunden. Versionsabgleich erfolgt über Snapshot-Identität und tatsächlichen Datei-/Dokumentinhalt.
+- **Sillbeam Problems** zeigt eine kompakte Zusammenfassung und zwei Ansichten: **Core diagnoses (original CLI)** mit unverändertem Core-Text sowie **Findings / locations (JSON)** mit nativer Auswahl, vollständigem Originalkontext und Navigation. Klick oder Enter navigiert nur zu vorhandenen Dateien mit tatsächlich gemeldeter gültiger Zeile. Run/Cancel und **Tools → Run Sillbeam Architecture Check** nutzen dieselbe Pipeline.
+- **Load original Core diagnoses** lädt ausdrücklich auf Anforderung `sillbeam:architecture --all --no-ansi -v`. Core selbst liefert Gruppen, Anzahl, Reihenfolge, Erklärungen und sichere nächste Schritte. Der zusätzliche Lauf nutzt denselben Worker und wird für den aktuellen Dateistand gecacht. Änderungen entfernen veralteten Text; Auswahl, Hover und lokale Textsuche lösen keine Analyse aus. Das Plugin parst den menschenlesbaren Text nicht in künstliche Diagnoseobjekte.
+
+Core v0.2.0 analysiert stets die gesamte gespeicherte Architektur. Ungespeicherte Dokumente werden nicht an Core übergeben. Eine manuelle Prüfung speichert keine Dokumente.
+
+## Build
+
+Verifiziertes Entwicklungsziel: **PhpStorm 2026.2.3 / Build 262.10968.76**, **JBR/JDK 25**, **Kotlin 2.3.20**, **Gradle 9.1.0**, **IntelliJ Platform Gradle Plugin 2.19.0**. Die Plugin-Kompatibilität ist bewusst auf `262.*` begrenzt. PHP-Plugin-Abhängigkeit: `com.jetbrains.php`.
+
+Mit einem JDK 25 im `JAVA_HOME`:
+
+```bash
+composer install --working-dir=integration/app --no-interaction --prefer-dist
+python3 integration/verify.py
+./gradlew test
+./gradlew buildPlugin
+./gradlew runIde
+```
+
+Optional kann statt des Downloads der Ziel-IDE eine lokal installierte **passende PhpStorm-Version** verwendet werden:
+
+```bash
+./gradlew test buildPlugin -PlocalIde=/absolute/path/to/phpstorm
+./gradlew runIde -PlocalIde=/absolute/path/to/phpstorm
+```
+
+`localIde` ist eine Build-Option und kein fester benutzerspezifischer Pfad. Die Tests benötigen lokales PHP 8.4+ im PATH und die Composer-Fixture. Der normale Plugin-Betrieb verwendet bevorzugt den in PhpStorm gewählten **lokalen** PHP-Interpreter; ein absolutes Executable in Settings → Sillbeam überschreibt ihn ausdrücklich. Remote-/Docker-Interpreter werden nicht ausgeführt.
+
+Die ZIP entsteht unter `build/distributions/sillbeam-phpstorm-0.1.1.zip`. `runIde` startet eine separate Sandbox. Der Wrapper mit Unix- und Windows-Startskripten und Wrapper-JAR ist enthalten.
+
+## Installation
+
+1. PhpStorm 2026.2 öffnen.
+2. **Settings → Plugins → Zahnrad → Install Plugin from Disk**.
+3. `build/distributions/sillbeam-phpstorm-0.1.1.zip` auswählen und gegebenenfalls IDE neu starten.
+4. Ein lokales Symfony-Projekt mit installiertem Core v0.2.0 öffnen.
+5. Lokalen PHP-Interpreter konfigurieren oder in **Settings → Sillbeam** ein PHP-Executable angeben.
+6. **View → Tool Windows → Sillbeam Problems** öffnen.
+
+## Testen mit echter Anwendung
+
+Die mitgelieferte isolierte Anwendung unter `integration/app` verwendet einen unveränderten Core aus Composer und den offiziellen Console-Adapter. `composer.lock` pinnt die tatsächlich getesteten Versionen.
+
+```bash
+composer install --working-dir=integration/app
+python3 integration/verify.py
+```
+
+Das Skript prüft elf Szenarien: gültige Architektur, reale undeclared/private/inactive/unknown-Klassenreferenzen, zusammengehörige und unabhängige Diagnosen, eine Korrektur, einen Zyklus, einen Parsefehler sowie einen allgemeinen Konfigurationsfehler. Es erzeugt echte Core-Reports in `src/test/resources/reports`, ersetzt darin lediglich die projektabhängige Wurzel durch `__PROJECT__` und originale Text-Referenzen unter `src/test/resources/cli`; es stellt die Testanwendung anschließend wieder her. Die Messwerte stehen in `integration/measurements.json`.
+
+Für einen interaktiven Test `integration/app` als eigenes Projekt in der Sandbox öffnen. In `src/Module/A/Consumer.php` die Klasse beispielsweise so bearbeiten:
+
+```php
+<?php
+namespace App\Module\A;
+final class Consumer {
+    public function make(): \App\Module\B\Target { return new \App\Module\B\Target(); }
+}
+```
+
+Nach Save oder aktivierter Schreibpausen-Speicherung muss `code.undeclared_dependency` an Zeile 4 erscheinen. In `AModule.php` danach die vorhandene Attributzeile ändern:
+
+```php
+#[\Sillbeam\Core\Module\Attribute\SillbeamModule(dependencies: [\App\Module\B\BModule::class])]
+```
+
+Nach erneutem Speichern und Analyse verschwindet das Finding. Ein unbenutztes `use` allein ist ausdrücklich kein solcher Test. `python3 integration/verify.py` ist für den unveränderten Ausgangszustand gedacht.
+
+Für allgemeine Probleme `config/packages/sillbeam.yaml` vorübergehend mit `sillbeam: {unknown_option: true}` anlegen und manuell prüfen. Es muss ein unvollständiges Ergebnis mit `report.execution` in der Übersicht erscheinen. Datei anschließend entfernen.
+
+## Diagnose bei nicht bootfähigem Symfony-Container
+
+Der normale Symfony-Console-Einstieg kann vor der JSON-Ausgabe scheitern. Die Fehlermeldung weist dann auf den Adapter hin. In der Anwendung wird manuell die vorhandene Console-Application durch den offiziellen Adapter ersetzt:
+
+```php
+use Sillbeam\Core\Console\Application;
+```
+
+Kernel und sonstiger Bootstrap bleiben in Verantwortung der Anwendung. Das Plugin ändert `bin/console` niemals. Ungültiges JSON, fremde Schema-Versionen, widersprüchliche Exit-Codes, fehlende Interpreter, Timeouts und Ausführungsfehler werden als Diagnose gezeigt. Alte Editor-Findings werden bei neuer Anforderung entfernt und nicht als aktuelle Fehler weiterverwendet.
+
+## Struktur
+
+```text
+build.gradle.kts / settings.gradle.kts / gradlew / gradle/wrapper/
+src/main/kotlin/dev/websign/sillbeam/
+  CoreDetector.kt          Composer-Erkennung
+  Report.kt                Schema, vollständiger Kontext, Pfade, Snapshots
+  OriginalDiagnostics.kt   Snapshot-gebundener Cache für Originaltext
+  DiagnosticsPresentation.kt  Native Zusammenfassung und technische Details
+  LocalProcess.kt          Prozess, Timeout, Cancellation
+  AnalysisService.kt       Projektkoordination, Debounce, Cache
+  SillbeamSettings.kt      Persistenz und Einstellungen
+  EditorIntegration.kt     Ereignisse, Annotator, Aktion
+  ProblemsWindow.kt        Übersicht und Navigation
+src/main/resources/META-INF/plugin.xml
+src/test/kotlin/dev/websign/sillbeam/
+src/test/resources/reports/
+integration/app/           isolierte Symfony-Anwendung
+integration/verify.py      reale Core-Szenarien
+docs/verification.md       tatsächliche Nachweise und Grenzen
+```
+
+## Grenzen und nächste Version
+
+Nur lokale Composer-Projekte mit Symfony-Wurzel gleich PhpStorm-Projektwurzel, Core exakt 0.2.0 und PHP 8.4+. Keine Remote-Interpreter, keine inkrementelle Core-Analyse, keine Regeln in Kotlin, keine Quick Fixes, Telemetrie oder Netzwerkdienste. Findings außerhalb der Projektwurzel bleiben in der Übersicht und werden nicht als Editor-Diagnosen zugeordnet. Quellen in `vendor`, `var`, `node_modules`, `.git`, `.idea` und `build` werden beim Inhalts-Snapshot ausgeschlossen.
+
+Einzelne Dateiinhalte werden vor/nach der CLI-Prüfung verglichen. Gleichzeitige externe Änderungen können ein Ergebnis verwerfen; danach erneut speichern oder manuell prüfen. Umbenennungen, Änderungen in YAML und Composer-Metadaten lösen ebenfalls Anforderungen aus. Andere Konfigurationsformate erfordern gegebenenfalls einen manuellen Lauf.
+
+Für 0.2.0: weitere IDE-Buildlinien mit Plugin Verifier testen, zusätzliche Composer-/Monorepo-Strukturen prüfen und gegebenenfalls eine unveränderte zukünftige Core-Schnittstelle für inkrementelle bzw. Buffer-Analyse nutzen. Diese Funktionen sind nicht Bestandteil von 0.1.0.
+
+## Offizielle Referenzen
+
+- [Core v0.2.0](https://github.com/WebSign-Dev/sillbeam-core/tree/v0.2.0), Commit `cf2f4102ad7c15db30ad5c5af21852bc2aaec99a`.
+- [IntelliJ Platform Gradle Plugin](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html) und [IDE-/Plugin-Abhängigkeiten](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html).
+- [External Annotator und Editor-Diagnosen](https://plugins.jetbrains.com/docs/intellij/syntax-highlighting-and-error-highlighting.html), [Project Services](https://plugins.jetbrains.com/docs/intellij/plugin-services.html), [Hintergrundverarbeitung](https://plugins.jetbrains.com/docs/intellij/background-processes.html).

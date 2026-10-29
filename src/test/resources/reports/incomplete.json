@@ -1,0 +1,20 @@
+{
+    "schema_version": 1,
+    "status": "unavailable",
+    "valid": false,
+    "complete": false,
+    "findings": [
+        {
+            "rule": "source.parse",
+            "message": "Cannot parse Sillbeam source \"__PROJECT__/src/Module/A/Consumer.php\": Syntax error, unexpected '{', expecting T_STRING on line 1",
+            "context": {
+                "file": "__PROJECT__/src/Module/A/Consumer.php",
+                "line": 1,
+                "suggestion": "Fix the reported PHP syntax error before rebuilding."
+            },
+            "severity": "fatal"
+        }
+    ],
+    "modules": [],
+    "projects": []
+}

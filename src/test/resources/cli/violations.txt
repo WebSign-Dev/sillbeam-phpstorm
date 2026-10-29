@@ -1,0 +1,33 @@
+
+  SILLBEAM CORE  / Architecture
+  ────────────────────────────────────────────────────────────────────────────
+  ✕ Architecture violations found
+  1 finding · 1 diagnosis · 2 modules · 0 projects
+
+  ────────────────────────────────────────────────────────────────────────────
+  01 Undeclared module access
+  1 finding · Dependency declaration
+
+    A → B
+    A/Consumer.php:4
+    +2 related locations (see -v)
+
+    WHAT IS WRONG
+      Code uses another module without declaring it as a direct dependency.
+      Reported class: App\Module\B\Target. Module: A. Target: B. Each module
+      must declare the modules its code uses directly. No conflicting
+      dependency was detected for this change.
+
+    POSSIBLE NEXT STEPS
+      1. Domain option: In A/AModule.php, add \App\Module\B\BModule::class to
+      the SillbeamModule dependencies list if this dependency is intended.
+      Rerun architecture analysis after the change; check which modules are
+      active.
+
+    ORIGINAL FINDINGS
+      A/Consumer.php:4: Module "a" uses "App\Module\B\Target" from module "b":
+      does not declare a direct dependency. At: A/Consumer.php:4
+
+  ────────────────────────────────────────────────────────────────────────────
+  Technical context: -v · No source files were changed.
+

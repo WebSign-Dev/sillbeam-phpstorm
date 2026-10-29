@@ -1,0 +1,78 @@
+{
+  "valid": {
+    "exit": 0,
+    "ms": 179.4,
+    "rules": []
+  },
+  "violations": {
+    "exit": 1,
+    "ms": 167.1,
+    "rules": [
+      "code.undeclared_dependency"
+    ]
+  },
+  "related": {
+    "exit": 1,
+    "ms": 167.5,
+    "rules": [
+      "code.undeclared_dependency",
+      "code.undeclared_dependency"
+    ]
+  },
+  "multiple": {
+    "exit": 1,
+    "ms": 165.3,
+    "rules": [
+      "code.undeclared_dependency",
+      "code.undeclared_dependency",
+      "code.unknown_class"
+    ]
+  },
+  "corrected": {
+    "exit": 0,
+    "ms": 170.8,
+    "rules": []
+  },
+  "inactive": {
+    "exit": 1,
+    "ms": 182.8,
+    "rules": [
+      "code.inactive"
+    ]
+  },
+  "private": {
+    "exit": 1,
+    "ms": 181.9,
+    "rules": [
+      "code.private"
+    ]
+  },
+  "unavailable-config": {
+    "exit": 2,
+    "ms": 153.1,
+    "rules": [
+      "report.execution"
+    ]
+  },
+  "unknown": {
+    "exit": 1,
+    "ms": 169.7,
+    "rules": [
+      "code.unknown_class"
+    ]
+  },
+  "cycle": {
+    "exit": 1,
+    "ms": 166.3,
+    "rules": [
+      "dependency.cycle"
+    ]
+  },
+  "incomplete": {
+    "exit": 2,
+    "ms": 191.3,
+    "rules": [
+      "source.parse"
+    ]
+  }
+}
