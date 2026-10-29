@@ -73,7 +73,10 @@ os.execv(${JsonPrimitive(php.toString())}, [${JsonPrimitive(php.toString())}] + 
         println("Sillbeam 10-save burst took ${(System.nanoTime() - burstStart) / 1_000_000} ms")
         awaitCondition("Real save event must produce violation: ${service.status}") { service.snapshots.current?.report?.findings?.any { it.rule == "code.undeclared_dependency" } == true }
         assertEquals("Ten quick saves must coalesce into one Core run", 1, Files.readAllLines(calls).size)
-        assertEquals(1, myFixture.doHighlighting().count { it.description?.contains("[code.undeclared_dependency]") == true })
+        val annotations = myFixture.doHighlighting().filter { it.description?.startsWith("Sillbeam:") == true }
+        assertEquals(1, annotations.size)
+        assertTrue(annotations.single().description!!.contains("does not declare a direct dependency"))
+        assertTrue(annotations.single().toolTip!!.contains("Declare the target module as a direct dependency"))
         val jsonSnapshot = service.snapshots.current!!
         val callsBeforeOriginal = Files.readAllLines(calls).size
         repeat(5) { service.requestOriginalDiagnostics() }
@@ -100,7 +103,7 @@ os.execv(${JsonPrimitive(php.toString())}, [${JsonPrimitive(php.toString())}] + 
         assertEquals("", service.originalDiagnostics.view.text)
         FileDocumentManager.getInstance().saveDocument(descriptorDoc)
         awaitCondition("Dependency declaration must clear finding: ${service.status}") { service.snapshots.current?.report?.valid == true }
-        assertEmpty(myFixture.doHighlighting().filter { it.description?.contains("[code.undeclared_dependency]") == true })
+        assertEmpty(myFixture.doHighlighting().filter { it.description?.startsWith("Sillbeam:") == true })
         service.requestOriginalDiagnostics()
         awaitCondition("Corrected original CLI") { service.originalDiagnostics.view.phase == OriginalPhase.READY }
         assertTrue(service.originalDiagnostics.view.text.contains("Architecture valid"))

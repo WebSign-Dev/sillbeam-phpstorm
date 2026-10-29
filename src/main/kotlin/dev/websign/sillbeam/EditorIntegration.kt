@@ -60,8 +60,9 @@ class SillbeamAnnotator : ExternalAnnotator<EditorInput, EditorResult>() {
         if (current !== result.snapshot || file.text != result.text || current.contents[path] != result.text) return
         result.findings.forEach { finding ->
             val range = finding.line?.let { Locations.lineRange(result.text, it) } ?: return@forEach
-            holder.newAnnotation(HighlightSeverity.ERROR, finding.description)
-                .range(TextRange(range.first, range.second)).create()
+            holder.newAnnotation(HighlightSeverity.ERROR, "Sillbeam: ${DiagnosticsPresentation.message(finding)}")
+                .range(TextRange(range.first, range.second))
+                .tooltip(DiagnosticsPresentation.tooltip(finding)).create()
         }
     }
 }

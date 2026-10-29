@@ -4,6 +4,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
+import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.ScrollType
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.editor.markup.HighlighterLayer
@@ -30,6 +31,17 @@ class NativeCliView(private val project: Project) : JPanel(BorderLayout()), Disp
     private val foldGeneration = AtomicLong()
     @Volatile private var disposed = false
 
+    init { SillbeamUi.surface(this) }
+    fun applyTheme() {
+        SillbeamUi.surface(this)
+        val viewer = editor as? EditorEx ?: return
+        val scheme = EditorColorsManager.getInstance().globalScheme.clone() as com.intellij.openapi.editor.colors.EditorColorsScheme
+        scheme.editorFontName = scheme.consoleFontName
+        scheme.editorFontSize = maxOf(scheme.consoleFontSize, SillbeamUi.font().size)
+        scheme.lineSpacing = maxOf(scheme.consoleLineSpacing, 1.2f)
+        viewer.colorsScheme = scheme
+        revalidate(); repaint()
+    }
     fun showOutput(text: String) {
         if (disposed || requestedText === text) return
         requestedText = text
@@ -49,6 +61,7 @@ class NativeCliView(private val project: Project) : JPanel(BorderLayout()), Disp
                     if (disposed || project.isDisposed || generation.get() != token) return@invokeLater
                     val viewer = EditorFactory.getInstance().createViewer(document, project)
                     editor = viewer; layout = prepared
+                    applyTheme()
                     viewer.settings.apply {
                         isUseSoftWraps = true
                         isCaretRowShown = false

@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DiagnosticsPresentationTest {
-    @Test fun hoverDoesNotPromoteGenericJsonSuggestionToGroupedAdvice() {
+    @Test fun rawFindingDescriptionRemainsOriginalAndDoesNotInventGroupedAdvice() {
         val json = javaClass.getResource("/reports/violations.json")!!.readText()
         val finding = ReportParser.parse(json, 1).findings.single()
         assertNotNull(finding.suggestion)
@@ -49,6 +49,27 @@ class DiagnosticsPresentationTest {
         assertNull(Locations.navigation(root, first.copy(file = "Missing.php")))
         assertNull(Locations.navigation(root, first.copy(line = null)))
         assertNull(Locations.navigation(root, first.copy(line = 99)))
+    }
+
+    @Test fun individualFindingExplainsCoreHintBeforeTechnicalEvidence() {
+        val finding = ReportParser.parse(javaClass.getResource("/reports/violations.json")!!.readText(), 1).findings.single()
+        val detail = DiagnosticsPresentation.detail(finding)
+        assertTrue("Core's supplied suggestion must be visible and attributed", detail.contains("Core hint (individual finding)\n${finding.suggestion}"))
+        assertTrue(detail.indexOf(finding.suggestion!!) < detail.indexOf("Technical details"))
+        assertTrue(detail.indexOf("Module: App\\Module\\A\\AModule") < detail.indexOf("Technical details"))
+        assertTrue(detail.indexOf("Target module: App\\Module\\B\\BModule") < detail.indexOf("Technical details"))
+    }
+
+    @Test fun missingCoreFieldsNeverBecomeInventedAdviceAndOnlyExactLocationPrefixesAreRemoved() {
+        val unknown = Finding("future.rule", "fatal", "<Original> & message", null, null, null)
+        val tooltip = DiagnosticsPresentation.tooltip(unknown)
+        assertTrue(tooltip.contains("&lt;Original&gt; &amp; message"))
+        assertFalse(tooltip.contains("Core hint")); assertFalse(tooltip.contains("Target module"))
+        assertFalse(tooltip.contains("null")); assertTrue(tooltip.contains("future.rule"))
+        val located = unknown.copy(message = "/project/A.php:2: Exact original message", file = "/project/A.php", line = 2)
+        assertEquals("Exact original message", DiagnosticsPresentation.message(located))
+        assertEquals("/project/A.php:2: Exact original message", DiagnosticsPresentation.message(located.copy(line = 3)))
+        assertTrue(DiagnosticsPresentation.detail(located).contains("/project/A.php:2: Exact original message"))
     }
 
 }

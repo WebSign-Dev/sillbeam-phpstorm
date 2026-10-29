@@ -21,8 +21,46 @@ object DiagnosticsPresentation {
         } catch (_: Exception) { file }
         return label + (finding.line?.let { ":$it" } ?: "")
     }
+    /** Only remove an exact metadata prefix; never interpret rules or infer diagnoses. */
+    fun message(finding: Finding): String {
+        val prefix = if (finding.file != null && finding.line != null) "${finding.file}:${finding.line}: " else null
+        return if (prefix != null) finding.message.removePrefix(prefix) else finding.message
+    }
+    private fun contextFields(finding: Finding): List<Pair<String, String>> =
+        listOf("module" to "Module", "target" to "Target module", "class" to "Class", "project" to "Project")
+            .mapNotNull { (key, label) -> finding.context[key]?.takeIf { it.isNotBlank() }?.let { label to it } }
+
+    fun explanation(finding: Finding): String = buildString {
+        append("What Core reported\n${message(finding)}\n")
+        contextFields(finding).forEach { (label, value) -> append("\n$label: $value") }
+        finding.suggestion?.takeIf { it.isNotBlank() }?.let { append("\n\nCore hint (individual finding)\n$it") }
+    }
+    fun tooltip(finding: Finding): String {
+        fun html(value: String) = com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(value)
+            .replace("\r\n", "\n").replace("\n", "<br>")
+        return buildString {
+            append("<html><body><div style='width: 480px'><b>Sillbeam · Architecture finding</b>")
+            append("<p><b>What Core reported</b><br>${html(message(finding))}</p>")
+            val fields = contextFields(finding)
+            if (fields.isNotEmpty()) {
+                append("<p>")
+                fields.forEachIndexed { index, (label, value) ->
+                    if (index > 0) append("<br>")
+                    append("<b>$label:</b> ${html(value)}")
+                }
+                append("</p>")
+            }
+            finding.suggestion?.takeIf { it.isNotBlank() }?.let {
+                append("<p><b>Core hint (individual finding)</b><br>${html(it)}</p>")
+            }
+            append("<p><b>Rule:</b> ${html(finding.rule)} · <b>Severity:</b> ${html(finding.severity)}</p>")
+            append("</div></body></html>")
+        }
+    }
     fun detail(finding: Finding): String = buildString {
-        append("Original finding\n\n${finding.message}\n\nTechnical details\n\n")
+        append(explanation(finding))
+        append("\n\nTechnical details\n\n")
+        append("Original finding\n${finding.message}\n\n")
         append("Rule: ${finding.rule}\nSeverity: ${finding.severity}\n")
         finding.file?.let { append("File: $it\n") }
         finding.line?.let { append("Line: $it\n") }

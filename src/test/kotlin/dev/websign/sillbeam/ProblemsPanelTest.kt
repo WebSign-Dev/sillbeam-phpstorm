@@ -100,4 +100,74 @@ class ProblemsPanelTest : BasePlatformTestCase() {
             }
         }
     }
+    fun testNoResultAndValidEmptyStatesNeverShowAnEmptySourcePane() {
+        val panel = panel()
+        panel.setSize(1400, 500)
+        panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+        panel.update("Not installed: Core not installed", null, OriginalView())
+        assertNull(panel.split.secondComponent)
+        assertFalse(panel.loadButton.isVisible)
+        assertFalse(panel.search.isShowing)
+        assertFalse(panel.locationsToggle.isEnabled)
+        val valid = Snapshot(Report(true, true, emptyList(), 2, 0), emptyMap(), 123)
+        panel.update("", valid, OriginalView())
+        assertNull(panel.split.secondComponent)
+        assertFalse(panel.locationsToggle.isEnabled)
+        assertFalse(panel.openButton.isEnabled)
+    }
+
+    fun testLongCoreContentCannotLockLocationsWidthAndUserSizingSurvivesUpdates() {
+        val panel = panel()
+        val finding = Finding("code.undeclared_dependency", "error", "Original Core message " + "long-context ".repeat(200), "src/Module/A/Consumer.php", 4, "Original Core hint")
+        val snapshot = Snapshot(Report(false, true, listOf(finding)), emptyMap())
+        val text = "SILLBEAM CORE / Architecture\n" + finding.message + "\n"
+        panel.setSize(3440, 530)
+        panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+        panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.READY, text))
+        awaitView(panel)
+        fun layout(c: java.awt.Container) { c.doLayout(); c.components.filterIsInstance<java.awt.Container>().forEach(::layout) }
+        layout(panel)
+        println("Splitter baseline: main minimum=${panel.split.firstComponent.minimumSize}, locations minimum=${panel.split.secondComponent.minimumSize}, pane width=${panel.split.secondComponent.width}")
+        panel.split.proportion = 0.7f; layout(panel)
+        val initial = panel.split.secondComponent.width
+        panel.split.proportion = 0.55f; layout(panel)
+        println("After resizing: proportion=${panel.split.proportion}, main minimum=${panel.split.firstComponent.minimumSize}, source minimum=${panel.split.secondComponent.minimumSize}")
+        assertTrue("Long content must not pin the divider: $initial -> ${panel.split.secondComponent.width}", panel.split.secondComponent.width > initial + 300)
+        assertTrue(panel.split.secondComponent.width >= 320)
+        panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.READY, text))
+        layout(panel)
+        assertEquals(0.55f, panel.split.proportion, 0.001f)
+        panel.locationsToggle.doClick(); panel.locationsToggle.doClick(); layout(panel)
+        assertEquals(0.55f, panel.split.proportion, 0.001f)
+        val beforeDrag = panel.split.secondComponent.width
+        val divider = panel.split.divider
+        divider.dispatchEvent(java.awt.event.MouseEvent(divider, java.awt.event.MouseEvent.MOUSE_DRAGGED,
+            System.currentTimeMillis(), java.awt.event.MouseEvent.BUTTON1_DOWN_MASK, -200, 20, 0, 0, 0, false, java.awt.event.MouseEvent.NOBUTTON))
+        layout(panel)
+        assertTrue("Native divider mouse drag must resize the source pane", panel.split.secondComponent.width > beforeDrag + 150)
+        val wide = panel.split.proportion
+        panel.setSize(600, 650)
+        panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+        layout(panel)
+        panel.split.proportion = 0.45f; layout(panel)
+        panel.setSize(3440, 530)
+        panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+        layout(panel)
+        assertEquals(wide, panel.split.proportion, 0.001f)
+    }
+    fun testSelectedFindingExplainsTheProblemWithoutExpandingTechnicalDetails() {
+        val panel = panel()
+        val finding = ReportParser.parse(javaClass.getResource("/reports/violations.json")!!.readText(), 1).findings.single()
+        panel.update("", Snapshot(Report(false, true, listOf(finding)), emptyMap()), OriginalView())
+        assertFalse(panel.technicalToggle.isSelected)
+        assertTrue("Selected explanation must be visible by default", panel.findingDetail.parent.parent.isVisible)
+        assertTrue(panel.findingDetail.text.contains(finding.suggestion.orEmpty()))
+        assertFalse(panel.findingDetail.text.contains("Original JSON context"))
+        panel.technicalToggle.doClick()
+        assertTrue(panel.findingDetail.text.contains("Original JSON context"))
+        panel.technicalToggle.doClick()
+        assertTrue(panel.findingDetail.text.contains(finding.suggestion.orEmpty()))
+        assertFalse(panel.findingDetail.text.contains("Original JSON context"))
+    }
+
 }
