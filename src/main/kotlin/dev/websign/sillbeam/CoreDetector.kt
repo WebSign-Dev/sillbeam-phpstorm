@@ -6,6 +6,14 @@ import java.nio.file.Path
 
 data class CoreInstallation(val installed: Boolean, val supported: Boolean = false, val diagnosis: String)
 object CoreDetector {
+    private fun supports(version: String?): Boolean {
+        val match = Regex("""(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?""")
+            .matchEntire(version ?: return false) ?: return false
+        val (major, minor, patch) = match.groupValues.drop(1).take(3).map { it.toBigInteger() }
+        return major.signum() > 0 || minor > 3.toBigInteger() ||
+            (minor == 3.toBigInteger() && (patch.signum() > 0 || match.groupValues[4].isEmpty()))
+    }
+
     fun detect(root: Path): CoreInstallation = try {
         val composer = root.resolve("composer.json")
         val config = if (Files.isRegularFile(composer)) JsonParser.parseString(Files.readString(composer)).asJsonObject else null
@@ -23,7 +31,8 @@ object CoreDetector {
                     CoreInstallation(false, diagnosis = "Core package installation missing")
                 else {
                     val version = pkg["version"]?.asString?.removePrefix("v")
-                    CoreInstallation(true, version == "0.2.0", if (version == "0.2.0") "Ready" else "Unsupported Core version: $version; expected 0.2.0")
+                    val supported = supports(version)
+                    CoreInstallation(true, supported, if (supported) "Ready" else "Unsupported Core version: $version; expected 0.3.0 or higher")
                 }
             }
         }

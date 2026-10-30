@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4b886e028d5692d0a2a5c0edbd5e1eaa",
+    "content-hash": "2598ab7b002b22750ab03ed16be84dca",
     "packages": [
         {
             "name": "nikic/php-parser",
@@ -2513,16 +2513,16 @@
         },
         {
             "name": "websign-dev/sillbeam-core",
-            "version": "v0.2.0",
+            "version": "v0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WebSign-Dev/sillbeam-core.git",
-                "reference": "cf2f4102ad7c15db30ad5c5af21852bc2aaec99a"
+                "reference": "5a6694c5a06fb78adc08ab61215922e953a9368d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WebSign-Dev/sillbeam-core/zipball/cf2f4102ad7c15db30ad5c5af21852bc2aaec99a",
-                "reference": "cf2f4102ad7c15db30ad5c5af21852bc2aaec99a",
+                "url": "https://api.github.com/repos/WebSign-Dev/sillbeam-core/zipball/5a6694c5a06fb78adc08ab61215922e953a9368d",
+                "reference": "5a6694c5a06fb78adc08ab61215922e953a9368d",
                 "shasum": ""
             },
             "require": {
@@ -2543,6 +2543,7 @@
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/orm": "^3.6",
                 "friendsofphp/php-cs-fixer": "^3.0",
+                "phpdocumentor/shim": "^3.10",
                 "phpstan/phpstan": "^2.0",
                 "phpunit/phpunit": "^12.0"
             },
@@ -2552,7 +2553,9 @@
             "type": "symfony-bundle",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.2.x-dev"
+                    "dev-dev": "0.3.x-dev",
+                    "dev-main": "0.3.x-dev",
+                    "dev-dev-v0.3.x": "0.3.x-dev"
                 }
             },
             "autoload": {
@@ -2577,7 +2580,7 @@
                 "issues": "https://github.com/WebSign-Dev/sillbeam-core/issues",
                 "source": "https://github.com/WebSign-Dev/sillbeam-core"
             },
-            "time": "2026-10-25T17:54:04+00:00"
+            "time": "2026-10-30T15:46:29+00:00"
         }
     ],
     "packages-dev": [],

@@ -33,7 +33,7 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
         add(JLabel("Debounce (milliseconds)")); add(debounce)
         add(JLabel("Timeout (seconds)")); add(timeout)
         add(JLabel("Local PHP executable override (empty: configured PhpStorm interpreter)")); add(php)
-        add(JLabel("Core 0.2.0 checks the full saved architecture; unsaved buffers are not analyzed."))
+        add(JLabel("Core 0.3.0+ checks the full saved architecture; unsaved buffers are not analyzed."))
         reset()
     }
     override fun isModified(): Boolean = settings().let {

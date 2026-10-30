@@ -4,7 +4,7 @@ import com.google.gson.JsonParser
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Core v0.2.0 schema 1. Rules are opaque identifiers, never reimplemented here. */
+/** Core JSON schema 1. Rules are opaque identifiers, never reimplemented here. */
 data class Finding(val rule: String, val severity: String, val message: String, val file: String?, val line: Int?, val suggestion: String?, val context: Map<String, String?> = emptyMap()) {
     val description: String get() = "[$rule] $message"
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real Core 0.2.0 CLI round trip. Never changes the external package."""
+"""Real Core 0.3.0 CLI round trip. Never changes the external package."""
 import json
 import pathlib
 import subprocess

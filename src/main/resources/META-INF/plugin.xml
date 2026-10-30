@@ -3,7 +3,7 @@
     <name>Sillbeam for PhpStorm</name>
     <vendor>WebSign</vendor>
     <resource-bundle>messages.SillbeamBundle</resource-bundle>
-    <description><![CDATA[Displays real Sillbeam Core v0.2.0 architecture findings in PHP editors and the Sillbeam tool window. Local PHP only.]]></description>
+    <description><![CDATA[Displays real Sillbeam Core v0.3.0+ architecture findings in PHP editors and the Sillbeam tool window. Local PHP only.]]></description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.jetbrains.php</depends>
     <extensions defaultExtensionNs="com.intellij">

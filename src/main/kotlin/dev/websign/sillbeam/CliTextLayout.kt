@@ -1,6 +1,6 @@
 package dev.websign.sillbeam
 
-/** Typography/folding of fixed Core v0.2.0 section labels, never diagnosis parsing. */
+/** Typography/folding of Core section labels, never diagnosis parsing. */
 data class CliSection(val start: Int, val end: Int, val title: String, val foldEnd: Int? = null)
 data class CliTextLayout(val text: String, val sections: List<CliSection>) {
     companion object {

@@ -87,3 +87,15 @@ Die separate Sandbox erreicht den PhpStorm-Willkommensbildschirm. Ihr Protokoll 
 **Abnahmegrenze:** Der Kernablauf ist mit realem Core und dem realen PhpStorm-Highlighting-Daemon automatisiert nachgewiesen. Installation und vollständige manuelle Bedienung über „Install Plugin from Disk“, Hover, Tool-Window-Navigation und sichtbare Editorinteraktion wurden in dieser Sitzung nicht interaktiv geprüft. Die native IDE-Oberfläche steht den verfügbaren Browser-Automatisierungswerkzeugen nicht zur Bedienung offen. Deshalb bleibt die vollständige grafische Abnahme ausdrücklich **nicht vollständig verifiziert**. Anleitung zur Nachprüfung: README.
 
 Weitere Grenzen: keine verifizierte IDE-Buildlinie außerhalb `262.*`, keine Windows-/macOS-Laufzeitprüfung, kein Remote-PHP, keine Monorepo-Erkennung. Die lokale Composer-Integration und die Plattformtests wurden auf Linux mit PHP 8.5/Symfony 7.4 durchgeführt. Offene Produktfunktionen für eine spätere Version stehen in README; es wurden keine zusätzlichen Funktionen außerhalb des Scopes implementiert.
+
+## Core-Mindestversion 0.3.0 (30.10.2026)
+
+Die Installationserkennung akzeptiert jetzt Core ab 0.3.0 statt ausschließlich 0.2.0.
+Der Vergleich erfolgt numerisch; `v`-Präfixe und Build-Metadaten sind zulässig.
+0.2.x, Vorabversionen von 0.3.0 und unbekannte Versionsangaben werden abgelehnt.
+Die Integrationstest-Fixture ist über Composer auf v0.3.0 fixiert (Anforderung `>=0.3.0`).
+Neuere Core-Versionen müssen weiterhin die verwendete CLI und JSON-Schema 1 bereitstellen.
+
+Der Regressionstest schlug zunächst mit der bisherigen Erkennung für v0.3.0 fehl.
+Nach der Änderung: 40 Tests, keine Fehler und keine übersprungenen Tests,
+mit echter Core-v0.3.0-Installation in der Fixture.

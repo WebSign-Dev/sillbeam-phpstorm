@@ -7,7 +7,7 @@
 
 Aktuelle UI-Struktur, Core-Vergleich und Prüfgrenzen: [Zentrale lesbare Core-Ansicht](docs/readable-core-view.md). Frühere technische Umsetzung: [CLI-Diagnosen 0.1.1](docs/cli-diagnostics.md).
 
-Lokales Kotlin-Plugin für **Sillbeam Core exakt v0.2.0** (`websign-dev/sillbeam-core`, Namespace `Sillbeam\Core\`). Core wird nicht verändert oder installiert. Status und Nachweise stehen in [docs/verification.md](docs/verification.md).
+Lokales Kotlin-Plugin für **Sillbeam Core ab v0.3.0** (`websign-dev/sillbeam-core`, Namespace `Sillbeam\Core\`). Das Plugin installiert oder verändert Core nicht. Die Integrationstest-Fixture verwendet Core v0.3.0; neuere Versionen werden zugelassen, solange sie die verwendete CLI und JSON-Schema 1 bereitstellen. Status und Nachweise stehen in [docs/verification.md](docs/verification.md).
 
 ## Funktionen
 
@@ -24,7 +24,7 @@ Lokales Kotlin-Plugin für **Sillbeam Core exakt v0.2.0** (`websign-dev/sillbeam
 - **Locations** zeigt die sekundären Fundstellen neben der Hauptansicht bei breiten Fenstern beziehungsweise darunter bei schmalen. **Technical details** bleibt standardmäßig geschlossen. Datei- und Zeilennavigation verwendet ausschließlich tatsächlich vorhandene Angaben.
 - **Run check**, **Cancel** und **Tools → Run Sillbeam Architecture Check** behalten dieselbe bestehende Analysepipeline.
 
-Core v0.2.0 analysiert stets die gesamte gespeicherte Architektur. Ungespeicherte Dokumente werden nicht an Core übergeben. Eine manuelle Prüfung speichert keine Dokumente.
+Core ab v0.3.0 analysiert stets die gesamte gespeicherte Architektur. Ungespeicherte Dokumente werden nicht an Core übergeben. Eine manuelle Prüfung speichert keine Dokumente.
 
 ## Build
 
@@ -56,7 +56,7 @@ Die ZIP entsteht unter `build/distributions/sillbeam-phpstorm-0.1.5.zip`. `runId
 1. PhpStorm 2026.2 öffnen.
 2. **Settings → Plugins → Zahnrad → Install Plugin from Disk**.
 3. `build/distributions/sillbeam-phpstorm-0.1.5.zip` auswählen und gegebenenfalls IDE neu starten.
-4. Ein lokales Symfony-Projekt mit installiertem Core v0.2.0 öffnen.
+4. Ein lokales Symfony-Projekt mit installiertem Core v0.3.0 oder höher öffnen.
 5. Lokalen PHP-Interpreter konfigurieren oder in **Settings → Sillbeam** ein PHP-Executable angeben.
 6. **View → Tool Windows → Sillbeam** öffnen.
 
@@ -127,7 +127,7 @@ docs/verification.md       tatsächliche Nachweise und Grenzen
 
 ## Grenzen und nächste Version
 
-Nur lokale Composer-Projekte mit Symfony-Wurzel gleich PhpStorm-Projektwurzel, Core exakt 0.2.0 und PHP 8.4+. Keine Remote-Interpreter, keine inkrementelle Core-Analyse, keine Regeln in Kotlin, keine Quick Fixes, Telemetrie oder Netzwerkdienste. Findings außerhalb der Projektwurzel bleiben in der Übersicht und werden nicht als Editor-Diagnosen zugeordnet. Quellen in `vendor`, `var`, `node_modules`, `.git`, `.idea` und `build` werden beim Inhalts-Snapshot ausgeschlossen.
+Nur lokale Composer-Projekte mit Symfony-Wurzel gleich PhpStorm-Projektwurzel, Core ab 0.3.0 und PHP 8.4+. Keine Remote-Interpreter, keine inkrementelle Core-Analyse, keine Regeln in Kotlin, keine Quick Fixes, Telemetrie oder Netzwerkdienste. Findings außerhalb der Projektwurzel bleiben in der Übersicht und werden nicht als Editor-Diagnosen zugeordnet. Quellen in `vendor`, `var`, `node_modules`, `.git`, `.idea` und `build` werden beim Inhalts-Snapshot ausgeschlossen.
 
 Einzelne Dateiinhalte werden vor/nach der CLI-Prüfung verglichen. Gleichzeitige externe Änderungen können ein Ergebnis verwerfen; danach erneut speichern oder manuell prüfen. Umbenennungen, Änderungen in YAML und Composer-Metadaten lösen ebenfalls Anforderungen aus. Andere Konfigurationsformate erfordern gegebenenfalls einen manuellen Lauf.
 
@@ -135,6 +135,6 @@ Für 0.2.0: weitere IDE-Buildlinien mit Plugin Verifier testen, zusätzliche Com
 
 ## Offizielle Referenzen
 
-- [Core v0.2.0](https://github.com/WebSign-Dev/sillbeam-core/tree/v0.2.0), Commit `cf2f4102ad7c15db30ad5c5af21852bc2aaec99a`.
+- [Core v0.3.0](https://github.com/WebSign-Dev/sillbeam-core/tree/v0.3.0), Commit `5a6694c5a06fb78adc08ab61215922e953a9368d`.
 - [IntelliJ Platform Gradle Plugin](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html) und [IDE-/Plugin-Abhängigkeiten](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html).
 - [External Annotator und Editor-Diagnosen](https://plugins.jetbrains.com/docs/intellij/syntax-highlighting-and-error-highlighting.html), [Project Services](https://plugins.jetbrains.com/docs/intellij/plugin-services.html), [Hintergrundverarbeitung](https://plugins.jetbrains.com/docs/intellij/background-processes.html).

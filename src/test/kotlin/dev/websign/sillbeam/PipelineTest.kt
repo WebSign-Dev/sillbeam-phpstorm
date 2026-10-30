@@ -31,14 +31,24 @@ class PipelineTest {
         val root = Files.createTempDirectory("sillbeam-detect")
         assertFalse(CoreDetector.detect(root).installed)
         Files.createDirectories(root.resolve("vendor/composer"))
-        Files.writeString(root.resolve("vendor/composer/installed.json"), """{"packages":[{"name":"websign-dev/sillbeam-core","version":"v0.2.0","install-path":"../websign-dev/sillbeam-core"}]}""")
+        Files.writeString(root.resolve("vendor/composer/installed.json"), """{"packages":[{"name":"websign-dev/sillbeam-core","version":"v0.3.0","install-path":"../websign-dev/sillbeam-core"}]}""")
         assertFalse(CoreDetector.detect(root).installed)
         val pkg = root.resolve("vendor/websign-dev/sillbeam-core")
         Files.createDirectories(pkg.resolve("src"))
         Files.writeString(pkg.resolve("composer.json"), """{"name":"websign-dev/sillbeam-core"}""")
         assertTrue(CoreDetector.detect(root).supported)
-        Files.writeString(root.resolve("vendor/composer/installed.json"), Files.readString(root.resolve("vendor/composer/installed.json")).replace("0.2.0", "0.3.0"))
-        assertFalse(CoreDetector.detect(root).supported)
+        val metadata = root.resolve("vendor/composer/installed.json")
+        for (version in listOf("0.3.0", "v0.3.1", "0.10.0", "1.0.0", "0.3.0+build.1")) {
+            Files.writeString(metadata, """{"packages":[{"name":"websign-dev/sillbeam-core","version":"$version"}]}""")
+            assertTrue("Expected support for $version", CoreDetector.detect(root).supported)
+        }
+        for (version in listOf("0.2.0", "0.2.99", "0.3.0-beta.1", "dev-main", "garbage")) {
+            Files.writeString(metadata, """{"packages":[{"name":"websign-dev/sillbeam-core","version":"$version"}]}""")
+            val detected = CoreDetector.detect(root)
+            assertTrue(detected.installed)
+            assertFalse("Expected rejection for $version", detected.supported)
+            assertTrue(detected.diagnosis.contains("0.3.0 or higher"))
+        }
     }
     @Test fun generationsDiscardStaleRunsAndCorrectionReplacesFindings() {
         val snapshots = SnapshotStore()
