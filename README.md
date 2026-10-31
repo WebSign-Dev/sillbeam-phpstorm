@@ -1,5 +1,7 @@
 # Sillbeam for PhpStorm 0.1.5
 
+Aktueller lokaler UI-Stand: [Kompaktes adaptives Tool Window](docs/compact-tool-window.md) mit kompakter Navigation „Diagnosen | Fundstellen“, visuell umfließendem Originaltext, expliziter Detailansicht sowie deutscher/englischer Bedienoberfläche. Core-Diagnosetext bleibt unverändert.
+
 **0.1.5: Reparierte Locations-Trennkante und lesbare Fehlererklärung in Editor-Hover und Fundstellenauswahl.**
 [Locations und Hover: Änderungen und Prüfung](docs/locations-hover.md). Enthält außerdem die Theme-/Schrift-/Control-Anpassungen aus 0.1.4.
 

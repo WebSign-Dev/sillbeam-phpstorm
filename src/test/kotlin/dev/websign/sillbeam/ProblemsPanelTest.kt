@@ -67,7 +67,8 @@ class ProblemsPanelTest : BasePlatformTestCase() {
         assertNull(panel.split.secondComponent)
         assertFalse(panel.technicalToggle.isSelected)
         panel.locationsToggle.doClick()
-        assertNotNull(panel.split.secondComponent)
+        assertNull(panel.split.secondComponent)
+        assertFalse(panel.cliView.isShowing)
         panel.findingsList.selectedIndex = 1
         panel.openButton.doClick()
         assertEquals(listOf(second), opened)
@@ -168,6 +169,148 @@ class ProblemsPanelTest : BasePlatformTestCase() {
         panel.technicalToggle.doClick()
         assertTrue(panel.findingDetail.text.contains(finding.suggestion.orEmpty()))
         assertFalse(panel.findingDetail.text.contains("Original JSON context"))
+    }
+
+    fun testCompactHeaderAndSelectionKeepAllTwentyOneFindingsWithoutNavigationOrCoreRuns() {
+        var loads = 0
+        val opened = mutableListOf<Finding>()
+        val panel = panel({ loads++ }, opened::add)
+        val findings = (1..21).map { Finding("code.undeclared_dependency", "error", "Original Core finding $it", "src/PortraitController.php", it, "Original Core hint") }
+        val snapshot = Snapshot(Report(false, true, findings, 10, 0), emptyMap(), 533)
+        val text = javaClass.getResource("/cli/related.txt")!!.readText()
+        panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.READY, text))
+        awaitView(panel)
+        fun layout(c: java.awt.Container) { c.doLayout(); c.components.filterIsInstance<java.awt.Container>().forEach(::layout) }
+        for (height in listOf(180, 200, 230)) {
+            panel.setSize(1200, height)
+            panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+            layout(panel)
+            assertTrue("Header must leave room for Core at $height px", panel.cliView.height >= height - 100)
+            assertNull("Low windows must not split the document", panel.split.secondComponent)
+        }
+        assertFalse("Search is secondary and initially collapsed", panel.searchField.parent.isVisible)
+        assertEquals(21, panel.findingsModel.size())
+        panel.locationsToggle.doClick()
+        layout(panel)
+        panel.findingsList.selectedIndex = 20
+        assertTrue(panel.findingDetail.text.contains("Original Core finding 21"))
+        val rect = panel.findingsList.getCellBounds(20, 20)
+        panel.findingsList.dispatchEvent(java.awt.event.MouseEvent(panel.findingsList, java.awt.event.MouseEvent.MOUSE_CLICKED,
+            System.currentTimeMillis(), 0, rect.x + 2, rect.y + 2, 1, false))
+        assertTrue("Single click selects only", opened.isEmpty())
+        panel.findingsList.actionMap.get("openReportedLocation").actionPerformed(null)
+        assertEquals(listOf(findings.last()), opened)
+        panel.locationsToggle.doClick()
+        panel.referenceToggle.doClick()
+        panel.technicalToggle.doClick()
+        assertEquals(0, loads)
+        assertEquals(text, panel.cliView.editor!!.document.text)
+    }
+
+    fun testOverflowTracksDocumentAvailabilityAndVisibleTechnicalControl() {
+        val panel = panel()
+        val originalItem = panel.overflow.components.filterIsInstance<javax.swing.JCheckBoxMenuItem>().first { it.text == "Original Core Output" }
+        val technicalItem = panel.overflow.components.filterIsInstance<javax.swing.JCheckBoxMenuItem>().first { it.text == "Technical details" }
+        assertFalse("No Core document means the original-output action is unavailable", originalItem.isEnabled)
+        val snapshot = Snapshot(Report(false, true, listOf(Finding("rule", "error", "Core message", "A.php", 1, null))), emptyMap())
+        panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.READY, "Core document"))
+        assertTrue(originalItem.isEnabled)
+        panel.referenceToggle.doClick()
+        panel.technicalToggle.doClick()
+        assertTrue(originalItem.isSelected)
+        assertTrue(technicalItem.isSelected)
+        panel.update("Stale — changes pending save", null, OriginalView())
+        assertFalse(originalItem.isEnabled)
+    }
+    fun testLowLocationsSwitchBetweenFullListAndDetailsAndFileHeadingActuallyPaints() {
+        val panel = panel()
+        val findings = (1..21).map { Finding("rule", "error", "Original $it", "src/PortraitController.php", it, null) }
+        panel.update("", Snapshot(Report(false, true, findings), emptyMap()), OriginalView())
+        panel.setSize(1200, 180)
+        panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+        panel.locationsToggle.doClick()
+        fun layout(c: java.awt.Container) { c.doLayout(); c.components.filterIsInstance<java.awt.Container>().forEach(::layout) }
+        layout(panel)
+        assertTrue("List gets the main area", panel.findingsList.height >= 60)
+        assertNull("No squeezed permanent detail pane", panel.findingDetail.parent.parent.parent)
+        panel.detailsToggle.doClick()
+        layout(panel)
+        assertTrue(panel.findingDetail.width > 1000)
+        assertTrue(panel.findingDetail.text.contains("Original 1"))
+        panel.detailsToggle.doClick()
+        layout(panel)
+        val renderer = panel.findingsList.cellRenderer.getListCellRendererComponent(panel.findingsList, findings.first(), 0, true, false) as java.awt.Container
+        renderer.setSize(500, renderer.preferredSize.height)
+        val image = java.awt.image.BufferedImage(500, renderer.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        val graphics = image.createGraphics()
+        try { renderer.paint(graphics) } finally { graphics.dispose() }
+        val labels = renderer.components.filterIsInstance<javax.swing.JLabel>()
+        assertTrue(labels.any { it.text.contains("(21)") })
+        assertTrue("Renderer children must have real bounds when painted", labels.all { it.width > 0 && it.height > 0 })
+    }
+
+    fun testCoreOrderAndIdentitySurviveVisualFileGroupingAndViewChanges() {
+        val panel = panel()
+        val first = Finding("rule", "error", "Same Core message", "A.php", 1, null)
+        val middle = first.copy(file = "B.php")
+        val duplicate = first.copy()
+        val original = listOf(first, middle, duplicate)
+        val snapshot = Snapshot(Report(false, true, original), emptyMap())
+        panel.update("", snapshot, OriginalView())
+        for (index in original.indices) assertSame("Original order at $index", original[index], panel.findingsModel[index])
+        panel.findingsList.selectedIndex = 2
+        panel.update("", snapshot.copy(durationMs = 2), OriginalView())
+        assertEquals("Duplicate identity must keep its selected index", 2, panel.findingsList.selectedIndex)
+    }
+    fun testThreeHundredPixelsIsStillAFullWidthCompactDiagnosis() {
+        val panel = panel()
+        panel.setSize(1600, 300)
+        val snapshot = Snapshot(Report(false, true, listOf(Finding("rule", "error", "Core message", "A.php", 1, null)), 10, 0), emptyMap(), 533)
+        panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.READY, "Core document"))
+        panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+        assertNull("300px must prioritize one usable main area", panel.split.secondComponent)
+        assertTrue("Structured counts fit the compact header at 1280+ widths", panel.summary.isVisible)
+    }
+
+    fun testClosingExpandedLocationsKeepsDiagnosesAndSurvivesResize() {
+        val panel = panel()
+        panel.setSize(1600, 450)
+        panel.update("", Snapshot(Report(false, true, listOf(Finding("rule", "error", "Core", "A.php", 1, null))), emptyMap()), OriginalView())
+        assertNotNull(panel.split.secondComponent)
+        panel.closeLocations.doClick()
+        assertFalse("Closing the sidebar must not switch to full Locations", panel.locationsToggle.isSelected)
+        assertTrue(panel.diagnosesToggle.isSelected)
+        assertNull(panel.split.secondComponent)
+        panel.setSize(1920, 600)
+        panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+        assertNull(panel.split.secondComponent)
+    }
+    fun testNarrowLocalizedLocationActionsReportTheirWrappedHeight() {
+        val panel = panel()
+        val german = java.util.ResourceBundle.getBundle("messages.SillbeamBundle", java.util.Locale.GERMAN)
+        panel.openButton.text = german.getString("open")
+        panel.detailsToggle.text = german.getString("back.locations")
+        panel.technicalToggle.text = german.getString("technical")
+        listOf(panel.openButton, panel.detailsToggle, panel.technicalToggle).forEach { it.isVisible = true; SillbeamUi.control(it) }
+        val footer = panel.openButton.parent
+        footer.setSize(260, 200)
+        assertTrue("Wrapped actions must reserve every row", footer.preferredSize.height >= panel.openButton.preferredSize.height * 2)
+    }
+
+    fun testFontChangeRecalculatesMinimumLayoutWithoutAWindowResize() {
+        val panel = panel()
+        panel.setSize(1600, 450)
+        panel.update("", Snapshot(Report(false, true, listOf(Finding("rule", "error", "Core", "A.php", 1, null))), emptyMap()), OriginalView())
+        assertNotNull(panel.split.secondComponent)
+        val previous = javax.swing.UIManager.getFont("Label.font")
+        try {
+            javax.swing.UIManager.put("Label.font", previous.deriveFont(26f))
+            javax.swing.SwingUtilities.updateComponentTreeUI(panel)
+            assertNull("Larger native UI text requires compact mode even without resizing", panel.split.secondComponent)
+        } finally {
+            javax.swing.UIManager.put("Label.font", previous)
+            javax.swing.SwingUtilities.updateComponentTreeUI(panel)
+        }
     }
 
 }

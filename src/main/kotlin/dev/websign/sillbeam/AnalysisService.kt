@@ -39,9 +39,12 @@ class AnalysisService(private val project: Project) : Disposable {
     }
     fun edited(document: Document) {
         if (!owned(document)) return
+        val inactive = status.startsWith("Not installed") || status.startsWith("Execution error")
+        if (snapshots.current != null || !inactive && (installed || status.startsWith("Analysis running"))) {
+            status = if (installed && settings().automatic && settings().saveAfterPause) "Stale — waiting for typing pause" else "Stale — changes pending save"
+        }
         invalidate()
         if (!installed || !settings().automatic) return
-        status = if (settings().saveAfterPause) "Ready — waiting for typing pause" else "Ready — changes pending save"
         changed.add(document)
         if (settings().saveAfterPause) scheduleSave()
     }

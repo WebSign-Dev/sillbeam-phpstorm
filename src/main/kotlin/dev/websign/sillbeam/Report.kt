@@ -33,7 +33,7 @@ object ReportParser {
                 val severity = f["severity"].asString
                 require(severity in setOf("error", "fatal"))
                 Finding(f["rule"].asString, severity, f["message"].asString, string("file"), line, string("suggestion"), context.entrySet().associate { (key, value) -> key to if (value.isJsonNull) null else value.asString })
-            }.distinct()
+            }
             require(!valid || findings.isEmpty())
             return Report(valid, complete, findings, obj["modules"].asJsonArray.size(), obj["projects"].asJsonArray.size())
         } catch (e: Exception) {

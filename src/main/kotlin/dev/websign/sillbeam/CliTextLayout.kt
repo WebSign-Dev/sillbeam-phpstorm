@@ -2,7 +2,7 @@ package dev.websign.sillbeam
 
 /** Typography/folding of Core section labels, never diagnosis parsing. */
 data class CliSection(val start: Int, val end: Int, val title: String, val foldEnd: Int? = null)
-data class CliTextLayout(val text: String, val sections: List<CliSection>) {
+data class CliTextLayout(val text: String, val sections: List<CliSection>, val proseJoins: List<IntRange> = emptyList()) {
     companion object {
         private val bodyHeadings = setOf("WHAT IS WRONG", "! IMPORTANT CONTEXT", "POSSIBLE NEXT STEPS", "TECHNICAL DETAILS", "ORIGINAL FINDINGS")
         private val technical = setOf("TECHNICAL DETAILS", "ORIGINAL FINDINGS")
@@ -35,7 +35,32 @@ data class CliTextLayout(val text: String, val sections: List<CliSection>) {
                 }
                 sections.add(CliSection(line.start, line.end, title, foldEnd))
             }
-            return CliTextLayout(text, sections)
+            // Reversible visual whitespace folds in exact Core prose sections only.
+            // No words, rule identifiers, findings or diagnosis associations are parsed.
+            val joins = ArrayList<IntRange>()
+            var prose = false
+            for (index in lines.indices) {
+                val line = lines[index]
+                val title = line.value.trim()
+                if (line.value == "    $title" && title in bodyHeadings) {
+                    prose = title in setOf("WHAT IS WRONG", "! IMPORTANT CONTEXT", "POSSIBLE NEXT STEPS")
+                    continue
+                }
+                if (line.value.isNotBlank() && line.value.takeWhile { it == ' ' }.length < 6) prose = false
+                if (!prose || index == 0) continue
+                val previous = lines[index - 1]
+                fun body(value: String) = value.isNotBlank() && value.takeWhile { it == ' ' }.length == 6
+                val content = line.value.trimStart()
+                val startsItem = content.startsWith("- ") || content.startsWith("* ") ||
+                    content.takeWhile { it.isDigit() }.takeIf { it.isNotEmpty() }?.let { content.drop(it.length).startsWith(". ") || content.drop(it.length).startsWith(") ") } == true
+                val codeBoundary = previous.value.trimEnd().lastOrNull() in setOf(';', '{', '}') || content.startsWith("<?")
+                if (body(previous.value) && body(line.value) && !startsItem && !codeBoundary) {
+                    val from = previous.end - if (text.getOrNull(previous.end - 1) == '\r') 1 else 0
+                    val until = line.start + 6
+                    if (text.substring(from, until).all { it.isWhitespace() }) joins.add(from until until)
+                }
+            }
+            return CliTextLayout(text, sections, joins)
         }
     }
 }

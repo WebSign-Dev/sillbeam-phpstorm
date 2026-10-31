@@ -1,0 +1,468 @@
+{
+    "schema_version": 1,
+    "status": "violations",
+    "valid": false,
+    "complete": true,
+    "findings": [
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:4: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 4,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:5: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 5,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:6: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 6,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:7: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 7,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:8: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 8,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:9: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 9,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:10: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 10,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:11: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 11,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:12: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 12,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:13: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 13,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:14: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 14,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:15: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 15,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:16: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 16,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:17: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 17,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:18: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 18,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:19: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 19,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:20: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 20,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:21: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 21,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:22: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 22,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:23: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 23,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        },
+        {
+            "rule": "code.undeclared_dependency",
+            "message": "__PROJECT__/src/Module/Portrait/PortraitController.php:24: Module \"portrait\" uses \"App\\Module\\Statistics\\Target\" from module \"statistics\": does not declare a direct dependency.",
+            "context": {
+                "class": "App\\Module\\Statistics\\Target",
+                "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                "line": 24,
+                "module": "App\\Module\\Portrait\\PortraitModule",
+                "project": null,
+                "target": "App\\Module\\Statistics\\StatisticsModule",
+                "suggestion": "Declare the target module as a direct dependency in the source module descriptor."
+            },
+            "severity": "error"
+        }
+    ],
+    "modules": [
+        {
+            "id": "portrait",
+            "class": "App\\Module\\Portrait\\PortraitModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Module/Portrait",
+            "descriptor": "__PROJECT__/src/Module/Portrait/PortraitModule.php",
+            "declared_dependencies": [],
+            "observed_dependencies": [
+                "App\\Module\\Statistics\\StatisticsModule"
+            ],
+            "references": [
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 4
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 5
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 6
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 7
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 8
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 9
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 10
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 11
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 12
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 13
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 14
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 15
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 16
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 17
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 18
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 19
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 20
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 21
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 22
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 23
+                },
+                {
+                    "module": "App\\Module\\Statistics\\StatisticsModule",
+                    "class": "App\\Module\\Statistics\\Target",
+                    "file": "__PROJECT__/src/Module/Portrait/PortraitController.php",
+                    "line": 24
+                }
+            ],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        },
+        {
+            "id": "statistics",
+            "class": "App\\Module\\Statistics\\StatisticsModule",
+            "scope": "shared",
+            "project": null,
+            "enabled": true,
+            "active": null,
+            "inactive_reason": "unknown",
+            "directory": "__PROJECT__/src/Module/Statistics",
+            "descriptor": "__PROJECT__/src/Module/Statistics/StatisticsModule.php",
+            "declared_dependencies": [],
+            "observed_dependencies": [],
+            "references": [],
+            "activation_reasons": [],
+            "controllers": [],
+            "entities": []
+        }
+    ],
+    "projects": []
+}

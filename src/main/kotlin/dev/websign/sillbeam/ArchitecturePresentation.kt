@@ -1,0 +1,25 @@
+package dev.websign.sillbeam
+
+/** UI states only. Core findings and the opaque diagnostic document remain authoritative. */
+enum class ArchitecturePhase { MISSING, UNSUPPORTED, CONFIGURATION, READY, RUNNING, VALID, VIOLATIONS, INCOMPLETE, CANCELLED, STALE, ERROR }
+data class ArchitecturePresentation(val phase: ArchitecturePhase, val title: String, val detail: String) {
+    companion object {
+        fun from(status: String, snapshot: Snapshot?): ArchitecturePresentation {
+            val phase = when {
+                status.startsWith("Analysis running") -> ArchitecturePhase.RUNNING
+                status.startsWith("Ready — cancelled") -> ArchitecturePhase.CANCELLED
+                status.startsWith("Ready — source files changed") || status.startsWith("Ready — changes pending") || status.startsWith("Ready — waiting for typing pause") || status.startsWith("Stale") -> ArchitecturePhase.STALE
+                status.contains("Unsupported Core version") -> ArchitecturePhase.UNSUPPORTED
+                status.startsWith("Not installed") -> ArchitecturePhase.MISSING
+                status.startsWith("Execution error") && (status.contains("interpreter", true) || status.contains("bin/console")) -> ArchitecturePhase.CONFIGURATION
+                status.startsWith("Execution error") -> ArchitecturePhase.ERROR
+                snapshot != null && !snapshot.report.complete -> ArchitecturePhase.INCOMPLETE
+                snapshot?.report?.valid == true -> ArchitecturePhase.VALID
+                snapshot != null -> ArchitecturePhase.VIOLATIONS
+                else -> ArchitecturePhase.READY
+            }
+            val title = SillbeamBundle.message("state.${phase.name.lowercase()}")
+            return ArchitecturePresentation(phase, title, status.takeUnless { it == "Ready" || it == "Analysis running" } ?: "")
+        }
+    }
+}

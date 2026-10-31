@@ -1,0 +1,269 @@
+
+  SILLBEAM CORE  / Architecture
+  ────────────────────────────────────────────────────────────────────────────
+  ✕ Architecture violations found
+  21 findings · 1 diagnosis · 2 modules · 0 projects
+
+  ────────────────────────────────────────────────────────────────────────────
+  01 Module accesses are not declared
+  21 findings · Missing declarations
+
+    Portrait → Statistics
+    Portrait/PortraitController.php:4
+
+    WHAT IS WRONG
+      Code uses another module without declaring it as a direct dependency.
+      Reported class: App\Module\Statistics\Target. Module: Portrait. Target:
+      Statistics. Each module must declare the modules its code uses directly.
+      No conflicting dependency was detected for this change.
+
+    POSSIBLE NEXT STEPS
+      1. Domain option: In Portrait/PortraitModule.php, add
+      \App\Module\Statistics\StatisticsModule::class to the SillbeamModule
+      dependencies list if this dependency is intended. Rerun architecture
+      analysis after the change; check which modules are active.
+
+    TECHNICAL DETAILS
+      Rule: code.undeclared_dependency
+      Evidence: observed_reference.
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:4
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:5
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:6
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:7
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:8
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:9
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:10
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:11
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:12
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:13
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:14
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:15
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:16
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:17
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:18
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:19
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:20
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:21
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:22
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:23
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:24
+      __PROJECT__/src/Module/Portrait/
+      PortraitModule.php
+      __PROJECT__/src/Module/Statistic
+      s/StatisticsModule.php
+
+    ORIGINAL FINDINGS
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:4: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":4,"module":"App\\Module\\Portrait\\PortraitModule","project":n
+      ull,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:5: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":5,"module":"App\\Module\\Portrait\\PortraitModule","project":n
+      ull,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:6: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":6,"module":"App\\Module\\Portrait\\PortraitModule","project":n
+      ull,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:7: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":7,"module":"App\\Module\\Portrait\\PortraitModule","project":n
+      ull,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:8: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":8,"module":"App\\Module\\Portrait\\PortraitModule","project":n
+      ull,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:9: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":9,"module":"App\\Module\\Portrait\\PortraitModule","project":n
+      ull,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:10: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":10,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:11: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":11,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:12: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":12,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:13: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":13,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:14: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":14,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:15: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":15,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:16: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":16,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:17: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":17,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:18: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":18,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:19: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":19,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:20: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":20,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:21: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":21,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:22: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":22,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:23: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":23,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+      [code.undeclared_dependency] error:
+      __PROJECT__/src/Module/Portrait/
+      PortraitController.php:24: Module "portrait" uses
+      "App\Module\Statistics\Target" from module "statistics": does not
+      declare a direct dependency. Context:
+      {"class":"App\\Module\\Statistics\\Target","file":"/tmp/sillbeam-portrai
+      t-statistics447923013076652014/src/Module/Portrait/PortraitController.ph
+      p","line":24,"module":"App\\Module\\Portrait\\PortraitModule","project":
+      null,"target":"App\\Module\\Statistics\\StatisticsModule"}
+
+  ────────────────────────────────────────────────────────────────────────────
+  Technical context: -v · No source files were changed.
+

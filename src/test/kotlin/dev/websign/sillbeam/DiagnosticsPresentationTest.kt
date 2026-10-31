@@ -72,4 +72,26 @@ class DiagnosticsPresentationTest {
         assertTrue(DiagnosticsPresentation.detail(located).contains("/project/A.php:2: Exact original message"))
     }
 
+    @Test fun hoverPutsCoreHintBeforeSecondaryTechnicalContextAndDoesNotDisplayLongClassDump() {
+        val finding = Finding("future.rule", "error", "Original Core problem", null, null, "Original Core hint", mapOf(
+            "module" to "App\\Portrait\\PortraitModule", "target" to "App\\Statistics\\StatisticsModule", "class" to "App\\Internal\\VeryLongTechnicalClass"))
+        val html = DiagnosticsPresentation.tooltip(finding)
+        val pane = javax.swing.JEditorPane("text/html", html)
+        val displayed = pane.document.getText(0, pane.document.length)
+        assertTrue(displayed.contains("Original Core problem"))
+        assertTrue(displayed.contains("Original Core hint"))
+        assertFalse("Technical class dump does not belong in the default hover", displayed.contains("VeryLongTechnicalClass"))
+        assertTrue(displayed.contains("PortraitModule")); assertTrue(displayed.contains("StatisticsModule"))
+        assertTrue(displayed.indexOf("Original Core hint") < displayed.indexOf("future.rule"))
+        assertTrue(DiagnosticsPresentation.detail(finding).contains("App\\Internal\\VeryLongTechnicalClass"))
+    }
+
+    @Test fun nativeHoverWrapsVeryLongCoreIdentifiersWithoutGrowingBeyondThePopup() {
+        val original = "Original Core message " + "VeryLongIdentifier".repeat(35)
+        val finding = Finding("future.rule", "error", original, null, null, null)
+        val pane = javax.swing.JEditorPane("text/html", DiagnosticsPresentation.tooltip(finding))
+        assertTrue("Unbroken Core tokens must fit a monitor-sized popup: ${pane.preferredSize}", pane.preferredSize.width <= 600)
+        assertTrue("The exact source remains available in the full finding", DiagnosticsPresentation.detail(finding).contains(original))
+    }
+
 }

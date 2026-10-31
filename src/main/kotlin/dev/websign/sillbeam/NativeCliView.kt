@@ -24,6 +24,7 @@ class NativeCliView(private val project: Project) : JPanel(BorderLayout()), Disp
     var layout: CliTextLayout? = null; private set
     var isReady = false; private set
     private var originalMode = false
+    private var initialPositionPending = false
     private var requestedText = ""
     private var pending: Future<*>? = null
     private val generation = AtomicLong()
@@ -31,24 +32,32 @@ class NativeCliView(private val project: Project) : JPanel(BorderLayout()), Disp
     private val foldGeneration = AtomicLong()
     @Volatile private var disposed = false
 
-    init { SillbeamUi.surface(this) }
+    init {
+        SillbeamUi.surface(this); border = com.intellij.util.ui.JBUI.Borders.empty(6, 10)
+        addComponentListener(object : java.awt.event.ComponentAdapter() {
+            override fun componentResized(event: java.awt.event.ComponentEvent?) { showInitialExplanation() }
+        })
+    }
     fun applyTheme() {
         SillbeamUi.surface(this)
         val viewer = editor as? EditorEx ?: return
         val scheme = EditorColorsManager.getInstance().globalScheme.clone() as com.intellij.openapi.editor.colors.EditorColorsScheme
-        scheme.editorFontName = scheme.consoleFontName
+        scheme.editorFontName = if (originalMode) scheme.consoleFontName else SillbeamUi.font().family
         scheme.editorFontSize = maxOf(scheme.consoleFontSize, SillbeamUi.font().size)
         scheme.lineSpacing = maxOf(scheme.consoleLineSpacing, 1.2f)
+        val foldKey = com.intellij.openapi.editor.colors.EditorColors.FOLDED_TEXT_ATTRIBUTES
+        scheme.setAttributes(foldKey, TextAttributes(scheme.getAttributes(foldKey)?.foregroundColor ?: scheme.defaultForeground, null, null, null, Font.PLAIN))
         viewer.colorsScheme = scheme
         revalidate(); repaint()
     }
     fun showOutput(text: String) {
-        if (disposed || requestedText === text) return
+        if (disposed || requestedText == text) return
         requestedText = text
         val token = generation.incrementAndGet()
         searchGeneration.incrementAndGet(); foldGeneration.incrementAndGet()
         pending?.cancel(true)
         isReady = false
+        initialPositionPending = true
         releaseEditor()
         layout = null
         if (text.isEmpty()) { revalidate(); repaint(); return }
@@ -72,7 +81,7 @@ class NativeCliView(private val project: Project) : JPanel(BorderLayout()), Disp
                         isIndentGuidesShown = false
                     }
                     (viewer as? EditorEx)?.setHorizontalScrollbarVisible(false)
-                    viewer.contentComponent.accessibleContext.accessibleName = "Sillbeam Core diagnoses"
+                    viewer.contentComponent.accessibleContext.accessibleName = SillbeamBundle.message("search")
                     add(viewer.component, BorderLayout.CENTER)
                     decorate(viewer, prepared, token, 0)
                     revalidate(); repaint()
@@ -83,25 +92,45 @@ class NativeCliView(private val project: Project) : JPanel(BorderLayout()), Disp
     }
     private fun decorate(viewer: Editor, prepared: CliTextLayout, token: Long, from: Int) {
         if (disposed || generation.get() != token || editor !== viewer) return
-        val until = minOf(from + 64, prepared.sections.size)
+        val total = prepared.sections.size + prepared.proseJoins.size
+        val until = minOf(from + 64, total)
         viewer.foldingModel.runBatchFoldingOperation {
-            for (section in prepared.sections.subList(from, until)) {
-                viewer.markupModel.addRangeHighlighter(section.start, section.end, HighlighterLayer.ADDITIONAL_SYNTAX,
-                    TextAttributes(null, null, null, null, Font.BOLD), HighlighterTargetArea.EXACT_RANGE)
-                section.foldEnd?.let { end ->
-                    viewer.foldingModel.addFoldRegion(section.start, end, "${section.title} …")?.isExpanded = originalMode
+            for (index in from until until) {
+                if (index < prepared.sections.size) {
+                    val section = prepared.sections[index]
+                    viewer.markupModel.addRangeHighlighter(section.start, section.end, HighlighterLayer.ADDITIONAL_SYNTAX,
+                        TextAttributes(null, null, null, null, Font.BOLD), HighlighterTargetArea.EXACT_RANGE)
+                    section.foldEnd?.let { end ->
+                        viewer.foldingModel.addFoldRegion(section.start, end, "${section.title} …")?.isExpanded = originalMode
+                    }
+                } else {
+                    val join = prepared.proseJoins[index - prepared.sections.size]
+                    viewer.foldingModel.addFoldRegion(join.first, join.last + 1, " ")?.isExpanded = originalMode
                 }
             }
         }
-        if (until < prepared.sections.size) ApplicationManager.getApplication().invokeLater { decorate(viewer, prepared, token, until) }
-        else isReady = true
+        if (until < total) ApplicationManager.getApplication().invokeLater { decorate(viewer, prepared, token, until) }
+        else { isReady = true; showInitialExplanation() }
+    }
+    private fun showInitialExplanation() {
+        val viewer = editor ?: return
+        if (!isReady || !initialPositionPending || width <= 0 || height <= 0) return
+        val first = if (originalMode) 0 else layout?.sections?.firstOrNull {
+            it.title == "WHAT IS WRONG" || it.title == "! IMPORTANT CONTEXT"
+        }?.start ?: 0
+        initialPositionPending = false
+        viewer.caretModel.moveToOffset(first)
+        viewer.scrollingModel.scrollVertically(viewer.offsetToXY(first).y)
     }
     fun setOriginalMode(original: Boolean) {
         originalMode = original
+        applyTheme()
+        initialPositionPending = true
         val serial = foldGeneration.incrementAndGet()
         editor?.let { viewer ->
             viewer.settings.isFoldingOutlineShown = !original
             applyFoldMode(viewer, viewer.foldingModel.allFoldRegions, serial, 0, original)
+            showInitialExplanation()
         }
     }
     private fun applyFoldMode(viewer: Editor, regions: Array<com.intellij.openapi.editor.FoldRegion>, serial: Long, from: Int, expanded: Boolean) {
@@ -138,6 +167,7 @@ class NativeCliView(private val project: Project) : JPanel(BorderLayout()), Disp
         select(target.start, target.end)
     }
     private fun select(start: Int, end: Int) {
+        initialPositionPending = false
         foldGeneration.incrementAndGet()
         val viewer = editor ?: return
         viewer.foldingModel.runBatchFoldingOperation {

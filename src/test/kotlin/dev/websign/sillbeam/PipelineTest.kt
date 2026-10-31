@@ -50,6 +50,12 @@ class PipelineTest {
             assertTrue(detected.diagnosis.contains("0.3.0 or higher"))
         }
     }
+    @Test fun preservesEveryOriginalFindingIncludingIdenticalEntries() {
+        val json = com.google.gson.JsonParser.parseString(report("violations")).asJsonObject
+        val findings = json.getAsJsonArray("findings")
+        findings.add(findings[0].deepCopy())
+        assertEquals(2, ReportParser.parse(json.toString(), 1).findings.size)
+    }
     @Test fun generationsDiscardStaleRunsAndCorrectionReplacesFindings() {
         val snapshots = SnapshotStore()
         val first = snapshots.invalidate()

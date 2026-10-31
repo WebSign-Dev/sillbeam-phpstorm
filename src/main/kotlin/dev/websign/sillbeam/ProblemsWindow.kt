@@ -1,10 +1,12 @@
 package dev.websign.sillbeam
 
+import com.intellij.icons.AllIcons
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.colors.EditorColorsListener
+import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
@@ -21,7 +23,6 @@ import com.intellij.ui.content.ContentFactory
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
-import com.intellij.util.ui.WrapLayout
 import java.awt.*
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -30,116 +31,210 @@ import java.awt.event.MouseEvent
 import java.nio.file.Path
 import javax.swing.*
 
-/** Core content is unchanged; native chrome, empty states and surfaces share one theme contract. */
+/** Shared shell for the current opaque Core document and future structured presentation. */
 class ProblemsPanel(
-    project: Project,
+    private val project: Project,
     private val root: Path,
     runCheck: () -> Unit,
     cancel: () -> Unit,
     private val loadOriginal: () -> Unit,
     private val navigate: (Finding) -> Unit,
 ) : JPanel(BorderLayout()), Disposable {
+    private fun text(key: String, vararg args: Any) = SillbeamBundle.message(key, *args)
     val statusTitle = JLabel()
-    val summary = wrappedText("Architecture counts").apply { rows = 1 }
+    val summary = wrappedText(text("counts", 0, 0)).apply { rows = 1; lineWrap = false }
     val cliView = NativeCliView(project)
-    val originalStatus = wrappedText("Core diagnosis status").apply { rows = 1 }
-    val runButton = JButton("Run check").apply { addActionListener { runCheck() } }
-    val cancelButton = JButton("Cancel").apply { addActionListener { cancel() } }
-    val loadButton = JButton("Load Core diagnoses").apply { addActionListener { loadOriginal() } }
-    val referenceToggle = JToggleButton("Original Core Output").apply {
-        toolTipText = "Expand technical evidence in the same original Core report; group numbers belong only to this run"
+    val originalStatus = wrappedText(text("loading")).apply { rows = 1 }
+    val runButton = JButton(text("run"), AllIcons.Actions.Execute).apply { addActionListener { runCheck() } }
+    val cancelButton = JButton(text("cancel"), AllIcons.Actions.Suspend).apply { addActionListener { cancel() } }
+    val loadButton = JButton(text("load")).apply { addActionListener { loadOriginal() } }
+    val referenceToggle = JToggleButton(text("original")).apply {
+        toolTipText = text("original.tip")
         addActionListener { cliView.setOriginalMode(isSelected) }
     }
-    val locationsToggle = JToggleButton("Locations").apply { addActionListener { locationsPreferenceSet = true; updateLocationsLayout() } }
-    val technicalToggle = JCheckBox("Technical details").apply { addActionListener { updateFindingExplanation() } }
+    val locationsToggle: JToggleButton = JToggleButton(text("locations", 0), AllIcons.Actions.Preview).apply {
+        toolTipText = text("locations.tip")
+        addActionListener { diagnosesToggle.isSelected = !isSelected; updateLocationsLayout() }
+    }
+    val diagnosesToggle: JToggleButton = JToggleButton(text("diagnoses"), true).apply {
+        addActionListener { isSelected = true; locationsToggle.isSelected = false; updateLocationsLayout() }
+    }
+    val detailsToggle = JToggleButton(text("finding.details")).apply { addActionListener { updateLocationsLayout() } }
+    val technicalToggle = JCheckBox(text("technical")).apply {
+        addActionListener {
+            updateFindingExplanation()
+            if (isSelected && !findingsModel.isEmpty) {
+                locationsToggle.isSelected = true; diagnosesToggle.isSelected = false; detailsToggle.isSelected = true
+            }
+            updateLocationsLayout()
+        }
+    }
     val searchField = SearchTextField(false)
-    val search = searchField.textEditor.apply { accessibleContext.accessibleName = "Find in Core diagnoses" }
-    private val previousButton = JButton("Previous").apply { addActionListener { cliView.find(search.text, true) } }
-    private val nextButton = JButton("Next").apply { addActionListener { cliView.find(search.text) } }
-    private val nextSectionButton = JButton("Next section").apply { addActionListener { cliView.nextSection() } }
+    val search = searchField.textEditor.apply { accessibleContext.accessibleName = text("search") }
+    val searchToggle = JCheckBoxMenuItem(text("search")).apply { addActionListener { setSearchVisible(isSelected) } }
+    private val previousButton = JButton("↑").apply { toolTipText = text("previous"); addActionListener { cliView.find(search.text, true) } }
+    private val nextButton = JButton("↓").apply { toolTipText = text("next"); addActionListener { cliView.find(search.text) } }
+    private val nextSectionButton = JMenuItem(text("next.section")).apply { addActionListener { cliView.nextSection() } }
+    private val closeSearch = JButton("×").apply { toolTipText = text("close.search"); addActionListener { setSearchVisible(false) } }
     val findingsModel = DefaultListModel<Finding>()
     val findingsList = JBList(findingsModel)
-    val findingDetail = wrappedText("Selected finding explanation, Core hint and optional technical evidence").apply { isOpaque = true }
-    val openButton = JButton("Open location").apply { addActionListener { openSelection() } }
-    val split = JBSplitter(true, 0.6f)
-    val emptySurface = JPanel(GridBagLayout())
+    val findingDetail = wrappedText(text("selected")).apply { isOpaque = true }
+    val openButton = JButton(text("open")).apply { addActionListener { openSelection() } }
+    val split = JBSplitter(false, 0.58f)
+    val emptySurface = JPanel(BorderLayout(0, JBUI.scale(8)))
     val emptyTitle = JLabel()
-    val emptyMessage = wrappedText("Architecture result availability").apply { rows = 3 }
+    val emptyMessage = wrappedText(text("state.ready")).apply { rows = 2 }
+    val overflowButton = JButton("⋯").apply { toolTipText = text("more"); accessibleContext.accessibleName = text("more") }
     private val contentDeck = JPanel(CardLayout())
     private val main = JPanel(BorderLayout())
-    private val header = JPanel(BorderLayout(0, JBUI.scale(6)))
-    private val statusRow = JPanel(BorderLayout(JBUI.scale(8), 0))
-    private val searchBar = JPanel(WrapLayout(FlowLayout.LEADING, JBUI.scale(6), 0))
-    private val technicalPane = JBScrollPane(findingDetail).apply { minimumSize = JBUI.size(0, 60) }
-    private val locationsContent = JBSplitter(true, 0.58f).apply {
+    private val header = JPanel(BorderLayout(JBUI.scale(12), 0))
+    private val titleRow = JPanel(BorderLayout(JBUI.scale(12), 0))
+    private val actions = JPanel(FlowLayout(FlowLayout.TRAILING, JBUI.scale(4), 0))
+    val navigation = JPanel(FlowLayout(FlowLayout.LEADING, JBUI.scale(4), 0))
+    private val body = JPanel(BorderLayout())
+    private val locationsBody = JPanel(BorderLayout())
+    private val locationsFooter = JPanel(com.intellij.util.ui.WrapLayout(FlowLayout.LEADING, JBUI.scale(4), 0))
+    private val locationsHeader = JPanel(BorderLayout())
+    private val searchBar = JPanel(BorderLayout(JBUI.scale(4), 0))
+    private val technicalPane = JBScrollPane(findingDetail).apply { minimumSize = JBUI.size(0, 45) }
+    private val locationsContent = JBSplitter(true, 0.5f).apply {
         dividerWidth = JBUI.scale(6)
-        divider.toolTipText = "Drag to resize the location list and selected finding explanation"
+        divider.toolTipText = text("detail.divider")
     }
-    private val locationsHeading = JLabel("Reported locations")
-    private val locationsPane = JPanel(BorderLayout(0, JBUI.scale(8)))
+    val closeLocations: JButton = JButton("×").apply {
+        toolTipText = text("close.locations")
+        addActionListener {
+            sidePaneToggle.isSelected = false
+            locationsToggle.isSelected = false; diagnosesToggle.isSelected = true
+            updateLocationsLayout()
+        }
+    }
+    private val locationsHeading = JLabel(text("reported", 0))
+    private val locationsPane = JPanel(BorderLayout(0, JBUI.scale(4)))
     private val locationsScroll = JBScrollPane(findingsList).apply { horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER }
+    val overflow = JPopupMenu()
+    val sidePaneToggle = JCheckBoxMenuItem(text("side.locations"), true).apply {
+        toolTipText = text("side.locations.tip")
+        addActionListener { updateLocationsLayout() }
+    }
+    private val countItem = JMenuItem().apply { isEnabled = false }
+    private val originalMenuItem = JCheckBoxMenuItem(text("original")).apply {
+        addActionListener { referenceToggle.doClick(); isSelected = referenceToggle.isSelected }
+    }
+    private val technicalMenuItem = JCheckBoxMenuItem(text("technical")).apply {
+        addActionListener { technicalToggle.doClick(); isSelected = technicalToggle.isSelected }
+    }
+    private val previousMenuItem = JMenuItem(text("previous")).apply { addActionListener { cliView.find(search.text, true) } }
+    private val nextMenuItem = JMenuItem(text("next")).apply { addActionListener { cliView.find(search.text) } }
+    private var fileCounts: Map<String?, Int> = emptyMap()
     private var lastSnapshot: Snapshot? = null
     private var demandedSnapshot: Snapshot? = null
     private var originalPhase = OriginalPhase.NOT_LOADED
     private var active = false
-    private var locationsPreferenceSet = false
-    private var wideProportion = 0.7f
-    private var narrowProportion = 0.6f
+    private var searchRequested = false
+    private var wideProportion = 0.58f
     private var themeReady = false
     private var disposed = false
     init {
         Disposer.register(this, cliView)
-        header.border = JBUI.Borders.empty(12, 16)
-        header.add(JPanel(BorderLayout(0, JBUI.scale(4))).apply {
-            isOpaque = false; add(statusTitle, BorderLayout.NORTH); add(summary, BorderLayout.CENTER)
-        }, BorderLayout.NORTH)
-        header.add(JPanel(WrapLayout(FlowLayout.LEADING, JBUI.scale(6), 0)).apply {
-            isOpaque = false; add(runButton); add(cancelButton); add(referenceToggle); add(locationsToggle)
-        }, BorderLayout.CENTER)
-        statusRow.isOpaque = false
-        statusRow.add(originalStatus, BorderLayout.CENTER); statusRow.add(loadButton, BorderLayout.EAST)
-        header.add(statusRow, BorderLayout.SOUTH)
+        header.border = JBUI.Borders.empty(3, 10)
+        statusTitle.minimumSize = JBUI.size(0, 24)
+        titleRow.isOpaque = false
+        titleRow.add(statusTitle, BorderLayout.CENTER)
+        titleRow.add(summary, BorderLayout.EAST)
+        header.add(titleRow, BorderLayout.CENTER)
+        actions.isOpaque = false
+        listOf(runButton, cancelButton, overflowButton).forEach(actions::add)
+        header.add(actions, BorderLayout.EAST)
         add(header, BorderLayout.NORTH)
-        searchField.preferredSize = JBUI.size(240, 30)
-        searchField.minimumSize = JBUI.size(140, 30)
-        searchField.textEditor.emptyText.text = "Search Core diagnoses"
-        searchBar.border = JBUI.Borders.empty(8, 12)
-        searchBar.add(searchField)
-        searchBar.add(previousButton)
-        searchBar.add(nextButton)
-        searchBar.add(nextSectionButton)
-        search.addActionListener { cliView.find(search.text) }
-        main.add(searchBar, BorderLayout.NORTH)
-        val emptyCard = JPanel(BorderLayout(0, JBUI.scale(10))).apply {
-            isOpaque = false; add(emptyTitle, BorderLayout.NORTH); add(emptyMessage, BorderLayout.CENTER)
+        navigation.isOpaque = false
+        navigation.border = JBUI.Borders.empty(0, 8, 3, 8)
+        navigation.add(diagnosesToggle); navigation.add(locationsToggle)
+        body.add(navigation, BorderLayout.NORTH)
+        body.add(split, BorderLayout.CENTER)
+        add(body, BorderLayout.CENTER)
+        for (button in listOf(diagnosesToggle, locationsToggle)) {
+            for ((key, showLocations) in listOf("RIGHT" to true, "LEFT" to false, "HOME" to false, "END" to true)) {
+                button.inputMap.put(KeyStroke.getKeyStroke(key), "view-$key")
+                button.actionMap.put("view-$key", object : AbstractAction() {
+                    override fun actionPerformed(e: java.awt.event.ActionEvent?) {
+                        if (!showLocations || locationsToggle.isEnabled) {
+                            locationsToggle.isSelected = showLocations
+                            diagnosesToggle.isSelected = !showLocations
+                            updateLocationsLayout()
+                            (if (showLocations) locationsToggle else diagnosesToggle).requestFocusInWindow()
+                        }
+                    }
+                })
+            }
         }
-        emptySurface.add(emptyCard, GridBagConstraints().apply {
-            gridx = 0; gridy = 0; weightx = 1.0; fill = GridBagConstraints.HORIZONTAL
-            insets = JBUI.insets(32)
-        })
+        overflow.add(countItem); overflow.addSeparator()
+        overflow.add(originalMenuItem)
+        overflow.add(searchToggle)
+        overflow.add(previousMenuItem)
+        overflow.add(nextMenuItem)
+        overflow.add(nextSectionButton)
+        overflow.add(technicalMenuItem)
+        overflow.add(sidePaneToggle)
+        referenceToggle.addChangeListener {
+            originalMenuItem.isEnabled = referenceToggle.isEnabled
+            originalMenuItem.isSelected = referenceToggle.isSelected
+        }
+        technicalToggle.addChangeListener {
+            technicalMenuItem.isSelected = technicalToggle.isSelected
+            technicalMenuItem.isEnabled = technicalToggle.isEnabled
+        }
+        overflow.addSeparator()
+        overflow.add(JMenuItem(text("settings")).apply { addActionListener { ShowSettingsUtil.getInstance().showSettingsDialog(project, "dev.websign.sillbeam.settings") } })
+        overflowButton.addActionListener { overflow.show(overflowButton, maxOf(0, overflowButton.width - overflow.preferredSize.width), overflowButton.height) }
+        searchBar.border = JBUI.Borders.empty(4, 10)
+        searchField.preferredSize = JBUI.size(240, 30)
+        searchField.minimumSize = JBUI.size(80, 30)
+        searchField.textEditor.emptyText.text = text("search")
+        searchBar.add(searchField, BorderLayout.CENTER)
+        searchBar.add(JPanel(FlowLayout(FlowLayout.TRAILING, JBUI.scale(2), 0)).apply {
+            isOpaque = false; add(previousButton); add(nextButton); add(closeSearch)
+        }, BorderLayout.EAST)
+        search.addActionListener { cliView.find(search.text) }
+        searchBar.isVisible = false
+        main.add(searchBar, BorderLayout.NORTH)
+        emptySurface.border = JBUI.Borders.empty(12, 16)
+        emptySurface.add(emptyTitle, BorderLayout.NORTH)
+        emptySurface.add(JBScrollPane(emptyMessage).apply { border = JBUI.Borders.empty(); viewport.isOpaque = false; isOpaque = false }, BorderLayout.CENTER)
+        emptySurface.add(JPanel(FlowLayout(FlowLayout.LEADING, 0, 0)).apply { isOpaque = false; add(loadButton) }, BorderLayout.SOUTH)
         contentDeck.add(emptySurface, "empty"); contentDeck.add(cliView, "core")
         main.add(contentDeck, BorderLayout.CENTER)
-        // EditorImpl can report its last allocated width as a minimum after layout.
-        // Bound the pane containers, so that native dragging can shrink either side.
-        main.minimumSize = JBUI.size(240, 120)
-        locationsPane.minimumSize = JBUI.size(280, 120)
+        main.minimumSize = JBUI.size(180, 60)
+        locationsPane.minimumSize = JBUI.size(260, 60)
         split.setResizeEnabled(true)
-        split.dividerWidth = JBUI.scale(8)
-        split.divider.toolTipText = "Drag to resize Core output and reported locations"
-        split.accessibleContext.accessibleName = "Resizable Core output and reported locations"
+        split.dividerWidth = JBUI.scale(6)
+        split.divider.toolTipText = text("divider")
+        split.accessibleContext.accessibleName = text("divider")
         split.firstComponent = main
-        add(split, BorderLayout.CENTER)
         findingsList.selectionMode = ListSelectionModel.SINGLE_SELECTION
-        findingsList.accessibleContext.accessibleName = "All reported source locations — no inferred diagnosis assignment"
-        findingsList.cellRenderer = object : DefaultListCellRenderer() {
-            init { putClientProperty("html.disable", true); border = JBUI.Borders.empty(6, 10) }
-            override fun getListCellRendererComponent(list: JList<*>?, value: Any?, index: Int, selected: Boolean, focus: Boolean): Component {
-                val finding = value as Finding
-                return super.getListCellRendererComponent(list, DiagnosticsPresentation.location(root, finding), index, selected, focus).also {
-                    toolTipText = DiagnosticsPresentation.tooltip(finding); font = SillbeamUi.font(); border = JBUI.Borders.empty(5, 10)
-                    if (!selected) { background = SillbeamUi.contentBackground; foreground = SillbeamUi.contentForeground }
-                }
+        findingsList.accessibleContext.accessibleName = text("locations.accessible")
+        findingsList.cellRenderer = object : JPanel(BorderLayout()), ListCellRenderer<Finding> {
+            private val heading = JLabel().apply { putClientProperty("html.disable", true) }
+            private val body = DefaultListCellRenderer().apply { putClientProperty("html.disable", true) }
+            init { add(heading, BorderLayout.NORTH); add(body, BorderLayout.CENTER) }
+            override fun getListCellRendererComponent(list: JList<out Finding>, value: Finding, index: Int, selected: Boolean, focus: Boolean): Component {
+                val groupStart = index == 0 || findingsModel[index - 1].file != value.file
+                background = SillbeamUi.contentBackground
+                heading.isVisible = groupStart
+                heading.text = text("group", DiagnosticsPresentation.fileName(value.file), fileCounts[value.file] ?: 0)
+                heading.toolTipText = DiagnosticsPresentation.fileLabel(root, value.file)
+                heading.font = SillbeamUi.font().deriveFont(Font.BOLD)
+                heading.foreground = SillbeamUi.contentForeground
+                heading.border = JBUI.Borders.empty(7, 8, 3, 8)
+                body.getListCellRendererComponent(list, DiagnosticsPresentation.locationRow(value), index, selected, focus)
+                body.font = SillbeamUi.font(); body.border = JBUI.Borders.empty(4, 16)
+                if (!selected) { body.background = SillbeamUi.contentBackground; body.foreground = SillbeamUi.contentForeground }
+                val fullPath = value.file?.let { "<p><small>" + com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(DiagnosticsPresentation.fileLabel(root, it)) + "</small></p>" }.orEmpty()
+                toolTipText = DiagnosticsPresentation.tooltip(value).replace("</div></body></html>", "$fullPath</div></body></html>")
+                return this
             }
+            // Renderer containers have no peer during offscreen IDE rendering.
+            override fun paint(graphics: Graphics) { doLayout(); super.paint(graphics) }
         }
         findingsList.addListSelectionListener {
             if (!it.valueIsAdjusting) {
@@ -150,7 +245,7 @@ class ProblemsPanel(
         findingsList.addMouseListener(object : MouseAdapter() {
             override fun mouseClicked(event: MouseEvent) {
                 val index = findingsList.locationToIndex(event.point)
-                if (event.clickCount == 1 && index >= 0 && findingsList.getCellBounds(index, index)?.contains(event.point) == true) openSelection()
+                if (event.clickCount == 2 && SwingUtilities.isLeftMouseButton(event) && index >= 0 && findingsList.getCellBounds(index, index)?.contains(event.point) == true) openSelection()
             }
         })
         findingsList.inputMap.put(KeyStroke.getKeyStroke("ENTER"), "openReportedLocation")
@@ -158,17 +253,31 @@ class ProblemsPanel(
             override fun actionPerformed(event: java.awt.event.ActionEvent?) { openSelection() }
         })
         openButton.isEnabled = false
-        locationsPane.border = JBUI.Borders.empty(12)
-        locationsPane.add(locationsHeading, BorderLayout.NORTH)
-        locationsScroll.minimumSize = JBUI.size(0, 60)
+        locationsPane.border = JBUI.Borders.empty(6, 10)
+        locationsHeader.isOpaque = false
+        locationsHeader.add(locationsHeading, BorderLayout.CENTER)
+        locationsHeader.add(closeLocations, BorderLayout.EAST)
+        locationsPane.add(locationsHeader, BorderLayout.NORTH)
+        locationsScroll.minimumSize = JBUI.size(0, 45)
         locationsContent.firstComponent = locationsScroll
         locationsContent.secondComponent = technicalPane
-        locationsPane.add(locationsContent, BorderLayout.CENTER)
+        locationsPane.add(locationsBody, BorderLayout.CENTER)
         locationsScroll.border = JBUI.Borders.empty()
-        locationsPane.add(JPanel(BorderLayout(0, JBUI.scale(8))).apply {
-            isOpaque = false
-            add(JPanel(WrapLayout(FlowLayout.LEADING, JBUI.scale(6), 0)).apply { isOpaque = false; add(openButton); add(technicalToggle) }, BorderLayout.NORTH)
-        }, BorderLayout.SOUTH)
+        technicalPane.border = JBUI.Borders.empty(4, 6)
+        locationsFooter.isOpaque = false
+        locationsFooter.add(openButton); locationsFooter.add(detailsToggle); locationsFooter.add(technicalToggle)
+        locationsPane.add(locationsFooter, BorderLayout.SOUTH)
+        com.intellij.openapi.actionSystem.CommonShortcuts.getFind().shortcuts
+            .filterIsInstance<com.intellij.openapi.actionSystem.KeyboardShortcut>().forEach {
+                getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(it.firstKeyStroke, "searchCore")
+            }
+        actionMap.put("searchCore", object : AbstractAction() {
+            override fun actionPerformed(e: java.awt.event.ActionEvent?) { if (originalPhase == OriginalPhase.READY) setSearchVisible(true) }
+        })
+        search.getInputMap().put(KeyStroke.getKeyStroke("ESCAPE"), "closeCoreSearch")
+        search.actionMap.put("closeCoreSearch", object : AbstractAction() {
+            override fun actionPerformed(e: java.awt.event.ActionEvent?) { setSearchVisible(false); cliView.editor?.contentComponent?.requestFocusInWindow() }
+        })
         addComponentListener(object : ComponentAdapter() { override fun componentResized(event: ComponentEvent?) { updateLocationsLayout() } })
         ApplicationManager.getApplication().messageBus.connect(this).subscribe(EditorColorsManager.TOPIC, EditorColorsListener {
             val app = ApplicationManager.getApplication()
@@ -184,39 +293,46 @@ class ProblemsPanel(
         if (themeReady && !disposed) applyTheme()
     }
     private fun applyTheme() {
-        // This pane can be detached from the split; refresh its native delegates too.
         SwingUtilities.updateComponentTreeUI(locationsPane)
         background = SillbeamUi.panelBackground
+        body.background = SillbeamUi.panelBackground
         header.background = SillbeamUi.panelBackground
         searchBar.background = SillbeamUi.panelBackground
-        statusTitle.font = SillbeamUi.titleFont()
-        statusTitle.foreground = if (lastSnapshot?.report?.let { it.complete && !it.valid } == true) UIUtil.getErrorForeground() else UIUtil.getLabelForeground()
-        locationsHeading.font = SillbeamUi.titleFont()
-        locationsHeading.foreground = SillbeamUi.contentForeground
-        technicalToggle.foreground = SillbeamUi.contentForeground
+        statusTitle.font = SillbeamUi.font().deriveFont(Font.BOLD)
+        locationsHeading.font = SillbeamUi.font().deriveFont(Font.BOLD)
         emptyTitle.font = SillbeamUi.titleFont()
-        emptyTitle.foreground = SillbeamUi.contentForeground
+        for (label in listOf(locationsHeading, emptyTitle)) label.foreground = SillbeamUi.contentForeground
         for (area in listOf(summary, originalStatus, emptyMessage, findingDetail)) area.font = SillbeamUi.font()
         summary.foreground = UIUtil.getContextHelpForeground()
         originalStatus.foreground = UIUtil.getContextHelpForeground()
         emptyMessage.foreground = SillbeamUi.contentForeground
         search.font = SillbeamUi.font()
-        searchField.preferredSize = null
-        val searchHeight = maxOf(searchField.preferredSize.height, JBUI.scale(30))
-        searchField.preferredSize = Dimension(JBUI.scale(240), searchHeight)
-        searchField.minimumSize = Dimension(JBUI.scale(140), searchHeight)
-        listOf(runButton, cancelButton, loadButton, referenceToggle, locationsToggle, technicalToggle, openButton,
-            previousButton, nextButton, nextSectionButton).forEach(SillbeamUi::control)
+        listOf(runButton, cancelButton, loadButton, referenceToggle, diagnosesToggle, locationsToggle, detailsToggle, technicalToggle, openButton).forEach(SillbeamUi::control)
+        listOf(overflowButton, previousButton, nextButton, closeSearch, closeLocations).forEach {
+            SillbeamUi.compactControl(it)
+            it.accessibleContext.accessibleName = it.toolTipText
+        }
         technicalToggle.isOpaque = false
-        for (component in listOf(main, contentDeck, emptySurface, locationsPane, findingsList, locationsScroll, locationsScroll.viewport, findingDetail, technicalPane, technicalPane.viewport)) SillbeamUi.surface(component)
+        for (component in listOf(locationsBody, main, contentDeck, emptySurface, locationsPane, findingsList, locationsScroll, locationsScroll.viewport, findingDetail, technicalPane, technicalPane.viewport)) SillbeamUi.surface(component)
         findingsList.font = SillbeamUi.font()
-        locationsContent.divider.background = SillbeamUi.panelBackground
-        locationsContent.divider.isOpaque = true
-        locationsContent.divider.border = JBUI.Borders.customLine(com.intellij.ui.JBColor.namedColor("Component.borderColor", com.intellij.ui.JBColor.GRAY), 1, 0, 0, 0)
-        split.divider.background = SillbeamUi.panelBackground
-        split.divider.isOpaque = true
-        updateDividerBorder()
+        val borderColor = com.intellij.ui.JBColor.namedColor("Component.borderColor", com.intellij.ui.JBColor.GRAY)
+        for (divider in listOf(locationsContent.divider, split.divider)) {
+            divider.background = SillbeamUi.panelBackground; divider.isOpaque = true
+        }
+        locationsContent.divider.border = JBUI.Borders.customLine(borderColor, 1, 0, 0, 0)
+        split.divider.border = JBUI.Borders.customLine(borderColor, 0, 1, 0, 0)
         cliView.applyTheme()
+        updateLocationsLayout()
+        revalidate(); repaint()
+    }
+    fun setSearchVisible(visible: Boolean) {
+        searchRequested = visible
+        searchToggle.isSelected = visible
+        searchBar.isVisible = visible && originalPhase == OriginalPhase.READY
+        if (searchBar.isVisible) {
+            if (locationsToggle.isSelected) { locationsToggle.isSelected = false; diagnosesToggle.isSelected = true; updateLocationsLayout() }
+            search.requestFocusInWindow()
+        }
         revalidate(); repaint()
     }
     fun setActive(visible: Boolean) {
@@ -233,26 +349,68 @@ class ProblemsPanel(
     }
     private fun updateLocationsLayout() {
         val hasFindings = !findingsModel.isEmpty
-        if (!locationsPreferenceSet) locationsToggle.isSelected = hasFindings && width >= JBUI.scale(1000)
-        val vertical = width < JBUI.scale(1000)
-        if (split.isVertical != vertical) {
-            if (split.isVertical) narrowProportion = split.proportion else wideProportion = split.proportion
-            split.setOrientation(vertical)
-            split.proportion = if (vertical) narrowProportion else wideProportion
+        if (!hasFindings) { locationsToggle.isSelected = false; diagnosesToggle.isSelected = true; detailsToggle.isSelected = false }
+        navigation.isVisible = hasFindings
+        val lineHeight = getFontMetrics(SillbeamUi.font()).height
+        main.minimumSize = Dimension(JBUI.scale(520), lineHeight * 14)
+        val locationMinHeight = lineHeight * 13 + locationsHeader.preferredSize.height + locationsFooter.preferredSize.height + JBUI.scale(18)
+        locationsPane.minimumSize = Dimension(JBUI.scale(420), locationMinHeight)
+        val chromeHeight = header.preferredSize.height + if (navigation.isVisible) navigation.preferredSize.height else 0
+        val availableHeight = (height - chromeHeight).coerceAtLeast(0)
+        val canSplit = hasFindings && width >= main.minimumSize.width + locationsPane.minimumSize.width + split.dividerWidth &&
+            availableHeight >= maxOf(main.minimumSize.height, locationsPane.minimumSize.height)
+        sidePaneToggle.isEnabled = canSplit
+        val sideBySide = canSplit && sidePaneToggle.isSelected
+        val showOnlyLocations = hasFindings && locationsToggle.isSelected
+        val expectedFirst = if (showOnlyLocations) locationsPane else main
+        val expectedSecond = if (sideBySide && !showOnlyLocations) locationsPane else null
+        if (split.firstComponent !== expectedFirst || split.secondComponent !== expectedSecond) {
+            if (split.secondComponent != null) wideProportion = split.proportion
+            split.secondComponent = null
+            split.firstComponent = null
+            split.setOrientation(!sideBySide)
+            split.firstComponent = expectedFirst
+            split.secondComponent = expectedSecond
+            if (expectedSecond != null) split.proportion = wideProportion
+        } else if (split.isVertical == sideBySide) split.setOrientation(!sideBySide)
+        val inlineDetails = hasFindings && availableHeight >= locationMinHeight
+        val locationView = if (inlineDetails) locationsContent else if (detailsToggle.isSelected) technicalPane else locationsScroll
+        if (locationsBody.componentCount == 0 || locationsBody.getComponent(0) !== locationView) {
+            locationsBody.removeAll()
+            if (inlineDetails) {
+                locationsContent.firstComponent = locationsScroll; locationsContent.secondComponent = technicalPane
+            } else {
+                locationsContent.firstComponent = null; locationsContent.secondComponent = null
+            }
+            locationsBody.add(locationView, BorderLayout.CENTER)
         }
-        updateDividerBorder()
-        split.secondComponent = if (hasFindings && locationsToggle.isSelected) locationsPane else null
+        locationsHeader.isVisible = inlineDetails
+        detailsToggle.isVisible = !inlineDetails
+        detailsToggle.isEnabled = findingsList.selectedValue != null
+        detailsToggle.text = text(if (detailsToggle.isSelected) "back.locations" else "finding.details")
+        technicalToggle.isVisible = inlineDetails || detailsToggle.isSelected
+        val compact = width < JBUI.scale(620)
+        runButton.text = text(if (compact) "run.compact" else "run")
+        runButton.toolTipText = text("run")
+        cancelButton.text = text(if (compact) "cancel.compact" else "cancel")
+        cancelButton.toolTipText = text("cancel")
+        locationsToggle.text = text("locations", findingsModel.size())
+        listOf(runButton, cancelButton, locationsToggle, detailsToggle).forEach(SillbeamUi::control)
+        locationsToggle.accessibleContext.accessibleName = locationsToggle.text
+        summary.text = lastSnapshot?.let(DiagnosticsPresentation::metrics) ?: ""
+        val minimumTitle = minOf(statusTitle.preferredSize.width, JBUI.scale(300))
+        val availableMetrics = width - minimumTitle - actions.preferredSize.width - JBUI.scale(52)
+        summary.isVisible = lastSnapshot != null && summary.preferredSize.width <= availableMetrics
+        if (!summary.isVisible && lastSnapshot != null) {
+            summary.text = text("finding.count", findingsModel.size())
+            summary.isVisible = summary.preferredSize.width <= availableMetrics
+        }
         revalidate(); repaint()
-    }
-    private fun updateDividerBorder() {
-        val color = com.intellij.ui.JBColor.namedColor("Component.borderColor", com.intellij.ui.JBColor.GRAY)
-        split.divider.border = if (split.isVertical) JBUI.Borders.customLine(color, 1, 0, 0, 0)
-            else JBUI.Borders.customLine(color, 0, 1, 0, 0)
     }
     private fun updateFindingExplanation() {
         findingDetail.text = findingsList.selectedValue?.let {
             if (technicalToggle.isSelected) DiagnosticsPresentation.detail(it) else DiagnosticsPresentation.explanation(it)
-        } ?: ""
+        } ?: text("choose")
         findingDetail.caretPosition = 0
     }
     private fun openSelection() {
@@ -261,54 +419,77 @@ class ProblemsPanel(
     }
     fun update(status: String, snapshot: Snapshot?, original: OriginalView) {
         if (disposed) return
-        val statusText = DiagnosticsPresentation.summary(status, snapshot)
-        statusTitle.text = statusText.substringBefore('\n')
-        summary.text = statusText.substringAfter('\n', "")
-        summary.isVisible = snapshot != null
-        statusTitle.foreground = if (snapshot != null && !snapshot.report.complete) UIUtil.getLabelForeground()
-            else if (snapshot != null && !snapshot.report.valid) UIUtil.getErrorForeground() else UIUtil.getLabelForeground()
+        val state = ArchitecturePresentation.from(status, snapshot)
+        statusTitle.text = state.title
+        statusTitle.icon = when (state.phase) {
+            ArchitecturePhase.VALID -> AllIcons.General.InspectionsOK
+            ArchitecturePhase.VIOLATIONS -> AllIcons.General.Error
+            ArchitecturePhase.INCOMPLETE, ArchitecturePhase.ERROR, ArchitecturePhase.CONFIGURATION, ArchitecturePhase.UNSUPPORTED -> AllIcons.General.Warning
+            else -> AllIcons.General.Information
+        }
+        statusTitle.foreground = if (state.phase == ArchitecturePhase.VIOLATIONS) UIUtil.getErrorForeground() else UIUtil.getLabelForeground()
+        summary.text = DiagnosticsPresentation.summary(status, snapshot).substringAfter('\n', "")
+        statusTitle.toolTipText = "<html>" + com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(state.title + "\n" + summary.text + "\n" + state.detail).replace("\n", "<br>") + "</html>"
+        countItem.text = "<html>" + com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(summary.text.ifEmpty { state.title }).replace(" · ", "<br>") + "</html>"
         if (snapshot !== lastSnapshot) {
             val selected = findingsList.selectedValue
+            val selectedIndex = findingsList.selectedIndex
             findingsModel.clear()
-            snapshot?.report?.findings?.forEach(findingsModel::addElement)
-            if (selected != null && snapshot?.report?.findings?.contains(selected) == true) findingsList.setSelectedValue(selected, true)
+            val findings = snapshot?.report?.findings.orEmpty()
+            fileCounts = findings.groupingBy { it.file }.eachCount()
+            findings.forEach(findingsModel::addElement)
+            val identity = findings.indexOfFirst { it === selected }
+            val retained = if (identity >= 0) identity else if (selectedIndex in findings.indices && findings[selectedIndex] == selected) selectedIndex else -1
+            if (retained >= 0) findingsList.selectedIndex = retained
             else if (!findingsModel.isEmpty) findingsList.selectedIndex = 0
             else { findingDetail.text = ""; openButton.isEnabled = false }
             lastSnapshot = snapshot
         }
-        val locationLabel = "Locations (${findingsModel.size()})"
-        if (locationsToggle.text != locationLabel) { locationsToggle.text = locationLabel; SillbeamUi.control(locationsToggle) }
+        locationsToggle.text = text("locations", findingsModel.size())
+        locationsHeading.text = text("reported", findingsModel.size())
+        SillbeamUi.control(locationsToggle)
         locationsToggle.isEnabled = !findingsModel.isEmpty
         locationsToggle.isVisible = !findingsModel.isEmpty
         updateLocationsLayout()
         val current = original.takeIf { snapshot != null && it.owner === snapshot } ?: OriginalView()
         originalPhase = current.phase
         val ready = current.phase == OriginalPhase.READY
-        val running = status.startsWith("Analysis running") || current.phase == OriginalPhase.LOADING
+        val running = state.phase == ArchitecturePhase.RUNNING || current.phase == OriginalPhase.LOADING
         runButton.isEnabled = !running
         cancelButton.isVisible = running; cancelButton.isEnabled = running
         loadButton.isEnabled = snapshot != null && current.phase in setOf(OriginalPhase.NOT_LOADED, OriginalPhase.ERROR)
         loadButton.isVisible = snapshot != null && (current.phase == OriginalPhase.ERROR || current.phase == OriginalPhase.NOT_LOADED && !active)
-        val loadLabel = if (current.phase == OriginalPhase.ERROR) "Retry Core diagnoses" else "Load Core diagnoses"
-        if (loadButton.text != loadLabel) { loadButton.text = loadLabel; SillbeamUi.control(loadButton) }
+        loadButton.text = text(if (current.phase == OriginalPhase.ERROR) "retry" else "load")
+        SillbeamUi.control(loadButton)
         originalStatus.text = when (current.phase) {
-            OriginalPhase.NOT_LOADED -> "Core diagnoses load when this window is visible."
-            OriginalPhase.LOADING -> "Loading Core diagnoses…"
+            OriginalPhase.NOT_LOADED -> text("not.loaded")
+            OriginalPhase.LOADING -> text("loading")
             OriginalPhase.READY -> ""
-            OriginalPhase.ERROR -> current.error ?: "Core CLI execution failed"
+            OriginalPhase.ERROR -> current.error ?: text("load.error")
         }
-        statusRow.isVisible = snapshot != null && !ready
-        searchBar.isVisible = ready
+        searchBar.isVisible = ready && searchRequested
         search.isEnabled = ready
-        referenceToggle.isEnabled = ready; referenceToggle.isVisible = ready
+        searchToggle.isEnabled = ready
+        nextSectionButton.isEnabled = ready
+        referenceToggle.isEnabled = ready
+        originalMenuItem.isEnabled = ready
+        originalMenuItem.isSelected = referenceToggle.isSelected
+        technicalToggle.isEnabled = !findingsModel.isEmpty
+        technicalMenuItem.isEnabled = technicalToggle.isEnabled
+        technicalMenuItem.isSelected = technicalToggle.isSelected
+        previousMenuItem.isEnabled = ready
+        nextMenuItem.isEnabled = ready
         cliView.showOutput(if (ready) current.text else "")
         emptyTitle.text = when {
-            snapshot == null && status.startsWith("Not installed") -> "Sillbeam Core is not available in this project"
-            running -> "Checking architecture…"
-            current.phase == OriginalPhase.ERROR || status.startsWith("Execution error") -> "Architecture check unavailable"
-            else -> "No current architecture result"
+            current.phase == OriginalPhase.LOADING -> text("loading")
+            current.phase == OriginalPhase.ERROR -> text("load.error")
+            else -> state.title
         }
-        emptyMessage.text = if (current.phase == OriginalPhase.ERROR) current.error ?: "" else status
+        emptyMessage.text = when {
+            current.phase == OriginalPhase.ERROR -> current.error ?: text("load.error")
+            snapshot != null -> listOf(summary.text, originalStatus.text).filter { it.isNotBlank() }.joinToString("\n\n")
+            else -> state.detail
+        }
         (contentDeck.layout as CardLayout).show(contentDeck, if (ready) "core" else "empty")
         demandVisibleSnapshot()
     }
@@ -316,9 +497,8 @@ class ProblemsPanel(
         isEditable = false; isOpaque = false; lineWrap = true; wrapStyleWord = true; font = SillbeamUi.font()
         accessibleContext.accessibleName = name
     }
-    override fun dispose() { disposed = true; active = false }
+    override fun dispose() { disposed = true; active = false; overflow.isVisible = false }
 }
-
 class ProblemsWindow : ToolWindowFactory {
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
         toolWindow.title = "Sillbeam"

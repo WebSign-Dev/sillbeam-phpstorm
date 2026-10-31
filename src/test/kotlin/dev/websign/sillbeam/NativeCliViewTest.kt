@@ -106,4 +106,59 @@ class NativeCliViewTest : BasePlatformTestCase() {
         assertNull(view.editor)
     }
 
+    fun testPresentationFlowsOnlyWhitespaceAndOriginalModeRestoresEveryHardBreak() {
+        val view = NativeCliView(project)
+        Disposer.register(testRootDisposable, view)
+        val text = "    WHAT IS WRONG\n      Original Core paragraph\n      continues at terminal width.\n\n    POSSIBLE NEXT STEPS\n      1. Original hint\n      continues here.\n      2. Separate hint\n\n    ORIGINAL FINDINGS\n      Unchanged evidence\n"
+        view.showOutput(text); awaitView(view)
+        val editor = view.editor!!
+        val first = text.indexOf("Original Core paragraph")
+        val second = text.indexOf("continues at")
+        assertEquals("Prose continuation should share its visual line", editor.offsetToVisualPosition(first).line, editor.offsetToVisualPosition(second).line)
+        assertEquals(text, editor.document.text)
+        val evidence = text.indexOf("Unchanged evidence")
+        assertTrue(editor.foldingModel.allFoldRegions.none { it.startOffset < evidence && it.endOffset > evidence && it.placeholderText == " " })
+        view.setOriginalMode(true)
+        assertTrue(editor.offsetToVisualPosition(first).line < editor.offsetToVisualPosition(second).line)
+        assertEquals(text, editor.document.text)
+        view.setOriginalMode(false)
+        assertEquals(editor.offsetToVisualPosition(first).line, editor.offsetToVisualPosition(second).line)
+    }
+
+    fun testExplicitSectionNavigationWinsOverBatchedInitialPositioning() {
+        val view = NativeCliView(project)
+        Disposer.register(testRootDisposable, view)
+        view.setSize(1200, 500)
+        var selectedOffset = -1
+        view.addContainerListener(object : java.awt.event.ContainerAdapter() {
+            override fun componentAdded(event: java.awt.event.ContainerEvent?) {
+                com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater {
+                    if (view.editor != null && !view.isReady && selectedOffset < 0) {
+                        view.nextSection()
+                        selectedOffset = view.editor!!.caretModel.offset
+                    }
+                }
+            }
+        })
+        view.showOutput(javaClass.getResource("/cli/multiple.txt")!!.readText().repeat(40))
+        awaitView(view)
+        assertTrue("Navigation must occur while decoration is pending", selectedOffset >= 0)
+        assertEquals("An explicit choice must not be replaced by automatic scrolling", selectedOffset, view.editor!!.caretModel.offset)
+    }
+
+    fun testInitialExplanationUsesLaidOutNativeEditorGeometry() {
+        val view = NativeCliView(project)
+        Disposer.register(testRootDisposable, view)
+        view.setSize(1280, 180)
+        view.showOutput(javaClass.getResource("/cli/portrait-statistics.txt")!!.readText())
+        awaitView(view)
+        fun layout(c: java.awt.Container) { c.doLayout(); c.components.filterIsInstance<java.awt.Container>().forEach(::layout) }
+        layout(view); UIUtil.dispatchAllInvocationEvents(); layout(view)
+        val editor = view.editor!!
+        val first = view.layout!!.sections.first { it.title == "WHAT IS WRONG" }.start
+        val expected = editor.offsetToXY(first).y
+        val actual = editor.scrollingModel.visibleArea.y
+        assertTrue("Initial explanation must not leave old clipped header lines: $actual vs $expected", kotlin.math.abs(actual - expected) < editor.lineHeight)
+    }
+
 }
