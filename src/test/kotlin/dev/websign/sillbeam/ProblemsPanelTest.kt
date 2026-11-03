@@ -210,7 +210,7 @@ class ProblemsPanelTest : BasePlatformTestCase() {
     fun testOverflowTracksDocumentAvailabilityAndVisibleTechnicalControl() {
         val panel = panel()
         val originalItem = panel.overflow.components.filterIsInstance<javax.swing.JCheckBoxMenuItem>().first { it.text == "Original Core Output" }
-        val technicalItem = panel.overflow.components.filterIsInstance<javax.swing.JCheckBoxMenuItem>().first { it.text == "Technical details" }
+        val technicalItem = panel.overflow.components.filterIsInstance<javax.swing.JMenuItem>().first { it.text == "Open finding technical details" }
         assertFalse("No Core document means the original-output action is unavailable", originalItem.isEnabled)
         val snapshot = Snapshot(Report(false, true, listOf(Finding("rule", "error", "Core message", "A.php", 1, null))), emptyMap())
         panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.READY, "Core document"))
@@ -218,7 +218,8 @@ class ProblemsPanelTest : BasePlatformTestCase() {
         panel.referenceToggle.doClick()
         panel.technicalToggle.doClick()
         assertTrue(originalItem.isSelected)
-        assertTrue(technicalItem.isSelected)
+        assertTrue(technicalItem.isEnabled)
+        assertTrue(panel.diagnosesToggle.isSelected)
         panel.update("Stale — changes pending save", null, OriginalView())
         assertFalse(originalItem.isEnabled)
     }
@@ -313,6 +314,16 @@ class ProblemsPanelTest : BasePlatformTestCase() {
         }
     }
 
+    fun testOrdinaryTechnicalToggleNeverChangesTheMainView() {
+        val panel = panel()
+        val snapshot = Snapshot(Report(false, true, listOf(Finding("rule", "error", "Core original", "A.php", 1, null))), emptyMap())
+        panel.setSize(1600, 450)
+        panel.update("", snapshot, OriginalView())
+        assertTrue(panel.diagnosesToggle.isSelected)
+        panel.technicalToggle.doClick()
+        assertTrue("Ordinary technical details must leave Diagnoses selected", panel.diagnosesToggle.isSelected)
+        assertFalse(panel.locationsToggle.isSelected)
+    }
     fun testOriginalLoadingCancelDoesNotInvokeArchitectureCancellation() {
         var architectureCancels = 0
         var originalCancels = 0
@@ -330,6 +341,35 @@ class ProblemsPanelTest : BasePlatformTestCase() {
         assertEquals(1, originalCancels)
     }
 
+    fun testExplicitTechnicalActionNavigatesAndOrdinaryToggleRetainsViewAndSelection() {
+        val panel = panel()
+        val findings = (1..2).map { Finding("rule", "error", "Core original $it", "A.php", it, null) }
+        val snapshot = Snapshot(Report(false, true, findings), emptyMap())
+        panel.setSize(1280, 180)
+        panel.update("", snapshot, OriginalView())
+        panel.findingsList.selectedIndex = 1
+        val action = panel.overflow.components.filterIsInstance<javax.swing.JMenuItem>().single { it.text == "Open finding technical details" }
+        action.doClick()
+        assertTrue(panel.locationsToggle.isSelected)
+        assertTrue(panel.detailsToggle.isSelected)
+        assertTrue(panel.technicalToggle.isSelected)
+        assertTrue(panel.findingDetail.text.contains("Rule: rule"))
+        action.doClick()
+        assertTrue("Open is idempotent", panel.technicalToggle.isSelected)
+        panel.technicalToggle.doClick()
+        assertTrue(panel.locationsToggle.isSelected)
+        assertTrue(panel.detailsToggle.isSelected)
+        assertEquals(1, panel.findingsList.selectedIndex)
+        panel.diagnosesToggle.doClick()
+        panel.technicalToggle.doClick()
+        assertTrue(panel.diagnosesToggle.isSelected)
+        assertFalse(panel.locationsToggle.isSelected)
+        panel.locationsToggle.doClick()
+        assertEquals(1, panel.findingsList.selectedIndex)
+        assertTrue(panel.technicalToggle.isSelected)
+        val german = java.util.ResourceBundle.getBundle("messages.SillbeamBundle", java.util.Locale.GERMAN)
+        assertEquals("Technische Finding-Details öffnen", german.getString("open.finding.technical"))
+    }
     fun testCancelledOriginalIsRetryableWithoutAutomaticReloadOnReopen() {
         var loads = 0
         val panel = panel({ loads++ })
@@ -350,6 +390,5 @@ class ProblemsPanelTest : BasePlatformTestCase() {
         panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.LOADING))
         assertTrue("Hiding the window does not cancel project-owned work", panel.cancelButton.isEnabled)
     }
-
 
 }

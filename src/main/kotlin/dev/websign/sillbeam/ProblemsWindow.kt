@@ -65,9 +65,6 @@ class ProblemsPanel(
     val technicalToggle = JCheckBox(text("technical")).apply {
         addActionListener {
             updateFindingExplanation()
-            if (isSelected && !findingsModel.isEmpty) {
-                locationsToggle.isSelected = true; diagnosesToggle.isSelected = false; detailsToggle.isSelected = true
-            }
             updateLocationsLayout()
         }
     }
@@ -123,8 +120,16 @@ class ProblemsPanel(
     private val originalMenuItem = JCheckBoxMenuItem(text("original")).apply {
         addActionListener { referenceToggle.doClick(); isSelected = referenceToggle.isSelected }
     }
-    private val technicalMenuItem = JCheckBoxMenuItem(text("technical")).apply {
-        addActionListener { technicalToggle.doClick(); isSelected = technicalToggle.isSelected }
+    private val technicalMenuItem = JMenuItem(text("open.finding.technical")).apply {
+        addActionListener {
+            if (findingsList.selectedValue != null) {
+                technicalToggle.isSelected = true
+                detailsToggle.isSelected = true
+                locationsToggle.isSelected = true; diagnosesToggle.isSelected = false
+                updateFindingExplanation()
+                updateLocationsLayout()
+            }
+        }
     }
     private val previousMenuItem = JMenuItem(text("previous")).apply { addActionListener { cliView.find(search.text, true) } }
     private val nextMenuItem = JMenuItem(text("next")).apply { addActionListener { cliView.find(search.text) } }
@@ -184,7 +189,6 @@ class ProblemsPanel(
             originalMenuItem.isSelected = referenceToggle.isSelected
         }
         technicalToggle.addChangeListener {
-            technicalMenuItem.isSelected = technicalToggle.isSelected
             technicalMenuItem.isEnabled = technicalToggle.isEnabled
         }
         overflow.addSeparator()
@@ -243,6 +247,8 @@ class ProblemsPanel(
             if (!it.valueIsAdjusting) {
                 updateFindingExplanation()
                 openButton.isEnabled = findingsList.selectedValue?.let { f -> f.file != null && f.line != null } == true
+                technicalToggle.isEnabled = findingsList.selectedValue != null
+                detailsToggle.isEnabled = findingsList.selectedValue != null
             }
         }
         findingsList.addMouseListener(object : MouseAdapter() {
@@ -484,9 +490,8 @@ class ProblemsPanel(
         referenceToggle.isEnabled = ready
         originalMenuItem.isEnabled = ready
         originalMenuItem.isSelected = referenceToggle.isSelected
-        technicalToggle.isEnabled = !findingsModel.isEmpty
+        technicalToggle.isEnabled = findingsList.selectedValue != null
         technicalMenuItem.isEnabled = technicalToggle.isEnabled
-        technicalMenuItem.isSelected = technicalToggle.isSelected
         previousMenuItem.isEnabled = ready
         nextMenuItem.isEnabled = ready
         cliView.showOutput(if (ready) current.text else "")
