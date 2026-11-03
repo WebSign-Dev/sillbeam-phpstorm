@@ -31,12 +31,14 @@ import java.awt.event.MouseEvent
 import java.nio.file.Path
 import javax.swing.*
 
+enum class CancellationTarget { ARCHITECTURE, CORE_DIAGNOSES }
+
 /** Shared shell for the current opaque Core document and future structured presentation. */
 class ProblemsPanel(
     private val project: Project,
     private val root: Path,
     runCheck: () -> Unit,
-    cancel: () -> Unit,
+    cancel: (CancellationTarget) -> Unit,
     private val loadOriginal: () -> Unit,
     private val navigate: (Finding) -> Unit,
 ) : JPanel(BorderLayout()), Disposable {
@@ -46,7 +48,7 @@ class ProblemsPanel(
     val cliView = NativeCliView(project)
     val originalStatus = wrappedText(text("loading")).apply { rows = 1 }
     val runButton = JButton(text("run"), AllIcons.Actions.Execute).apply { addActionListener { runCheck() } }
-    val cancelButton = JButton(text("cancel"), AllIcons.Actions.Suspend).apply { addActionListener { cancel() } }
+    val cancelButton = JButton(text("cancel"), AllIcons.Actions.Suspend).apply { addActionListener { runningOperation?.let(cancel) } }
     val loadButton = JButton(text("load")).apply { addActionListener { loadOriginal() } }
     val referenceToggle = JToggleButton(text("original")).apply {
         toolTipText = text("original.tip")
@@ -130,6 +132,7 @@ class ProblemsPanel(
     private var lastSnapshot: Snapshot? = null
     private var demandedSnapshot: Snapshot? = null
     private var originalPhase = OriginalPhase.NOT_LOADED
+    private var runningOperation: CancellationTarget? = null
     private var active = false
     private var searchRequested = false
     private var wideProportion = 0.58f
@@ -393,7 +396,7 @@ class ProblemsPanel(
         runButton.text = text(if (compact) "run.compact" else "run")
         runButton.toolTipText = text("run")
         cancelButton.text = text(if (compact) "cancel.compact" else "cancel")
-        cancelButton.toolTipText = text("cancel")
+        cancelButton.toolTipText = text(if (runningOperation == CancellationTarget.CORE_DIAGNOSES) "cancel.diagnoses" else "cancel.architecture")
         locationsToggle.text = text("locations", findingsModel.size())
         listOf(runButton, cancelButton, locationsToggle, detailsToggle).forEach(SillbeamUi::control)
         locationsToggle.accessibleContext.accessibleName = locationsToggle.text
@@ -454,18 +457,25 @@ class ProblemsPanel(
         val current = original.takeIf { snapshot != null && it.owner === snapshot } ?: OriginalView()
         originalPhase = current.phase
         val ready = current.phase == OriginalPhase.READY
-        val running = state.phase == ArchitecturePhase.RUNNING || current.phase == OriginalPhase.LOADING
+        runningOperation = when {
+            state.phase == ArchitecturePhase.RUNNING -> CancellationTarget.ARCHITECTURE
+            current.phase == OriginalPhase.LOADING -> CancellationTarget.CORE_DIAGNOSES
+            else -> null
+        }
+        val running = runningOperation != null
+        cancelButton.toolTipText = text(if (runningOperation == CancellationTarget.CORE_DIAGNOSES) "cancel.diagnoses" else "cancel.architecture")
         runButton.isEnabled = !running
         cancelButton.isVisible = running; cancelButton.isEnabled = running
-        loadButton.isEnabled = snapshot != null && current.phase in setOf(OriginalPhase.NOT_LOADED, OriginalPhase.ERROR)
-        loadButton.isVisible = snapshot != null && (current.phase == OriginalPhase.ERROR || current.phase == OriginalPhase.NOT_LOADED && !active)
-        loadButton.text = text(if (current.phase == OriginalPhase.ERROR) "retry" else "load")
+        loadButton.isEnabled = snapshot != null && current.phase in setOf(OriginalPhase.NOT_LOADED, OriginalPhase.ERROR, OriginalPhase.CANCELLED)
+        loadButton.isVisible = snapshot != null && (current.phase in setOf(OriginalPhase.ERROR, OriginalPhase.CANCELLED) || current.phase == OriginalPhase.NOT_LOADED && !active)
+        loadButton.text = text(if (current.phase in setOf(OriginalPhase.ERROR, OriginalPhase.CANCELLED)) "retry" else "load")
         SillbeamUi.control(loadButton)
         originalStatus.text = when (current.phase) {
             OriginalPhase.NOT_LOADED -> text("not.loaded")
             OriginalPhase.LOADING -> text("loading")
             OriginalPhase.READY -> ""
             OriginalPhase.ERROR -> current.error ?: text("load.error")
+            OriginalPhase.CANCELLED -> text("load.cancelled")
         }
         searchBar.isVisible = ready && searchRequested
         search.isEnabled = ready
@@ -483,6 +493,7 @@ class ProblemsPanel(
         emptyTitle.text = when {
             current.phase == OriginalPhase.LOADING -> text("loading")
             current.phase == OriginalPhase.ERROR -> text("load.error")
+            current.phase == OriginalPhase.CANCELLED -> text("load.cancelled")
             else -> state.title
         }
         emptyMessage.text = when {
@@ -504,7 +515,12 @@ class ProblemsWindow : ToolWindowFactory {
         toolWindow.title = "Sillbeam"
         val service = project.getService(AnalysisService::class.java)
         val root = Path.of(project.basePath ?: return)
-        val panel = ProblemsPanel(project, root, { service.request() }, { service.cancel() }, { service.requestOriginalDiagnostics() }) { finding ->
+        val panel = ProblemsPanel(project, root, { service.request() }, { target ->
+            when (target) {
+                CancellationTarget.ARCHITECTURE -> service.cancel()
+                CancellationTarget.CORE_DIAGNOSES -> service.cancelOriginalDiagnostics()
+            }
+        }, { service.requestOriginalDiagnostics() }) { finding ->
             AppExecutorUtil.getAppExecutorService().execute {
                 val (path, line) = Locations.navigation(root, finding) ?: return@execute
                 val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path) ?: return@execute

@@ -53,10 +53,10 @@ class AnalysisService(private val project: Project) : Disposable {
         changed.remove(document)
         request(settings().debounceMs.toLong())
     }
-    private fun invalidate(): Long {
+    @Synchronized private fun invalidate(): Long {
         val token = snapshots.invalidate()
-        pendingOriginal?.cancel(false)
         originalDiagnostics.invalidate()
+        pendingOriginal?.cancel(false)
         refresh()
         return token
     }
@@ -128,24 +128,43 @@ class AnalysisService(private val project: Project) : Disposable {
         } catch (_: InterruptedException) { Thread.currentThread().interrupt()
         } catch (e: Exception) { state("Execution error: ${e.message}") }
     }
+    /** Cancel only the opaque text load; keep the architecture and its editor evidence. */
+    @Synchronized fun cancelOriginalDiagnostics() {
+        if (disposed || !originalDiagnostics.cancel()) return
+        pendingOriginal?.cancel(false)
+        pendingOriginal = null
+        refreshPresentation()
+    }
     /** One additional Core run only on explicit demand, serialized with live JSON checks. */
     @Synchronized fun requestOriginalDiagnostics() {
         if (disposed) return
         val owner = snapshots.current ?: return
-        if (!originalDiagnostics.begin(owner)) return
+        val request = originalDiagnostics.begin(owner) ?: return
         refreshPresentation()
         pendingOriginal = worker.submit {
-            val root = root() ?: return@submit
-            fun cancelled() = disposed || project.isDisposed || snapshots.current !== owner
+            val root = root()
+            if (root == null) {
+                originalDiagnostics.fail(request, "Project root is unavailable")
+                refreshPresentation()
+                return@submit
+            }
+            fun cancelled() = disposed || project.isDisposed || !originalDiagnostics.isCurrent(request)
             fun stillMatches(): Boolean {
                 if (cancelled()) return false
-                if (sourceContents(root) == owner.contents) return true
-                if (snapshots.invalidateIfCurrent(owner)) {
-                    originalDiagnostics.invalidate()
-                    status = "Ready — source files changed; run check again"
-                    refresh()
+                val contents = sourceContents(root)
+                // A cancelled scan must not invalidate a snapshot or a subsequent retry.
+                return synchronized(this@AnalysisService) {
+                    if (cancelled()) false
+                    else if (contents == owner.contents) true
+                    else {
+                        if (snapshots.invalidateIfCurrent(owner)) {
+                            originalDiagnostics.invalidate()
+                            status = "Ready — source files changed; run check again"
+                            refresh()
+                        }
+                        false
+                    }
                 }
-                return false
             }
             try {
                 if (!stillMatches()) return@submit
@@ -158,10 +177,10 @@ class AnalysisService(private val project: Project) : Disposable {
                 check(output.exit == expected && output.stdout.isNotBlank()) {
                     "Core CLI differs from this snapshot (exit ${output.exit}, expected $expected). Run check again. ${output.stderr.take(1500)}"
                 }
-                originalDiagnostics.complete(owner, output.stdout, (System.nanoTime() - start) / 1_000_000)
+                originalDiagnostics.complete(request, output.stdout, (System.nanoTime() - start) / 1_000_000)
             } catch (_: CancellationException) {
             } catch (_: InterruptedException) { Thread.currentThread().interrupt()
-            } catch (e: Exception) { originalDiagnostics.fail(owner, e.message ?: "Core CLI execution failed")
+            } catch (e: Exception) { originalDiagnostics.fail(request, e.message ?: "Core CLI execution failed")
             } finally { refreshPresentation() }
         }
     }
@@ -192,5 +211,5 @@ class AnalysisService(private val project: Project) : Disposable {
             }
         }
     }
-    override fun dispose() { disposed = true; snapshots.invalidate(); pending?.cancel(false); pendingOriginal?.cancel(false); originalDiagnostics.invalidate(); saveGeneration.incrementAndGet(); pendingSave?.cancel(false); worker.shutdownNow(); onUpdate = null; changed.clear() }
+    @Synchronized override fun dispose() { disposed = true; snapshots.invalidate(); pending?.cancel(false); pendingOriginal?.cancel(false); originalDiagnostics.invalidate(); saveGeneration.incrementAndGet(); pendingSave?.cancel(false); worker.shutdownNow(); onUpdate = null; changed.clear() }
 }

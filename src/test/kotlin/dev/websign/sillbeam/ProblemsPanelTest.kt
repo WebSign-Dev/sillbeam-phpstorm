@@ -313,4 +313,43 @@ class ProblemsPanelTest : BasePlatformTestCase() {
         }
     }
 
+    fun testOriginalLoadingCancelDoesNotInvokeArchitectureCancellation() {
+        var architectureCancels = 0
+        var originalCancels = 0
+        val panel = ProblemsPanel(project, Path.of(project.basePath!!), {}, { target ->
+            if (target == CancellationTarget.ARCHITECTURE) architectureCancels++ else originalCancels++
+        }, {}, {}).also { Disposer.register(testRootDisposable, it) }
+        val snapshot = Snapshot(Report(false, true, listOf(Finding("rule", "error", "Core original", "A.php", 1, null))), emptyMap())
+        panel.update("Architecture violations found", snapshot, OriginalView(snapshot, OriginalPhase.LOADING))
+        panel.cancelButton.doClick()
+        assertEquals("Original text loading needs its own cancellation", 0, architectureCancels)
+        assertEquals(1, originalCancels)
+        panel.update("Analysis running", null, OriginalView())
+        panel.cancelButton.doClick()
+        assertEquals(1, architectureCancels)
+        assertEquals(1, originalCancels)
+    }
+
+    fun testCancelledOriginalIsRetryableWithoutAutomaticReloadOnReopen() {
+        var loads = 0
+        val panel = panel({ loads++ })
+        val finding = Finding("rule", "error", "Core original", "A.php", 1, null)
+        val snapshot = Snapshot(Report(false, true, listOf(finding)), emptyMap())
+        panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.CANCELLED))
+        panel.setActive(true); panel.setActive(false); panel.setActive(true)
+        assertEquals(0, loads)
+        assertEquals(1, panel.findingsModel.size())
+        assertSame(finding, panel.findingsModel[0])
+        assertFalse(panel.cancelButton.isVisible)
+        assertTrue(panel.loadButton.isEnabled)
+        assertTrue(panel.loadButton.isVisible)
+        assertTrue(panel.originalStatus.text.contains("retained"))
+        panel.loadButton.doClick()
+        assertEquals(1, loads)
+        panel.setActive(false)
+        panel.update("", snapshot, OriginalView(snapshot, OriginalPhase.LOADING))
+        assertTrue("Hiding the window does not cancel project-owned work", panel.cancelButton.isEnabled)
+    }
+
+
 }
