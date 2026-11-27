@@ -26,4 +26,14 @@ class LocalProcessTest {
         assertTrue(ReportParser.parse(output.stdout, output.exit).valid)
         assertTrue(CoreDetector.detect(root).supported)
     }
+    @Test fun preCancelledRequestDoesNotStartAProcess() {
+        assertThrows(CancellationException::class.java) { LocalProcess.run(listOf("/nonexistent/should-not-start"), Files.createTempDirectory("sillbeam"), 1) { true } }
+    }
+    @Test fun processIsColorlessAndSharesOneUtf8OutputBudget() {
+        val root = Files.createTempDirectory("sillbeam-output")
+        assertEquals("1", LocalProcess.run(listOf("php", "-r", "echo getenv('NO_COLOR');"), root, 5).stdout)
+        assertThrows(Exception::class.java) {
+            LocalProcess.run(listOf("php", "-r", "echo str_repeat('a', 9 * 1024 * 1024); fwrite(STDERR, str_repeat('b', 9 * 1024 * 1024));"), root, 10)
+        }
+    }
 }

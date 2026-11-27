@@ -4,14 +4,16 @@ import com.google.gson.JsonParser
 import java.nio.file.Files
 import java.nio.file.Path
 
-data class CoreInstallation(val installed: Boolean, val supported: Boolean = false, val diagnosis: String)
+data class CoreInstallation(val installed: Boolean, val supported: Boolean = false, val diagnosis: String, val version: String? = null)
 object CoreDetector {
     private fun supports(version: String?): Boolean {
+        if (version in setOf("dev-v0.4.x", "dev-dev-v0.4.x")) return true
         val match = Regex("""(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?""")
             .matchEntire(version ?: return false) ?: return false
-        val (major, minor, patch) = match.groupValues.drop(1).take(3).map { it.toBigInteger() }
+        val (major, minor) = match.groupValues.drop(1).take(2).map { it.toBigInteger() }
+        if (match.groupValues[4].isNotEmpty()) return false
         return major.signum() > 0 || minor > 3.toBigInteger() ||
-            (minor == 3.toBigInteger() && (patch.signum() > 0 || match.groupValues[4].isEmpty()))
+            minor == 3.toBigInteger()
     }
 
     fun detect(root: Path): CoreInstallation = try {
@@ -32,7 +34,7 @@ object CoreDetector {
                 else {
                     val version = pkg["version"]?.asString?.removePrefix("v")
                     val supported = supports(version)
-                    CoreInstallation(true, supported, if (supported) "Ready" else "Unsupported Core version: $version; expected 0.3.0 or higher")
+                    CoreInstallation(true, supported, if (supported) "Ready" else "Unsupported Core version: $version; expected 0.3.0 or higher or dev-v0.4.x", version)
                 }
             }
         }

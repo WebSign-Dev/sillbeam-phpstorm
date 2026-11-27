@@ -102,17 +102,15 @@ class AnalysisService(private val project: Project) : Disposable {
                 interpreter.pathToPhpExecutable
             }
             check(!php.isNullOrBlank() && Files.isExecutable(Path.of(php))) { "PHP interpreter is missing or not executable" }
-            val version = LocalProcess.run(listOf(php, "-r", "echo PHP_VERSION_ID;"), root, 5, ::cancelled)
-            check(version.exit == 0 && (version.stdout.trim().toIntOrNull() ?: 0) >= 80400) { "Sillbeam Core requires a local PHP 8.4+ interpreter" }
+            val client = CoreCliClient(php, root, settings().timeoutSeconds.coerceIn(1, 600), ::cancelled)
+            client.verifyPhp()
             state("Ready")
             if (detectionOnly || cancelled()) return
             state("Analysis running")
             val before = sourceContents(root)
             val start = System.nanoTime()
-            val output = LocalProcess.run(listOf(php, "bin/console", "sillbeam:architecture", "--format=json"), root, settings().timeoutSeconds.coerceIn(1,600), ::cancelled)
-            val report = try { ReportParser.parse(output.stdout, output.exit) } catch (e: IllegalArgumentException) {
-                throw IllegalStateException("${e.message}. If Symfony cannot boot, use Sillbeam\\Core\\Console\\Application in bin/console (manual change). ${output.stderr.take(1500)}", e)
-            }
+            val language = CoreData.diagnosisLocale(settings().language, com.intellij.DynamicBundle.getLocale().toLanguageTag())
+            val report = CoreData.runArchitectureCheck(checkNotNull(core.version), language, ::cancelled, client::run)
             if (cancelled()) return
             if (before != sourceContents(root)) {
                 state("Ready — source files changed during analysis; save or run again")
@@ -135,7 +133,7 @@ class AnalysisService(private val project: Project) : Disposable {
         pendingOriginal = null
         refreshPresentation()
     }
-    /** One additional Core run only on explicit demand, serialized with live JSON checks. */
+    /** Live uses snapshot diagnoses; legacy text loads are serialized with architecture checks. */
     @Synchronized fun requestOriginalDiagnostics() {
         if (disposed) return
         val owner = snapshots.current ?: return
@@ -168,14 +166,20 @@ class AnalysisService(private val project: Project) : Disposable {
             }
             try {
                 if (!stillMatches()) return@submit
+                // Live diagnoses belong to this exact snapshot; never start a legacy CLI run.
+                if (owner.report.coreData != null) {
+                    val text = CoreDiagnosisText.render(owner.report)
+                    if (stillMatches()) originalDiagnostics.complete(request, text, owner.durationMs ?: 0)
+                    return@submit
+                }
                 val php = owner.phpExecutable ?: error("Run an architecture check before loading Core diagnoses")
                 val start = System.nanoTime()
-                val output = LocalProcess.run(listOf(php, "bin/console", "sillbeam:architecture", "--all", "--no-ansi", "-v"), root,
-                    settings().timeoutSeconds.coerceIn(1, 600), ::cancelled)
+                val output = CoreCliClient(php, root, settings().timeoutSeconds.coerceIn(1, 600), ::cancelled)
+                    .run(listOf("sillbeam:architecture", "--all", "-v"))
                 if (!stillMatches()) return@submit
                 val expected = if (!owner.report.complete) 2 else if (owner.report.valid) 0 else 1
                 check(output.exit == expected && output.stdout.isNotBlank()) {
-                    "Core CLI differs from this snapshot (exit ${output.exit}, expected $expected). Run check again. ${output.stderr.take(1500)}"
+                    "Core CLI differs from this snapshot (exit ${output.exit}, expected $expected). Run check again."
                 }
                 originalDiagnostics.complete(request, output.stdout, (System.nanoTime() - start) / 1_000_000)
             } catch (_: CancellationException) {

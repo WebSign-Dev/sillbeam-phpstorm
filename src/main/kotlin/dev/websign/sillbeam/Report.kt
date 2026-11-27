@@ -1,44 +1,47 @@
 package dev.websign.sillbeam
 
-import com.google.gson.JsonParser
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Core JSON schema 1. Rules are opaque identifiers, never reimplemented here. */
-data class Finding(val rule: String, val severity: String, val message: String, val file: String?, val line: Int?, val suggestion: String?, val context: Map<String, String?> = emptyMap()) {
+/** Core findings retain order and identity, including identical entries. */
+data class Finding(val rule: String, val severity: String, val message: String, val file: String?, val line: Int?, val suggestion: String?, val context: Map<String, String?> = emptyMap(), val index: Int? = null, val diagnosisId: String? = null) {
     val description: String get() = "[$rule] $message"
 }
-data class Report(val valid: Boolean, val complete: Boolean, val findings: List<Finding>, val moduleCount: Int? = null, val projectCount: Int? = null)
+data class Report(
+    val valid: Boolean, val complete: Boolean, val findings: List<Finding>,
+    val moduleCount: Int? = null, val projectCount: Int? = null,
+    val modules: List<CoreModule> = emptyList(), val projects: List<CoreProject> = emptyList(),
+    val coreData: CoreLiveDocument? = null, val coreDocument: com.google.gson.JsonObject? = null,
+) {
+    val status: String get() = if (!complete) "unavailable" else if (valid) "valid" else "violations"
+    val exportStatus: String? get() = coreData?.exportState?.status
+    val diagnoses: List<CoreDiagnosis> get() = coreData?.diagnostics?.diagnoses.orEmpty()
+    fun findingsFor(diagnosis: CoreDiagnosis): List<Finding> = diagnosis.findingIndexes.map { findings[it.toInt()] }
+}
 object ReportParser {
     fun parse(json: String, exit: Int): Report {
-        try {
-            require(exit in 0..2) { "CLI execution failed (exit $exit)" }
-            val obj = JsonParser.parseString(json).asJsonObject
-            require(obj["schema_version"]?.toString() == "1") { "Unsupported or missing JSON schema version" }
-            val status = obj["status"].asString
-            val valid = obj["valid"].also { require(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean) }.asBoolean
-            val complete = obj["complete"].also { require(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean) }.asBoolean
-            require(obj["modules"].isJsonArray && obj["projects"].isJsonArray)
-            require(when (exit) {
-                0 -> status == "valid" && valid && complete
-                1 -> status == "violations" && !valid && complete
-                else -> status == "unavailable" && !valid && !complete
-            }) { "Inconsistent Core status / exit code" }
-            val findings = obj["findings"].asJsonArray.map { element ->
-                val f = element.asJsonObject
-                val context = f["context"].asJsonObject
-                fun string(key: String) = context[key]?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
-                val line = context["line"]?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
-                    ?.toString()?.toIntOrNull()?.takeIf { it > 0 }
-                val severity = f["severity"].asString
-                require(severity in setOf("error", "fatal"))
-                Finding(f["rule"].asString, severity, f["message"].asString, string("file"), line, string("suggestion"), context.entrySet().associate { (key, value) -> key to if (value.isJsonNull) null else value.asString })
-            }
-            require(!valid || findings.isEmpty())
-            return Report(valid, complete, findings, obj["modules"].asJsonArray.size(), obj["projects"].asJsonArray.size())
-        } catch (e: Exception) {
-            throw IllegalArgumentException(e.message ?: "Invalid Core JSON", e)
+        val obj = CoreSchema.read(json, "architecture-report.schema.json", "Architecture", exit)
+        val status = obj["status"].asString
+        val valid = obj["valid"].asBoolean
+        val complete = obj["complete"].asBoolean
+        val expected = if (status == "valid") 0 else if (status == "violations") 1 else 2
+        require(exit == expected && valid == (status == "valid") && complete == (status != "unavailable")) {
+            "Architecture status, completeness and exit code disagree"
         }
+        val findings = obj["findings"].asJsonArray.map { element ->
+            val f = element.asJsonObject
+            val context = f["context"].asJsonObject
+            fun string(key: String) = context[key]?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+            val line = context["line"]?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                ?.toString()?.toIntOrNull()?.takeIf { it > 0 }
+            Finding(f["rule"].asString, f["severity"].asString, f["message"].asString, string("file"), line, string("suggestion"),
+                context.entrySet().associate { (key, value) -> key to if (value.isJsonNull) null else value.asString })
+        }
+        require(!valid || findings.isEmpty()) { "Valid architecture contains findings" }
+        val gson = com.google.gson.Gson()
+        val modules = obj["modules"].asJsonArray.map { gson.fromJson(it, CoreModule::class.java) }
+        val projects = obj["projects"].asJsonArray.map { gson.fromJson(it, CoreProject::class.java) }
+        return Report(valid, complete, findings, modules.size, projects.size, modules, projects, coreDocument = obj)
     }
 }
 object Locations {
