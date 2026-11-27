@@ -7,6 +7,8 @@
     <depends>com.intellij.modules.platform</depends>
     <depends>com.jetbrains.php</depends>
     <extensions defaultExtensionNs="com.intellij">
+        <statusBarWidgetFactory implementation="dev.websign.sillbeam.SillbeamStatusWidgetFactory"/>
+        <fileEditorProvider implementation="dev.websign.sillbeam.SillbeamGraphEditorProvider"/>
         <iconMapper mappingFile="SillbeamIconMappings.json"/>
         <postStartupActivity implementation="dev.websign.sillbeam.SillbeamStartup"/>
         <externalAnnotator language="PHP" implementationClass="dev.websign.sillbeam.SillbeamAnnotator"/>

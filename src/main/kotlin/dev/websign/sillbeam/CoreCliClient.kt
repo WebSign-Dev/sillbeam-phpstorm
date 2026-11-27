@@ -3,6 +3,7 @@ package dev.websign.sillbeam
 import java.nio.file.Path
 
 class CoreCliClient(private val php: String, private val root: Path, private val timeoutSeconds: Int, private val cancelled: () -> Boolean, private val trusted: () -> Boolean) {
+    val phpExecutable: String get() = php
     fun run(args: List<String>): LocalProcess.Output {
         requireTrusted()
         return LocalProcess.run(

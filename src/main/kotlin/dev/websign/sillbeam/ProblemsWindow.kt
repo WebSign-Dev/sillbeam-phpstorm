@@ -31,7 +31,7 @@ import java.awt.event.MouseEvent
 import java.nio.file.Path
 import javax.swing.*
 
-enum class CancellationTarget { ARCHITECTURE, CORE_DIAGNOSES }
+enum class CancellationTarget { ARCHITECTURE, CORE_DIAGNOSES, CORE_TOOLS }
 
 /** Shared shell for the current opaque Core document and future structured presentation. */
 class ProblemsPanel(
@@ -60,6 +60,15 @@ class ProblemsPanel(
         addActionListener { reloadApplications() }
     }
     val liveView = LiveDiagnosisView({ owner, finding -> if (lastSnapshot === owner) navigate(finding) }, { owner, file -> if (lastSnapshot === owner) openDiagnosisFile(owner, file) })
+    private var toolsAvailable = false
+    private var toolsBusy = false
+    private var runDoctor: () -> Unit = {}
+    private var cancelDoctor: () -> Unit = {}
+    val doctorView = DoctorPanel({ runDoctor() }, { cancelDoctor() })
+    val doctorToggle = JToggleButton("Doctor").apply { addActionListener {
+        isSelected = true; locationsToggle.isSelected = false; diagnosesToggle.isSelected = false; updateLocationsLayout(); showMainCard()
+    } }
+    private val toolsMenu = JMenu()
     val statusTitle = JLabel()
     val summary = wrappedText(text("counts", 0, 0)).apply { rows = 1; lineWrap = false }
     val cliView = NativeCliView(project)
@@ -73,10 +82,10 @@ class ProblemsPanel(
     }
     val locationsToggle: JToggleButton = JToggleButton(text("locations", 0), AllIcons.Actions.Preview).apply {
         toolTipText = text("locations.tip")
-        addActionListener { diagnosesToggle.isSelected = !isSelected; updateLocationsLayout() }
+        addActionListener { doctorToggle.isSelected = false; diagnosesToggle.isSelected = !isSelected; updateLocationsLayout(); showMainCard() }
     }
     val diagnosesToggle: JToggleButton = JToggleButton(text("diagnoses"), true).apply {
-        addActionListener { isSelected = true; locationsToggle.isSelected = false; updateLocationsLayout() }
+        addActionListener { isSelected = true; doctorToggle.isSelected = false; locationsToggle.isSelected = false; updateLocationsLayout(); showMainCard() }
     }
     val detailsToggle = JToggleButton(text("finding.details")).apply { addActionListener { updateLocationsLayout() } }
     val technicalToggle = JCheckBox(text("technical")).apply {
@@ -140,6 +149,7 @@ class ProblemsPanel(
     private val technicalMenuItem = JMenuItem(text("open.finding.technical")).apply {
         addActionListener {
             if (findingsList.selectedValue != null) {
+                doctorToggle.isSelected = false
                 technicalToggle.isSelected = true
                 detailsToggle.isSelected = true
                 locationsToggle.isSelected = true; diagnosesToggle.isSelected = false
@@ -175,7 +185,8 @@ class ProblemsPanel(
         add(header, BorderLayout.NORTH)
         navigation.isOpaque = false
         navigation.border = JBUI.Borders.empty(0, 8, 3, 8)
-        navigation.add(diagnosesToggle); navigation.add(locationsToggle)
+        navigation.add(diagnosesToggle); navigation.add(locationsToggle); navigation.add(doctorToggle)
+        doctorToggle.isVisible = false
         body.add(navigation, BorderLayout.NORTH)
         body.add(split, BorderLayout.CENTER)
         add(body, BorderLayout.CENTER)
@@ -185,6 +196,7 @@ class ProblemsPanel(
                 button.actionMap.put("view-$key", object : AbstractAction() {
                     override fun actionPerformed(e: java.awt.event.ActionEvent?) {
                         if (!showLocations || locationsToggle.isEnabled) {
+                            doctorToggle.isSelected = false
                             locationsToggle.isSelected = showLocations
                             diagnosesToggle.isSelected = !showLocations
                             updateLocationsLayout()
@@ -204,6 +216,9 @@ class ProblemsPanel(
                 }).setItemChosenCallback { selectApplication(it) }.createPopup().showUnderneathOf(overflowButton)
         } })
         overflow.add(JMenuItem(text("live.reload")).apply { addActionListener { reloadApplications() } })
+        toolsMenu.text = text("tools.menu")
+        toolsMenu.isVisible = false
+        overflow.add(toolsMenu)
         overflow.add(countItem); overflow.addSeparator()
         overflow.add(originalMenuItem)
         overflow.add(searchToggle)
@@ -237,7 +252,7 @@ class ProblemsPanel(
         emptySurface.add(emptyTitle, BorderLayout.NORTH)
         emptySurface.add(JBScrollPane(emptyMessage).apply { border = JBUI.Borders.empty(); viewport.isOpaque = false; isOpaque = false }, BorderLayout.CENTER)
         emptySurface.add(JPanel(FlowLayout(FlowLayout.LEADING, 0, 0)).apply { isOpaque = false; add(loadButton) }, BorderLayout.SOUTH)
-        contentDeck.add(emptySurface, "empty"); contentDeck.add(cliView, "core"); contentDeck.add(liveView, "live")
+        contentDeck.add(emptySurface, "empty"); contentDeck.add(cliView, "core"); contentDeck.add(liveView, "live"); contentDeck.add(doctorView, "doctor")
         main.add(contentDeck, BorderLayout.CENTER)
         main.minimumSize = JBUI.size(180, 60)
         locationsPane.minimumSize = JBUI.size(260, 60)
@@ -344,7 +359,7 @@ class ProblemsPanel(
         originalStatus.foreground = UIUtil.getContextHelpForeground()
         emptyMessage.foreground = SillbeamUi.contentForeground
         search.font = SillbeamUi.font()
-        listOf(runButton, cancelButton, loadButton, referenceToggle, diagnosesToggle, locationsToggle, detailsToggle, technicalToggle, openButton).forEach(SillbeamUi::control)
+        listOf(runButton, cancelButton, loadButton, referenceToggle, diagnosesToggle, doctorToggle, locationsToggle, detailsToggle, technicalToggle, openButton).forEach(SillbeamUi::control)
         listOf(overflowButton, previousButton, nextButton, closeSearch, closeLocations).forEach {
             SillbeamUi.compactControl(it)
             it.accessibleContext.accessibleName = it.toolTipText
@@ -360,6 +375,7 @@ class ProblemsPanel(
         split.divider.border = JBUI.Borders.customLine(borderColor, 0, 1, 0, 0)
         cliView.applyTheme()
         liveView.applyTheme()
+        doctorView.applyTheme()
         applicationBox.font = SillbeamUi.font()
         if (reloadButton.text.isNullOrEmpty()) SillbeamUi.compactControl(reloadButton) else SillbeamUi.control(reloadButton)
         updateLocationsLayout()
@@ -390,8 +406,8 @@ class ProblemsPanel(
     }
     private fun updateLocationsLayout() {
         val hasFindings = !findingsModel.isEmpty
-        if (!hasFindings) { locationsToggle.isSelected = false; diagnosesToggle.isSelected = true; detailsToggle.isSelected = false }
-        navigation.isVisible = hasFindings
+        if (!hasFindings) { locationsToggle.isSelected = false; diagnosesToggle.isSelected = !doctorToggle.isSelected; detailsToggle.isSelected = false }
+        navigation.isVisible = hasFindings || toolsAvailable
         val lineHeight = getFontMetrics(SillbeamUi.font()).height
         main.minimumSize = Dimension(JBUI.scale(520), lineHeight * 14)
         val locationMinHeight = lineHeight * 13 + locationsHeader.preferredSize.height + locationsFooter.preferredSize.height + JBUI.scale(18)
@@ -401,7 +417,7 @@ class ProblemsPanel(
         val canSplit = hasFindings && width >= main.minimumSize.width + locationsPane.minimumSize.width + split.dividerWidth &&
             availableHeight >= maxOf(main.minimumSize.height, locationsPane.minimumSize.height)
         sidePaneToggle.isEnabled = canSplit
-        val sideBySide = canSplit && sidePaneToggle.isSelected
+        val sideBySide = canSplit && sidePaneToggle.isSelected && !doctorToggle.isSelected
         val showOnlyLocations = hasFindings && locationsToggle.isSelected
         val expectedFirst = if (showOnlyLocations) locationsPane else main
         val expectedSecond = if (sideBySide && !showOnlyLocations) locationsPane else null
@@ -438,7 +454,7 @@ class ProblemsPanel(
         runButton.text = text(if (compact) "run.compact" else "run")
         runButton.toolTipText = text("run")
         cancelButton.text = text(if (compact) "cancel.compact" else "cancel")
-        cancelButton.toolTipText = text(if (runningOperation == CancellationTarget.CORE_DIAGNOSES) "cancel.diagnoses" else "cancel.architecture")
+        cancelButton.toolTipText = text(when (runningOperation) { CancellationTarget.CORE_DIAGNOSES -> "cancel.diagnoses"; CancellationTarget.CORE_TOOLS -> "tools.cancel.all"; else -> "cancel.architecture" })
         locationsToggle.text = text("locations", findingsModel.size())
         listOf(runButton, cancelButton, locationsToggle, detailsToggle).forEach(SillbeamUi::control)
         locationsToggle.accessibleContext.accessibleName = locationsToggle.text
@@ -450,6 +466,7 @@ class ProblemsPanel(
             summary.text = text("finding.count", findingsModel.size())
             summary.isVisible = summary.preferredSize.width <= availableMetrics
         }
+        showMainCard()
         revalidate(); repaint()
     }
     private fun updateFindingExplanation() {
@@ -461,6 +478,37 @@ class ProblemsPanel(
     private fun openSelection() {
         val finding = findingsList.selectedValue ?: return
         if (finding.file != null && finding.line != null) navigate(finding)
+    }
+    private fun showMainCard() {
+        (contentDeck.layout as CardLayout).show(contentDeck, when {
+            doctorToggle.isSelected -> "doctor"
+            lastSnapshot?.report?.coreData != null -> "live"
+            originalPhase == OriginalPhase.READY -> "core"
+            else -> "empty"
+        })
+    }
+    fun updateTools(tools: CoreToolsService, canRun: Boolean, snapshot: Snapshot? = lastSnapshot) {
+        toolsAvailable = true; toolsBusy = tools.busy
+        doctorToggle.isVisible = true; doctorToggle.isEnabled = canRun || tools.doctor.phase != ToolPhase.IDLE
+        runDoctor = { CoreToolActions.safely(project) { tools.runDoctor() } }; cancelDoctor = { tools.cancelDoctor() }
+        doctorView.update(tools.doctor, canRun)
+        toolsMenu.isVisible = true; toolsMenu.removeAll()
+        fun action(key: String, enabled: Boolean, invoke: () -> Unit) { toolsMenu.add(JMenuItem(text(key)).apply { isEnabled = enabled; addActionListener { CoreToolActions.safely(project, invoke) } }) }
+        action("tools.doctor.run", canRun && tools.doctor.phase != ToolPhase.LOADING) { doctorToggle.doClick(); tools.runDoctor() }
+        action("tools.doctor.cancel", tools.doctor.phase == ToolPhase.LOADING) { tools.cancelDoctor() }
+        toolsMenu.addSeparator()
+        toolsMenu.add(JMenuItem(text("tools.graph.state", text(if (tools.graph.phase == ToolPhase.READY && tools.graph.value != null) "tools.graph.exit.${tools.graph.value!!.exitCode}" else "tools.phase.${tools.graph.phase.name.lowercase()}"))).apply { isEnabled = false })
+        tools.graph.error?.let { error -> toolsMenu.add(JMenuItem(error).apply { isEnabled = false; putClientProperty("html.disable", true) }) }
+        action("tools.graph.generate", canRun) { tools.generateGraph() }
+        action("tools.graph.focus", canRun && !snapshot?.report?.modules.isNullOrEmpty()) { CoreToolActions.chooseModule(project) { owner, descriptor -> tools.generateGraph(owner, descriptor) } }
+        action("tools.graph.open", tools.graph.value != null) { tools.openGraph() }
+        action("tools.graph.cancel", tools.graph.phase == ToolPhase.LOADING) { tools.cancelGraph() }
+        toolsMenu.addSeparator()
+        action("tools.inspect", canRun && !snapshot?.report?.modules.isNullOrEmpty()) { CoreToolActions.chooseModule(project) { owner, descriptor -> tools.inspectModule(owner, descriptor, false) } }
+        action("tools.inspect.verbose", canRun && !snapshot?.report?.modules.isNullOrEmpty()) { CoreToolActions.chooseModule(project) { owner, descriptor -> tools.inspectModule(owner, descriptor, true) } }
+        action("tools.inspect.cancel", tools.inspection.phase == ToolPhase.LOADING) { tools.cancelInspection() }
+        tools.inspection.error?.let { error -> toolsMenu.add(JMenuItem(error).apply { isEnabled = false; putClientProperty("html.disable", true) }) }
+        updateLocationsLayout()
     }
     fun updateApplications(applications: List<CoreApplication>, selected: CoreApplication?, canRun: Boolean) {
         applicationContext = true
@@ -520,11 +568,12 @@ class ProblemsPanel(
         runningOperation = when {
             state.phase == ArchitecturePhase.RUNNING -> CancellationTarget.ARCHITECTURE
             current.phase == OriginalPhase.LOADING -> CancellationTarget.CORE_DIAGNOSES
+            toolsBusy -> CancellationTarget.CORE_TOOLS
             else -> null
         }
         val running = runningOperation != null
-        cancelButton.toolTipText = text(if (runningOperation == CancellationTarget.CORE_DIAGNOSES) "cancel.diagnoses" else "cancel.architecture")
-        runButton.isEnabled = !running && permittedToRun
+        cancelButton.toolTipText = text(when (runningOperation) { CancellationTarget.CORE_DIAGNOSES -> "cancel.diagnoses"; CancellationTarget.CORE_TOOLS -> "tools.cancel.all"; else -> "cancel.architecture" })
+        runButton.isEnabled = state.phase != ArchitecturePhase.RUNNING && current.phase != OriginalPhase.LOADING && permittedToRun
         cancelButton.isVisible = running; cancelButton.isEnabled = running
         loadButton.isEnabled = !live && snapshot != null && current.phase in setOf(OriginalPhase.NOT_LOADED, OriginalPhase.ERROR, OriginalPhase.CANCELLED)
         loadButton.isVisible = !live && snapshot != null && (current.phase in setOf(OriginalPhase.ERROR, OriginalPhase.CANCELLED) || current.phase == OriginalPhase.NOT_LOADED && !active)
@@ -563,7 +612,7 @@ class ProblemsPanel(
             snapshot != null -> listOf(summary.text, originalStatus.text).filter { it.isNotBlank() }.joinToString("\n\n")
             else -> state.detail
         }
-        (contentDeck.layout as CardLayout).show(contentDeck, if (live) "live" else if (ready) "core" else "empty")
+        showMainCard()
         demandVisibleSnapshot()
     }
     private fun wrappedText(name: String): JBTextArea = JBTextArea().apply {
@@ -581,6 +630,7 @@ class ProblemsWindow : ToolWindowFactory {
             when (target) {
                 CancellationTarget.ARCHITECTURE -> service.cancel()
                 CancellationTarget.CORE_DIAGNOSES -> service.cancelOriginalDiagnostics()
+                CancellationTarget.CORE_TOOLS -> project.getService(CoreToolsService::class.java).cancelAll()
             }
         }, { service.requestOriginalDiagnostics() }) { finding ->
             val owner = service.snapshots.current
@@ -608,11 +658,14 @@ class ProblemsWindow : ToolWindowFactory {
                 }
             }
         }
+        val tools = project.getService(CoreToolsService::class.java)
         val update = {
+            panel.updateTools(tools, service.activeApplication != null && com.intellij.ide.trustedProjects.TrustedProjects.isProjectTrusted(project), service.snapshots.current)
             panel.updateApplications(service.applications, service.activeApplication, service.activeApplication != null && com.intellij.ide.trustedProjects.TrustedProjects.isProjectTrusted(project))
             panel.update(service.status, service.snapshots.current, service.originalDiagnostics.view)
         }
-        service.onUpdate = update; update(); panel.setActive(toolWindow.isVisible)
+        project.messageBus.connect(panel).subscribe(SillbeamEvents.TOPIC, object : SillbeamListener { override fun changed() { update() } })
+        update(); panel.setActive(toolWindow.isVisible)
         project.messageBus.connect(panel).subscribe(ToolWindowManagerListener.TOPIC, object : ToolWindowManagerListener {
             override fun stateChanged(toolWindowManager: ToolWindowManager) { panel.setActive(toolWindow.isVisible) }
         })

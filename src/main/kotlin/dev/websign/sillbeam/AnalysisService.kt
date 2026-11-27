@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 @Service(Service.Level.PROJECT)
 class AnalysisService(private val project: Project) : Disposable {
+    @Volatile var revision = 0L; private set
     val snapshots = SnapshotStore()
     val originalDiagnostics = OriginalDiagnosticsCache(snapshots)
     @Volatile var activeApplication: CoreApplication? = null; private set
@@ -63,6 +64,7 @@ class AnalysisService(private val project: Project) : Disposable {
     /** Invalidation immediately revokes every captured process and publication token. */
     @Synchronized private fun invalidate(): Long {
         val token = snapshots.invalidate()
+        invalidateTools()
         pending?.cancel(false)
         pendingOriginal?.cancel(false)
         originalDiagnostics.invalidate()
@@ -214,6 +216,20 @@ class AnalysisService(private val project: Project) : Disposable {
             name == "console" && file.parent?.fileName?.toString() == "bin"
     }
     @Synchronized fun cancel() { stopSaves(); invalidate(); status = "Ready — cancelled"; refresh() }
+    internal fun cliClient(app: CoreApplication, cancelled: () -> Boolean): CoreCliClient {
+        val configured = settings().phpExecutable.trim()
+        val php = if (configured.isNotEmpty()) configured else ReadAction.compute<String, RuntimeException> {
+            val interpreter = PhpProjectConfigurationFacade.getInstance(project).interpreter
+            check(interpreter != null && !interpreter.isRemote) { "Configure a local PhpStorm PHP interpreter or explicit PHP executable in Settings > Sillbeam" }
+            interpreter.pathToPhpExecutable
+        }
+        check(php.isNotBlank() && Files.isExecutable(Path.of(php))) { "PHP interpreter is missing or not executable" }
+        return CoreCliClient(php, app.root, settings().timeoutSeconds.coerceIn(1, 600), cancelled, ::trusted)
+    }
+    private fun invalidateTools() {
+        revision++
+        if (!project.isDisposed) project.messageBus.syncPublisher(SillbeamEvents.TOPIC).invalidated()
+    }
     private fun analyze(token: Long, app: CoreApplication) {
         fun cancelled() = disposed || project.isDisposed || !snapshots.isCurrent(token) || activeApplication !== app || !trusted()
         fun state(value: String) { synchronized(this) { if (!cancelled()) { status = value; refresh() } } }
@@ -221,14 +237,8 @@ class AnalysisService(private val project: Project) : Disposable {
             checkCancelled(::cancelled)
             val current = CoreDetector.application(app.root)
             if (current != app) { reloadApplications(); return }
-            val configured = settings().phpExecutable.trim()
-            val php = if (configured.isNotEmpty()) configured else ReadAction.compute<String, RuntimeException> {
-                val interpreter = PhpProjectConfigurationFacade.getInstance(project).interpreter
-                check(interpreter != null && !interpreter.isRemote) { "Configure a local PhpStorm PHP interpreter or explicit PHP executable in Settings > Sillbeam" }
-                interpreter.pathToPhpExecutable
-            }
-            check(php.isNotBlank() && Files.isExecutable(Path.of(php))) { "PHP interpreter is missing or not executable" }
-            val client = CoreCliClient(php, app.root, settings().timeoutSeconds.coerceIn(1, 600), ::cancelled, ::trusted)
+            val client = cliClient(app, ::cancelled)
+            val php = client.phpExecutable
             client.verifyPhp()
             state("Analysis running")
             val before = Fingerprint.capture(app, ::cancelled)
@@ -272,6 +282,7 @@ class AnalysisService(private val project: Project) : Disposable {
                     else if (evidence.fingerprint == owner.sourceFingerprint) true
                     else {
                         if (snapshots.invalidateIfCurrent(owner)) {
+                            invalidateTools()
                             originalDiagnostics.invalidate(); status = "Ready — source files changed; run check again"; refresh()
                         }
                         false
@@ -301,11 +312,11 @@ class AnalysisService(private val project: Project) : Disposable {
     }
     private fun refreshPresentation() {
         if (disposed || project.isDisposed) return
-        com.intellij.openapi.wm.ToolWindowManager.getInstance(project).invokeLater { if (!disposed && !project.isDisposed) onUpdate?.invoke() }
+        com.intellij.openapi.wm.ToolWindowManager.getInstance(project).invokeLater { if (!disposed && !project.isDisposed) { onUpdate?.invoke(); project.messageBus.syncPublisher(SillbeamEvents.TOPIC).changed() } }
     }
     private fun refresh() {
         ApplicationManager.getApplication().invokeLater {
-            if (!disposed && !project.isDisposed) { onUpdate?.invoke(); DaemonCodeAnalyzer.getInstance(project).restart(this) }
+            if (!disposed && !project.isDisposed) { onUpdate?.invoke(); project.messageBus.syncPublisher(SillbeamEvents.TOPIC).changed(); DaemonCodeAnalyzer.getInstance(project).restart(this) }
         }
     }
     private fun clearWatches() {
@@ -313,5 +324,5 @@ class AnalysisService(private val project: Project) : Disposable {
         watchRequests.forEach(fileSystem::removeWatchedRoot)
         watchRequests.clear()
     }
-    @Synchronized override fun dispose() { disposed = true; activeApplication = null; clearWatches(); snapshots.invalidate(); pending?.cancel(false); pendingOriginal?.cancel(false); originalDiagnostics.invalidate(); stopSaves(); worker.shutdownNow(); onUpdate = null }
+    @Synchronized override fun dispose() { disposed = true; invalidateTools(); activeApplication = null; clearWatches(); snapshots.invalidate(); pending?.cancel(false); pendingOriginal?.cancel(false); originalDiagnostics.invalidate(); stopSaves(); worker.shutdownNow(); onUpdate = null }
 }

@@ -13,11 +13,11 @@ import java.time.OffsetDateTime
  * No remote refs or plugin-owned architecture rules. Unknown keywords fail closed.
  */
 internal object CoreSchema {
-    private val names = listOf("architecture-report.schema.json", "core-data-common.v1.schema.json", "core-data-capabilities.v1.schema.json", "core-data-live.v1.schema.json")
+    private val names = listOf("doctor-report.schema.json", "architecture-report.schema.json", "core-data-common.v1.schema.json", "core-data-capabilities.v1.schema.json", "core-data-live.v1.schema.json")
     private val documents = names.associateWith { name ->
         JsonParser.parseString(CoreSchema::class.java.getResource("/schemas/$name")!!.readText()).asJsonObject
     }
-    private val keywords = setOf("\$schema", "\$id", "title", "description", "\$defs", "\$ref", "type", "const", "enum", "properties", "required", "additionalProperties", "items", "uniqueItems", "minLength", "minimum", "pattern", "propertyNames", "patternProperties", "minProperties", "oneOf", "allOf", "if", "then", "format")
+    private val keywords = setOf("\$schema", "\$id", "title", "description", "\$defs", "\$ref", "type", "const", "enum", "properties", "required", "additionalProperties", "items", "uniqueItems", "minLength", "minimum", "pattern", "propertyNames", "patternProperties", "minProperties", "oneOf", "anyOf", "minItems", "maxItems", "allOf", "if", "then", "format")
 
     fun read(text: String, name: String, label: String, exit: Int): JsonObject {
         val value = try {
@@ -49,6 +49,7 @@ internal object CoreSchema {
         }
         fun matches(candidate: JsonElement) = try { validate(value, candidate, document, path); true } catch (_: IllegalArgumentException) { false }
         s["oneOf"]?.asJsonArray?.let { insist(it.count(::matches) == 1, "oneOf") }
+        s["anyOf"]?.asJsonArray?.let { insist(it.any(::matches), "anyOf") }
         s["allOf"]?.asJsonArray?.forEach { validate(value, it, document, path) }
         s["if"]?.let { if (matches(it)) s["then"]?.let { branch -> validate(value, branch, document, path) } }
         s["const"]?.let { insist(value == it, "const") }
@@ -82,6 +83,8 @@ internal object CoreSchema {
         }
         if (value.isJsonArray) {
             val items = value.asJsonArray
+            s["minItems"]?.let { insist(items.size() >= it.asInt, "minItems") }
+            s["maxItems"]?.let { insist(items.size() <= it.asInt, "maxItems") }
             s["uniqueItems"]?.let { if (it.asBoolean) insist(items.toSet().size == items.size(), "uniqueItems") }
             s["items"]?.let { rule -> items.forEachIndexed { i, item -> validate(item, rule, document, "$path[$i]") } }
         }
