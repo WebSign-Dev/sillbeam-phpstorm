@@ -43,6 +43,23 @@ class ProblemsPanel(
     private val navigate: (Finding) -> Unit,
 ) : JPanel(BorderLayout()), Disposable {
     private fun text(key: String, vararg args: Any) = SillbeamBundle.message(key, *args)
+    var openDiagnosisFile: (Snapshot, String) -> Unit = { _, _ -> }
+    var reloadApplications: () -> Unit = {}
+    var selectApplication: (CoreApplication) -> Unit = {}
+    private var applicationContext = false
+    private var permittedToRun = true
+    private var updatingApplications = false
+    private var applicationChoices: List<CoreApplication> = emptyList()
+    val applicationBox = JComboBox<String>().apply {
+        isVisible = false; toolTipText = text("live.application")
+        accessibleContext.accessibleName = text("live.application")
+        addActionListener { if (!updatingApplications) applicationChoices.getOrNull(selectedIndex)?.let { selectApplication(it) } }
+    }
+    val reloadButton = JButton(AllIcons.Actions.Refresh).apply {
+        toolTipText = text("live.reload"); accessibleContext.accessibleName = text("live.reload")
+        addActionListener { reloadApplications() }
+    }
+    val liveView = LiveDiagnosisView({ owner, finding -> if (lastSnapshot === owner) navigate(finding) }, { owner, file -> if (lastSnapshot === owner) openDiagnosisFile(owner, file) })
     val statusTitle = JLabel()
     val summary = wrappedText(text("counts", 0, 0)).apply { rows = 1; lineWrap = false }
     val cliView = NativeCliView(project)
@@ -145,6 +162,7 @@ class ProblemsPanel(
     private var disposed = false
     init {
         Disposer.register(this, cliView)
+        Disposer.register(this, liveView)
         header.border = JBUI.Borders.empty(3, 10)
         statusTitle.minimumSize = JBUI.size(0, 24)
         titleRow.isOpaque = false
@@ -152,7 +170,7 @@ class ProblemsPanel(
         titleRow.add(summary, BorderLayout.EAST)
         header.add(titleRow, BorderLayout.CENTER)
         actions.isOpaque = false
-        listOf(runButton, cancelButton, overflowButton).forEach(actions::add)
+        listOf(applicationBox, reloadButton, runButton, cancelButton, overflowButton).forEach(actions::add)
         header.add(actions, BorderLayout.EAST)
         add(header, BorderLayout.NORTH)
         navigation.isOpaque = false
@@ -176,6 +194,16 @@ class ProblemsPanel(
                 })
             }
         }
+        overflow.add(JMenuItem(text("live.application")).apply { addActionListener {
+            if (applicationChoices.isEmpty()) ShowSettingsUtil.getInstance().showSettingsDialog(project, "dev.websign.sillbeam.settings")
+            else com.intellij.openapi.ui.popup.JBPopupFactory.getInstance().createPopupChooserBuilder(applicationChoices)
+                .setTitle(text("live.application"))
+                .setRenderer(object : DefaultListCellRenderer() {
+                    override fun getListCellRendererComponent(list: JList<*>?, value: Any?, index: Int, selected: Boolean, focus: Boolean): java.awt.Component =
+                        super.getListCellRendererComponent(list, (value as? CoreApplication)?.root?.toString().orEmpty(), index, selected, focus)
+                }).setItemChosenCallback { selectApplication(it) }.createPopup().showUnderneathOf(overflowButton)
+        } })
+        overflow.add(JMenuItem(text("live.reload")).apply { addActionListener { reloadApplications() } })
         overflow.add(countItem); overflow.addSeparator()
         overflow.add(originalMenuItem)
         overflow.add(searchToggle)
@@ -209,7 +237,7 @@ class ProblemsPanel(
         emptySurface.add(emptyTitle, BorderLayout.NORTH)
         emptySurface.add(JBScrollPane(emptyMessage).apply { border = JBUI.Borders.empty(); viewport.isOpaque = false; isOpaque = false }, BorderLayout.CENTER)
         emptySurface.add(JPanel(FlowLayout(FlowLayout.LEADING, 0, 0)).apply { isOpaque = false; add(loadButton) }, BorderLayout.SOUTH)
-        contentDeck.add(emptySurface, "empty"); contentDeck.add(cliView, "core")
+        contentDeck.add(emptySurface, "empty"); contentDeck.add(cliView, "core"); contentDeck.add(liveView, "live")
         main.add(contentDeck, BorderLayout.CENTER)
         main.minimumSize = JBUI.size(180, 60)
         locationsPane.minimumSize = JBUI.size(260, 60)
@@ -331,6 +359,9 @@ class ProblemsPanel(
         locationsContent.divider.border = JBUI.Borders.customLine(borderColor, 1, 0, 0, 0)
         split.divider.border = JBUI.Borders.customLine(borderColor, 0, 1, 0, 0)
         cliView.applyTheme()
+        liveView.applyTheme()
+        applicationBox.font = SillbeamUi.font()
+        if (reloadButton.text.isNullOrEmpty()) SillbeamUi.compactControl(reloadButton) else SillbeamUi.control(reloadButton)
         updateLocationsLayout()
         revalidate(); repaint()
     }
@@ -352,6 +383,7 @@ class ProblemsPanel(
     }
     private fun demandVisibleSnapshot() {
         val snapshot = lastSnapshot ?: return
+        if (snapshot.report.coreData != null) return
         if (!disposed && active && originalPhase == OriginalPhase.NOT_LOADED && demandedSnapshot !== snapshot) {
             demandedSnapshot = snapshot; loadOriginal()
         }
@@ -398,6 +430,10 @@ class ProblemsPanel(
         detailsToggle.isEnabled = findingsList.selectedValue != null
         detailsToggle.text = text(if (detailsToggle.isSelected) "back.locations" else "finding.details")
         technicalToggle.isVisible = inlineDetails || detailsToggle.isSelected
+        reloadButton.text = if (width >= JBUI.scale(900)) text("live.reload.short") else ""
+        if (reloadButton.text.isNullOrEmpty()) SillbeamUi.compactControl(reloadButton) else SillbeamUi.control(reloadButton)
+        applicationBox.isVisible = applicationContext && applicationChoices.isNotEmpty() && width >= JBUI.scale(900)
+        applicationBox.preferredSize = Dimension(JBUI.scale(190), maxOf(JBUI.scale(24), runButton.preferredSize.height))
         val compact = width < JBUI.scale(620)
         runButton.text = text(if (compact) "run.compact" else "run")
         runButton.toolTipText = text("run")
@@ -425,6 +461,21 @@ class ProblemsPanel(
     private fun openSelection() {
         val finding = findingsList.selectedValue ?: return
         if (finding.file != null && finding.line != null) navigate(finding)
+    }
+    fun updateApplications(applications: List<CoreApplication>, selected: CoreApplication?, canRun: Boolean) {
+        applicationContext = true
+        permittedToRun = canRun
+        updatingApplications = true
+        try {
+            if (applicationChoices != applications) {
+                applicationChoices = applications.toList()
+                applicationBox.model = DefaultComboBoxModel(applications.map { "${it.root.fileName} · Core ${it.version}" }.toTypedArray())
+            }
+            applicationBox.selectedIndex = applications.indexOfFirst { it.root == selected?.root }
+            applicationBox.toolTipText = selected?.root?.toString() ?: text("live.application")
+        } finally { updatingApplications = false }
+        runButton.isEnabled = canRun && runningOperation == null
+        updateLocationsLayout()
     }
     fun update(status: String, snapshot: Snapshot?, original: OriginalView) {
         snapshot?.application?.root?.let { root = it }
@@ -461,7 +512,9 @@ class ProblemsPanel(
         locationsToggle.isEnabled = !findingsModel.isEmpty
         locationsToggle.isVisible = !findingsModel.isEmpty
         updateLocationsLayout()
-        val current = original.takeIf { snapshot != null && it.owner === snapshot } ?: OriginalView()
+        val live = snapshot?.report?.coreData != null
+        liveView.showSnapshot(snapshot.takeIf { live })
+        val current = original.takeIf { !live && snapshot != null && it.owner === snapshot } ?: OriginalView()
         originalPhase = current.phase
         val ready = current.phase == OriginalPhase.READY
         runningOperation = when {
@@ -471,10 +524,10 @@ class ProblemsPanel(
         }
         val running = runningOperation != null
         cancelButton.toolTipText = text(if (runningOperation == CancellationTarget.CORE_DIAGNOSES) "cancel.diagnoses" else "cancel.architecture")
-        runButton.isEnabled = !running
+        runButton.isEnabled = !running && permittedToRun
         cancelButton.isVisible = running; cancelButton.isEnabled = running
-        loadButton.isEnabled = snapshot != null && current.phase in setOf(OriginalPhase.NOT_LOADED, OriginalPhase.ERROR, OriginalPhase.CANCELLED)
-        loadButton.isVisible = snapshot != null && (current.phase in setOf(OriginalPhase.ERROR, OriginalPhase.CANCELLED) || current.phase == OriginalPhase.NOT_LOADED && !active)
+        loadButton.isEnabled = !live && snapshot != null && current.phase in setOf(OriginalPhase.NOT_LOADED, OriginalPhase.ERROR, OriginalPhase.CANCELLED)
+        loadButton.isVisible = !live && snapshot != null && (current.phase in setOf(OriginalPhase.ERROR, OriginalPhase.CANCELLED) || current.phase == OriginalPhase.NOT_LOADED && !active)
         loadButton.text = text(if (current.phase in setOf(OriginalPhase.ERROR, OriginalPhase.CANCELLED)) "retry" else "load")
         SillbeamUi.control(loadButton)
         originalStatus.text = when (current.phase) {
@@ -486,6 +539,9 @@ class ProblemsPanel(
         }
         searchBar.isVisible = ready && searchRequested
         search.isEnabled = ready
+        searchToggle.isVisible = !live
+        originalMenuItem.isVisible = !live
+        previousMenuItem.isVisible = !live; nextMenuItem.isVisible = !live; nextSectionButton.isVisible = !live
         searchToggle.isEnabled = ready
         nextSectionButton.isEnabled = ready
         referenceToggle.isEnabled = ready
@@ -507,7 +563,7 @@ class ProblemsPanel(
             snapshot != null -> listOf(summary.text, originalStatus.text).filter { it.isNotBlank() }.joinToString("\n\n")
             else -> state.detail
         }
-        (contentDeck.layout as CardLayout).show(contentDeck, if (ready) "core" else "empty")
+        (contentDeck.layout as CardLayout).show(contentDeck, if (live) "live" else if (ready) "core" else "empty")
         demandVisibleSnapshot()
     }
     private fun wrappedText(name: String): JBTextArea = JBTextArea().apply {
@@ -538,7 +594,24 @@ class ProblemsWindow : ToolWindowFactory {
                 }
             }
         }
-        val update = { panel.update(service.status, service.snapshots.current, service.originalDiagnostics.view) }
+        panel.reloadApplications = { service.reloadApplications() }
+        panel.selectApplication = { service.selectApplication(it.root) }
+        panel.openDiagnosisFile = { owner, candidate ->
+            if (service.snapshots.current === owner && owner.report.coreData?.let { data -> CoreDiagnosisPresentation.present(data).any { candidate in it.files } } == true) {
+                AppExecutorUtil.getAppExecutorService().execute {
+                    val applicationRoot = owner.application?.root
+                    val path = applicationRoot?.let { Locations.resolve(it, candidate) }
+                    val file = path?.let { LocalFileSystem.getInstance().refreshAndFindFileByNioFile(it) }
+                    if (file != null) ToolWindowManager.getInstance(project).invokeLater {
+                        if (!project.isDisposed && file.isValid && service.snapshots.current === owner) OpenFileDescriptor(project, file, 0).navigate(true)
+                    }
+                }
+            }
+        }
+        val update = {
+            panel.updateApplications(service.applications, service.activeApplication, service.activeApplication != null && com.intellij.ide.trustedProjects.TrustedProjects.isProjectTrusted(project))
+            panel.update(service.status, service.snapshots.current, service.originalDiagnostics.view)
+        }
         service.onUpdate = update; update(); panel.setActive(toolWindow.isVisible)
         project.messageBus.connect(panel).subscribe(ToolWindowManagerListener.TOPIC, object : ToolWindowManagerListener {
             override fun stateChanged(toolWindowManager: ToolWindowManager) { panel.setActive(toolWindow.isVisible) }

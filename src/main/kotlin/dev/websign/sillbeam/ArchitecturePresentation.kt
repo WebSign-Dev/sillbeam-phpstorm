@@ -1,11 +1,14 @@
 package dev.websign.sillbeam
 
 /** UI states only. Core findings and the opaque diagnostic document remain authoritative. */
-enum class ArchitecturePhase { MISSING, UNSUPPORTED, CONFIGURATION, READY, RUNNING, VALID, VIOLATIONS, INCOMPLETE, CANCELLED, STALE, ERROR }
+enum class ArchitecturePhase { MISSING, UNSUPPORTED, CONFIGURATION, READY, RUNNING, VALID, VIOLATIONS, INCOMPLETE, CANCELLED, STALE, ERROR, TRUST_REQUIRED, SELECT_APPLICATION, DISCOVERING }
 data class ArchitecturePresentation(val phase: ArchitecturePhase, val title: String, val detail: String) {
     companion object {
         fun from(status: String, snapshot: Snapshot?): ArchitecturePresentation {
             val phase = when {
+                status.startsWith("Trust this project") -> ArchitecturePhase.TRUST_REQUIRED
+                status.startsWith("Select a Sillbeam") -> ArchitecturePhase.SELECT_APPLICATION
+                status.startsWith("Looking for Sillbeam") -> ArchitecturePhase.DISCOVERING
                 status.startsWith("Analysis running") -> ArchitecturePhase.RUNNING
                 status.startsWith("Ready — cancelled") -> ArchitecturePhase.CANCELLED
                 status.startsWith("Ready — source files changed") || status.startsWith("Ready — changes pending") || status.startsWith("Ready — waiting for typing pause") || status.startsWith("Stale") -> ArchitecturePhase.STALE

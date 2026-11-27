@@ -13,6 +13,7 @@ import javax.swing.JComponent
 object SillbeamUi {
     val contentBackground = JBColor.lazy { EditorColorsManager.getInstance().globalScheme.defaultBackground }
     val contentForeground = JBColor.lazy { EditorColorsManager.getInstance().globalScheme.defaultForeground }
+    val warningForeground = JBColor.namedColor("Component.warningFocusColor", JBColor.ORANGE)
     val panelBackground = JBColor.lazy { UIUtil.getPanelBackground() }
     fun font(): Font {
         val native = UIUtil.getLabelFont()

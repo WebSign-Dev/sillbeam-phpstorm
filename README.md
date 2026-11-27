@@ -140,3 +140,7 @@ Für 0.2.0: weitere IDE-Buildlinien mit Plugin Verifier testen, weitere Composer
 - [Core v0.3.0](https://github.com/WebSign-Dev/sillbeam-core/tree/v0.3.0), Commit `5a6694c5a06fb78adc08ab61215922e953a9368d`.
 - [IntelliJ Platform Gradle Plugin](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html) und [IDE-/Plugin-Abhängigkeiten](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html).
 - [External Annotator und Editor-Diagnosen](https://plugins.jetbrains.com/docs/intellij/syntax-highlighting-and-error-highlighting.html), [Project Services](https://plugins.jetbrains.com/docs/intellij/plugin-services.html), [Hintergrundverarbeitung](https://plugins.jetbrains.com/docs/intellij/background-processes.html).
+
+## Native Live-Diagnoseansicht
+
+Core Live v1 wird als native Solution-first-Diagnosekarten dargestellt; Core 0.3.x behält den vorhandenen CLI-Viewer. Anwendungsauswahl, Reload, Fundstellen und Editor-Hover verwenden den bestehenden anwendungsgebundenen Lifecycle. Details und Prüfnachweise: [Native Solution-first-Oberfläche](docs/native-solution-first.md).

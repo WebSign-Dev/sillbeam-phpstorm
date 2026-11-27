@@ -1,0 +1,111 @@
+package dev.websign.sillbeam
+
+import com.intellij.ide.ui.LafManager
+import com.intellij.openapi.editor.colors.EditorColorsManager
+import com.intellij.openapi.util.Disposer
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.JBColor
+import com.intellij.ui.scale.JBUIScale
+import com.intellij.util.ui.UIUtil
+import java.awt.Container
+import java.awt.image.BufferedImage
+import java.nio.file.Files
+import java.nio.file.Path
+import java.text.MessageFormat
+import java.util.Locale
+import java.util.ResourceBundle
+import javax.imageio.ImageIO
+import javax.swing.*
+
+class SolutionFirstLayoutTest : BasePlatformTestCase() {
+    companion object { private val DESCRIPTOR = object : com.intellij.testFramework.LightProjectDescriptor() {} }
+    override fun getProjectDescriptor() = DESCRIPTOR
+    private fun report() = CoreData.parseLive(LocalProcess.Output(1, javaClass.getResource("/core-data/live.de.json")!!.readText(), ""), "de")
+    private fun layout(c: Container) { c.doLayout(); c.components.filterIsInstance<Container>().forEach(::layout) }
+    private fun render(panel: JComponent, name: String, width: Int, height: Int) {
+        panel.setSize(width, height)
+        panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
+        repeat(3) { layout(panel); UIUtil.dispatchAllInvocationEvents() }
+        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+        val graphics = image.createGraphics(); try { panel.paint(graphics) } finally { graphics.dispose() }
+        val output = Path.of(System.getProperty("sillbeam.screenshots")); Files.createDirectories(output)
+        ImageIO.write(image, "png", output.resolve("solution-$name-${width}x$height.png").toFile())
+    }
+    fun testNativeLightDarkCompactExpandedAndHiDpiMatrix() {
+        val manager = EditorColorsManager.getInstance()
+        val originalScheme = manager.globalScheme
+        val laf = LafManager.getInstance()
+        val originalTheme = laf.currentUIThemeLookAndFeel
+        val originalLaf = UIManager.getLookAndFeel()
+        val originalDark = !JBColor.isBright()
+        val scale = JBUIScale.scale(1f)
+        try {
+            for ((name, dark) in listOf("light" to false, "dark" to true)) {
+                val theme = if (dark) laf.defaultDarkLaf else laf.defaultLightLaf
+                if (theme != null) { laf.setCurrentUIThemeLookAndFeel(theme); laf.updateUI() }
+                else { UIManager.setLookAndFeel(if (dark) "com.intellij.ide.ui.laf.darcula.DarculaLaf" else "com.intellij.ide.ui.laf.IntelliJLaf"); JBColor.setDark(dark) }
+                val scheme = if (dark) manager.allSchemes.minBy { it.defaultBackground.red + it.defaultBackground.green + it.defaultBackground.blue }
+                    else manager.allSchemes.maxBy { it.defaultBackground.red + it.defaultBackground.green + it.defaultBackground.blue }
+                manager.setGlobalScheme(scheme)
+                val panel = ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, {}, {})
+                Disposer.register(testRootDisposable, panel)
+                val snapshot = Snapshot(report(), emptyMap(), 175)
+                val apps = listOf(CoreApplication(Path.of("/workspace/billing"), "0.4.0", Path.of("/workspace/billing/vendor")), CoreApplication(Path.of("/workspace/catalog"), "0.4.0", Path.of("/workspace/catalog/vendor")))
+                panel.updateApplications(apps, apps.first(), true)
+                panel.update("", snapshot, OriginalView())
+                for ((w, h) in listOf(1280 to 180, 1280 to 240, 1600 to 300, 1600 to 450, 1920 to 600, 520 to 240)) {
+                    render(panel, name, w, h)
+                    assertTrue("Live body survives $w x $h", panel.liveView.height >= h - 100)
+                    assertTrue(panel.liveView.cards.single().width > 200)
+                    assertEquals(scheme.defaultBackground.rgb, panel.liveView.scroll.viewport.background.rgb)
+                    assertTrue(panel.runButton.height >= 24)
+                    if (w >= 900) assertTrue("Reload text and icon fit", panel.reloadButton.width >= panel.reloadButton.getFontMetrics(panel.reloadButton.font).stringWidth(panel.reloadButton.text) + panel.reloadButton.insets.left + panel.reloadButton.insets.right + panel.reloadButton.icon.iconWidth)
+                    assertEquals("A newly rendered diagnosis starts at its title", 0, panel.liveView.scroll.viewport.viewPosition.y)
+                    if (h <= 300) assertNull(panel.split.secondComponent)
+                }
+                val card = panel.liveView.cards.single()
+                card.backgroundToggle.doClick(); card.findingsToggle.doClick(); card.technicalToggle.doClick()
+                render(panel, "$name-expanded", 1280, 600)
+                assertTrue(card.backgroundContent.height > 0)
+                assertTrue(card.findingsContent.height > 0)
+                val original = report()
+                val data = original.coreData!!
+                val partial = original.copy(coreData = data.copy(exportState = CoreExport("partial"), completeness = data.completeness.copy(references = "partial"), diagnostics = data.diagnostics.copy(diagnoses = data.diagnostics.diagnoses.map { it.copy(resolutions = emptyList()) })))
+                panel.update("", Snapshot(partial, emptyMap()), OriginalView())
+                render(panel, "$name-partial-no-resolution", 1280, 240)
+                JBUIScale.setUserScaleFactorForTest(1.5f)
+                val scaled = ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, {}, {})
+                Disposer.register(testRootDisposable, scaled)
+                scaled.update("", snapshot, OriginalView())
+                render(scaled, "$name-hidpi150", 1920, 300)
+                assertTrue(scaled.runButton.height >= 36)
+                assertTrue(scaled.liveView.height > 100)
+                JBUIScale.setUserScaleFactorForTest(scale)
+            }
+        } finally {
+            JBUIScale.setUserScaleFactorForTest(scale)
+            if (originalTheme != null) { laf.setCurrentUIThemeLookAndFeel(originalTheme); laf.updateUI() } else UIManager.setLookAndFeel(originalLaf)
+            manager.setGlobalScheme(originalScheme); JBColor.setDark(originalDark)
+        }
+    }
+    fun testBothUiLocalesAndLongUntrustedCoreTextWrapWithoutHtmlInterpretation() {
+        for (locale in listOf(Locale.ENGLISH, Locale.GERMAN)) {
+            val bundle = ResourceBundle.getBundle("messages.SillbeamBundle", locale)
+            val view = LiveDiagnosisView({ _, _ -> }, { _, _ -> }, { key, args -> MessageFormat(bundle.getString(key), locale).format(args) })
+            Disposer.register(testRootDisposable, view)
+            val report = report(); val data = report.coreData!!
+            val diagnosis = data.diagnostics.diagnoses.single()
+            val longTitle = "<html><b>" + "VeryLongUnbrokenCoreIdentifier".repeat(8) + "</b>"
+            val text = diagnosis.translations.getValue("de").copy(title = longTitle, caution = "Core warning — " + "long explanation ".repeat(25))
+            view.showSnapshot(Snapshot(report.copy(coreData = data.copy(diagnostics = data.diagnostics.copy(diagnoses = listOf(diagnosis.copy(translations = mapOf("de" to text)))))), emptyMap()))
+            render(view, "${locale.language}-long-core", 520, 600)
+            assertEquals(bundle.getString("live.background"), view.cards.single().backgroundToggle.text)
+            val areas = mutableListOf<DiagnosisText>()
+            fun collect(c: Container) { c.components.forEach { if (it is DiagnosisText) areas.add(it); if (it is Container) collect(it) } }
+            collect(view)
+            val title = areas.single { it.text == longTitle }
+            assertTrue("Long Core title wraps", title.height > title.getFontMetrics(title.font).height)
+            assertTrue(title.width <= 520)
+        }
+    }
+}
