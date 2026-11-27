@@ -27,13 +27,7 @@ class SillbeamStartup : ProjectActivity {
         project.messageBus.connect(service).subscribe(com.intellij.openapi.vfs.VirtualFileManager.VFS_CHANGES,
             object : com.intellij.openapi.vfs.newvfs.BulkFileListener {
                 override fun after(events: List<com.intellij.openapi.vfs.newvfs.events.VFileEvent>) {
-                    val base = project.basePath ?: return
-                    if (events.any { event ->
-                        val path = event.path
-                        path.startsWith("$base/") && !path.contains("/var/") &&
-                            (path.endsWith("/composer/installed.json") || path == "$base/composer.json" || path == "$base/composer.lock" ||
-                            (!path.contains("/vendor/") && (path.endsWith(".yaml") || (path.endsWith(".php") && !event.isFromSave))))
-                    }) service.externalChanged()
+                    service.filesChanged(events)
                 }
             })
         service.start()
@@ -49,7 +43,7 @@ class SillbeamAnnotator : ExternalAnnotator<EditorInput, EditorResult>() {
         val path = try { Path.of(virtual.path).normalize() } catch (_: Exception) { return null }
         val text = file.text
         if (snapshot.contents[path] != text) return null
-        return EditorInput(path, text, snapshot, Path.of(file.project.basePath ?: return null))
+        return EditorInput(path, text, snapshot, snapshot.application?.root ?: Path.of(file.project.basePath ?: return null))
     }
     override fun doAnnotate(input: EditorInput): EditorResult = EditorResult(input.text, input.snapshot.report.findings.filter {
         Locations.resolve(input.root, it.file)?.equals(try { input.path.toRealPath() } catch (_: Exception) { null }) == true

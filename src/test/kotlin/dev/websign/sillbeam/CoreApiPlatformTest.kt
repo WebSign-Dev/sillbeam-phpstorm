@@ -10,10 +10,27 @@ import java.nio.file.Path
 
 /** Real process routing and snapshot ownership; responses are the same official fixture as VS Code. */
 class CoreApiPlatformTest : BasePlatformTestCase() {
+    companion object { private val DESCRIPTOR = object : com.intellij.testFramework.LightProjectDescriptor() {} }
+    override fun getProjectDescriptor() = DESCRIPTOR
     override fun createTempDirTestFixture(): TempDirTestFixture = TempDirTestFixtureImpl()
+    private var previousSettings: SillbeamSettings? = null
+    override fun setUp() {
+        super.setUp()
+        previousSettings = SillbeamSettings().also { it.loadState(project.getService(SillbeamSettings::class.java)) }
+    }
+    override fun tearDown() {
+        try {
+            val service = project.getService(AnalysisService::class.java)
+            service.cancel()
+            val root = Path.of(project.basePath!!).resolve("live-api")
+            if (Files.exists(root)) Files.walk(root).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+            previousSettings?.let { project.getService(SillbeamSettings::class.java).loadState(it) }
+            service.reloadApplications(detectionOnly = true)
+        } finally { super.tearDown() }
+    }
 
     fun testLiveDiagnosesNeverStartAdditionalCliAndInvalidApiNeverFallsBack() {
-        val root = Path.of(project.basePath!!)
+        val root = Path.of(project.basePath!!).resolve("live-api")
         fun write(name: String, text: String) {
             val file = root.resolve(name); Files.createDirectories(file.parent); Files.writeString(file, text)
         }
@@ -41,6 +58,7 @@ sys.exit(99)
 """)
         assertTrue(proxy.toFile().setExecutable(true))
         val settings = project.getService(SillbeamSettings::class.java)
+        settings.applicationRoot = "live-api"
         settings.automatic = false; settings.phpExecutable = proxy.toString(); settings.language = "de"
         val service = project.getService(AnalysisService::class.java)
         fun await(label: String, condition: () -> Boolean) {

@@ -1,12 +1,16 @@
 package dev.websign.sillbeam
 
 import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
+import com.intellij.ide.trustedProjects.TrustedProjects
+import com.intellij.ide.trustedProjects.TrustedProjectsListener
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.roots.ProjectRootManager
 import com.jetbrains.php.config.PhpProjectConfigurationFacade
 import java.nio.file.Files
 import java.nio.file.Path
@@ -17,148 +21,258 @@ import java.util.concurrent.atomic.AtomicLong
 class AnalysisService(private val project: Project) : Disposable {
     val snapshots = SnapshotStore()
     val originalDiagnostics = OriginalDiagnosticsCache(snapshots)
-    private var pendingOriginal: Future<*>? = null
+    @Volatile var activeApplication: CoreApplication? = null; private set
+    @Volatile var applications: List<CoreApplication> = emptyList(); private set
     @Volatile var status = "Not installed"; private set
     private val worker = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "Sillbeam architecture").apply { isDaemon = true } }
+    private val watchRequests = mutableListOf<com.intellij.openapi.vfs.LocalFileSystem.WatchRequest>()
     private var pending: ScheduledFuture<*>? = null
+    private var pendingOriginal: Future<*>? = null
     private var pendingSave: ScheduledFuture<*>? = null
     private val saveGeneration = AtomicLong()
     private val changed = ConcurrentHashMap.newKeySet<Document>()
     private var saving = false
-    @Volatile private var installed = false
+    @Volatile private var metadataDirectories: Set<Path> = emptySet()
+    @Volatile private var sourceDirectories: Set<Path> = emptySet()
     @Volatile private var disposed = false
     var onUpdate: (() -> Unit)? = null
     private fun settings() = project.getService(SillbeamSettings::class.java)
-    private fun root() = project.basePath?.let(Path::of)
-    fun start() { request(0, detectionOnly = !settings().automatic) }
-    fun settingsChanged() { saveGeneration.incrementAndGet(); pendingSave?.cancel(false); changed.clear(); request(0, detectionOnly = !settings().automatic) }
+    private fun trusted() = !project.isDisposed && TrustedProjects.isProjectTrusted(project)
+
+    init {
+        ApplicationManager.getApplication().messageBus.connect(this).subscribe(TrustedProjectsListener.TOPIC, object : TrustedProjectsListener {
+            override fun onProjectTrusted(project: Project) { if (project === this@AnalysisService.project) reloadApplications() }
+            override fun onProjectUntrusted(project: Project) { if (project === this@AnalysisService.project) reloadApplications() }
+        })
+        project.messageBus.connect(this).subscribe(com.intellij.openapi.roots.ModuleRootListener.TOPIC, object : com.intellij.openapi.roots.ModuleRootListener {
+            override fun rootsChanged(event: com.intellij.openapi.roots.ModuleRootEvent) { reloadApplications() }
+        })
+    }
+    fun start() = reloadApplications()
+    fun settingsChanged() = reloadApplications()
+    @Synchronized fun selectApplication(root: Path) {
+        if (disposed) return
+        settings().activeApplication = root.toAbsolutePath().normalize().toString()
+        reloadApplications()
+    }
+    internal fun workspaceRoots(): List<Path> = ReadAction.compute<List<Path>, RuntimeException> {
+        (listOfNotNull(project.basePath) + ProjectRootManager.getInstance(project).contentRoots.map { it.path })
+            .mapNotNull { try { Path.of(it).toRealPath() } catch (_: Exception) { null } }.distinct()
+    }
+    private fun stopSaves() { saveGeneration.incrementAndGet(); pendingSave?.cancel(false); pendingSave = null; changed.clear() }
+    /** Invalidation immediately revokes every captured process and publication token. */
+    @Synchronized private fun invalidate(): Long {
+        val token = snapshots.invalidate()
+        pending?.cancel(false)
+        pendingOriginal?.cancel(false)
+        originalDiagnostics.invalidate()
+        refresh()
+        return token
+    }
+    @Synchronized fun reloadApplications(delay: Long = 0, detectionOnly: Boolean = !settings().automatic) {
+        if (disposed) return
+        stopSaves()
+        val token = invalidate()
+        activeApplication = null
+        clearWatches()
+        sourceDirectories = emptySet()
+        status = if (trusted()) "Looking for Sillbeam applications" else "Trust this project before running Core"
+        refresh()
+        if (!trusted()) { applications = emptyList(); return }
+        pending = worker.schedule({ discover(token, detectionOnly) }, delay.coerceAtLeast(0), TimeUnit.MILLISECONDS)
+    }
+    private fun discover(token: Long, detectionOnly: Boolean) {
+        fun cancelled() = disposed || project.isDisposed || !snapshots.isCurrent(token) || !trusted()
+        try {
+            checkCancelled(::cancelled)
+            val roots = workspaceRoots()
+            val configured = settings().applicationRoot.trim()
+            val found = if (configured.isEmpty()) CoreDetector.discover(roots, ::cancelled) else {
+                val candidates = roots.map { it.resolve(configured).normalize() }.mapNotNull { try { it.toRealPath() } catch (_: Exception) { null } }
+                    .filter { file -> roots.any { file.startsWith(it) } }.distinct()
+                val detected = candidates.mapNotNull(CoreDetector::application)
+                val metadata = candidates.flatMap { candidate ->
+                    try {
+                        val vendor = Applications.configuredVendor(candidate)
+                        listOfNotNull(vendor.resolve("composer"), try { vendor.toRealPath().resolve("composer") } catch (_: Exception) { null })
+                    } catch (_: Exception) { emptyList() }
+                }.toSet()
+                ApplicationDiscovery(detected, listOf("Configured application root must name an installed Core application inside a project content root"), metadata)
+            }
+            val app = synchronized(this) {
+                if (cancelled()) return
+                applications = found.applications
+                metadataDirectories = found.metadataDirectories
+                val fileSystem = com.intellij.openapi.vfs.LocalFileSystem.getInstance()
+                metadataDirectories.map { it.parent }.distinct().forEach { path ->
+                    fileSystem.addRootToWatch(path.toString(), true)?.let(watchRequests::add)
+                }
+                val selected = found.applications.firstOrNull { it.root.toString() == settings().activeApplication }
+                    ?: found.applications.singleOrNull()
+                activeApplication = selected
+                if (selected != null) {
+                    settings().activeApplication = selected.root.toString()
+                    listOf(selected.root).forEach { path ->
+                        fileSystem.addRootToWatch(path.toString(), true)?.let(watchRequests::add)
+                    }
+                    status = "Ready — ${selected.root}"
+                } else status = if (found.applications.isNotEmpty()) "Select a Sillbeam application in Settings > Sillbeam"
+                    else "Not installed: ${found.issues.joinToString("; ").ifEmpty { "Core not installed in project content roots" }}"
+                refresh()
+                selected
+            }
+            if (app != null && !detectionOnly) analyze(token, app)
+        } catch (_: CancellationException) {
+        } catch (e: Exception) { synchronized(this) { if (!cancelled()) { status = "Execution error: ${e.message}"; refresh() } } }
+    }
     private fun owned(document: Document): Boolean {
         val file = FileDocumentManager.getInstance().getFile(document) ?: return false
-        val root = root() ?: return false
-        return file.extension.equals("php", true) && Path.of(file.path).startsWith(root) && !file.path.contains("/vendor/")
+        val app = activeApplication ?: return false
+        return SourceFiles.isRelevant(app, Path.of(file.path))
     }
-    fun edited(document: Document) {
-        if (!owned(document)) return
-        val inactive = status.startsWith("Not installed") || status.startsWith("Execution error")
-        if (snapshots.current != null || !inactive && (installed || status.startsWith("Analysis running"))) {
-            status = if (installed && settings().automatic && settings().saveAfterPause) "Stale — waiting for typing pause" else "Stale — changes pending save"
-        }
+    @Synchronized fun edited(document: Document) {
+        if (disposed || !owned(document)) return
+        status = if (settings().automatic && settings().saveAfterPause) "Stale — waiting for typing pause" else "Stale — changes pending save"
         invalidate()
-        if (!installed || !settings().automatic) return
+        if (!settings().automatic) return
         changed.add(document)
         if (settings().saveAfterPause) scheduleSave()
     }
-    fun saved(document: Document) {
-        if (saving || !owned(document) || !installed || !settings().automatic) return
+    @Synchronized fun saved(document: Document) {
+        if (disposed || saving || !owned(document)) return
         changed.remove(document)
-        request(settings().debounceMs.toLong())
-    }
-    @Synchronized private fun invalidate(): Long {
-        val token = snapshots.invalidate()
-        originalDiagnostics.invalidate()
-        pendingOriginal?.cancel(false)
-        refresh()
-        return token
+        invalidate()
+        if (settings().automatic) request(settings().debounceMs.toLong())
     }
     @Synchronized private fun scheduleSave() {
         pendingSave?.cancel(false)
         val serial = saveGeneration.incrementAndGet()
+        val app = activeApplication
         pendingSave = com.intellij.util.concurrency.AppExecutorUtil.getAppScheduledExecutorService().schedule({
             ApplicationManager.getApplication().invokeLater {
-                if (!disposed && serial == saveGeneration.get() && settings().automatic && settings().saveAfterPause) {
-                    saving = true
-                    try {
-                        val manager = FileDocumentManager.getInstance()
-                        changed.toList().forEach { if (owned(it) && manager.isDocumentUnsaved(it)) manager.saveDocument(it) }
-                        changed.clear()
-                    } finally { saving = false }
-                    request(0)
+                synchronized(this) {
+                    if (!disposed && activeApplication === app && serial == saveGeneration.get() && trusted() && settings().automatic && settings().saveAfterPause) {
+                        saving = true
+                        try {
+                            val manager = FileDocumentManager.getInstance()
+                            changed.toList().forEach { if (owned(it) && manager.isDocumentUnsaved(it)) manager.saveDocument(it) }
+                            changed.clear()
+                        } finally { saving = false }
+                        request(0)
+                    }
                 }
             }
         }, settings().debounceMs.coerceIn(100, 10000).toLong(), TimeUnit.MILLISECONDS)
     }
     @Synchronized fun request(delay: Long = 0, detectionOnly: Boolean = false) {
         if (disposed) return
+        if (!trusted()) { reloadApplications(); return }
+        val app = activeApplication
+        if (app == null) { reloadApplications(delay, detectionOnly); return }
         val token = invalidate()
-        pending?.cancel(false)
-        pending = worker.schedule({ analyze(token, detectionOnly) }, delay.coerceAtLeast(0), TimeUnit.MILLISECONDS)
+        if (detectionOnly) { status = "Ready — ${app.root}"; refresh(); return }
+        pending = worker.schedule({ analyze(token, app) }, delay.coerceAtLeast(0), TimeUnit.MILLISECONDS)
     }
-    fun externalChanged() { request(settings().debounceMs.toLong(), detectionOnly = !settings().automatic) }
-    fun cancel() { saveGeneration.incrementAndGet(); pendingSave?.cancel(false); changed.clear(); invalidate(); pending?.cancel(false); status = "Ready — cancelled"; refresh() }
-    private fun analyze(token: Long, detectionOnly: Boolean) {
-        val root = root() ?: return
-        fun cancelled() = disposed || project.isDisposed || !snapshots.isCurrent(token)
-        fun state(value: String) { if (!cancelled()) { status = value; refresh() } }
+    fun externalChanged() = reloadApplications(settings().debounceMs.toLong())
+    @Synchronized fun sourceChanged(file: Path, deleted: Boolean = false, fromSave: Boolean = false) {
+        if (disposed) return
+        val app = activeApplication ?: return
+        if (!SourceFiles.changed(app, file, deleted, sourceDirectories)) return
+        // Own saves are delivered by the document listener and must coalesce with autosave.
+        if (fromSave) return
+        status = "Stale — saved sources changed"
+        invalidate()
+        if (settings().automatic) request(settings().debounceMs.toLong())
+    }
+    fun filesChanged(events: List<com.intellij.openapi.vfs.newvfs.events.VFileEvent>) {
+        if (disposed) return
+        val changes = events.flatMap { event ->
+            val paths = mutableListOf(event.path)
+            when (event) {
+                is com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent -> paths.add(event.oldParent.path + "/" + event.file.name)
+                is com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent -> if (event.propertyName == com.intellij.openapi.vfs.VirtualFile.PROP_NAME) paths.add(event.file.parent.path + "/" + event.oldValue)
+            }
+            val directory = event.file?.isDirectory == true || event is com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent && event.isDirectory
+            paths.map { SourceChange(Path.of(it).toAbsolutePath().normalize(), event is com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent || paths.size > 1, event.isFromSave, directory && event !is com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent) }
+        }
+        val roots = workspaceRoots()
+        if (changes.any { change ->
+            val file = change.path
+            (roots.any { root -> file.startsWith(root) && root.relativize(file).none { it.toString() in SourceFiles.excludedDirectories } } &&
+                    applications.none { file.startsWith(it.vendor) || file.startsWith(it.vendorPath) } && (environmentChanged(file) || change.directory)) ||
+                metadataDirectories.any { file == it.resolve("installed.json") || (change.directory || change.deleted) && it.startsWith(file) } ||
+                change.deleted && applications.any { it.root.startsWith(file) }
+        }) { reloadApplications(settings().debounceMs.toLong()); return }
+        changes.forEach { sourceChanged(it.path, it.deleted, it.fromSave) }
+    }
+    private data class SourceChange(val path: Path, val deleted: Boolean, val fromSave: Boolean, val directory: Boolean)
+
+    /** Composer and console changes can affect discovery even outside the active application. */
+    fun environmentChanged(file: Path): Boolean {
+        val name = file.fileName?.toString() ?: return false
+        return name == "composer.json" || name == "composer.lock" || name == "installed.json" && file.parent?.fileName?.toString() == "composer" ||
+            name == "console" && file.parent?.fileName?.toString() == "bin"
+    }
+    @Synchronized fun cancel() { stopSaves(); invalidate(); status = "Ready — cancelled"; refresh() }
+    private fun analyze(token: Long, app: CoreApplication) {
+        fun cancelled() = disposed || project.isDisposed || !snapshots.isCurrent(token) || activeApplication !== app || !trusted()
+        fun state(value: String) { synchronized(this) { if (!cancelled()) { status = value; refresh() } } }
         try {
-            if (cancelled()) return
-            val core = CoreDetector.detect(root)
-            installed = core.installed && core.supported
-            if (!installed) { state(if (core.installed) "Execution error: ${core.diagnosis}" else "Not installed: ${core.diagnosis}"); return }
-            check(Files.isRegularFile(root.resolve("bin/console"))) { "bin/console missing in project root" }
+            checkCancelled(::cancelled)
+            val current = CoreDetector.application(app.root)
+            if (current != app) { reloadApplications(); return }
             val configured = settings().phpExecutable.trim()
-            val php = if (configured.isNotEmpty()) configured else {
+            val php = if (configured.isNotEmpty()) configured else ReadAction.compute<String, RuntimeException> {
                 val interpreter = PhpProjectConfigurationFacade.getInstance(project).interpreter
                 check(interpreter != null && !interpreter.isRemote) { "Configure a local PhpStorm PHP interpreter or explicit PHP executable in Settings > Sillbeam" }
                 interpreter.pathToPhpExecutable
             }
-            check(!php.isNullOrBlank() && Files.isExecutable(Path.of(php))) { "PHP interpreter is missing or not executable" }
-            val client = CoreCliClient(php, root, settings().timeoutSeconds.coerceIn(1, 600), ::cancelled)
+            check(php.isNotBlank() && Files.isExecutable(Path.of(php))) { "PHP interpreter is missing or not executable" }
+            val client = CoreCliClient(php, app.root, settings().timeoutSeconds.coerceIn(1, 600), ::cancelled, ::trusted)
             client.verifyPhp()
-            state("Ready")
-            if (detectionOnly || cancelled()) return
             state("Analysis running")
-            val before = sourceContents(root)
+            val before = Fingerprint.capture(app, ::cancelled)
+            synchronized(this) { if (cancelled()) return; sourceDirectories = before.directories }
             val start = System.nanoTime()
             val language = CoreData.diagnosisLocale(settings().language, com.intellij.DynamicBundle.getLocale().toLanguageTag())
-            val report = CoreData.runArchitectureCheck(checkNotNull(core.version), language, ::cancelled, client::run)
-            if (cancelled()) return
-            if (before != sourceContents(root)) {
-                state("Ready — source files changed during analysis; save or run again")
-                return
-            }
+            val report = CoreData.runArchitectureCheck(app.version, language, ::cancelled, client::run)
+            val after = Fingerprint.capture(app, ::cancelled)
+            if (before.fingerprint != after.fingerprint) { state("Ready — source files changed during analysis; save or run again"); return }
             val elapsed = (System.nanoTime() - start) / 1_000_000
-            if (snapshots.publish(token, report, before, elapsed, php)) state(when {
-                !report.complete -> "Analysis incomplete — available findings only"
-                report.valid -> "Architecture valid"
-                else -> "Architecture violations found"
-            } + " (${elapsed} ms)")
+            synchronized(this) {
+                if (cancelled()) return
+                if (snapshots.publish(token, report, before.contents, elapsed, php, app, before.fingerprint, before.directories)) state(when {
+                    !report.complete -> "Analysis incomplete — available findings only"
+                    report.valid -> "Architecture valid"
+                    else -> "Architecture violations found"
+                } + " (${elapsed} ms)")
+            }
         } catch (_: CancellationException) {
         } catch (_: InterruptedException) { Thread.currentThread().interrupt()
         } catch (e: Exception) { state("Execution error: ${e.message}") }
     }
-    /** Cancel only the opaque text load; keep the architecture and its editor evidence. */
     @Synchronized fun cancelOriginalDiagnostics() {
         if (disposed || !originalDiagnostics.cancel()) return
-        pendingOriginal?.cancel(false)
-        pendingOriginal = null
-        refreshPresentation()
+        pendingOriginal?.cancel(false); pendingOriginal = null; refreshPresentation()
     }
-    /** Live uses snapshot diagnoses; legacy text loads are serialized with architecture checks. */
     @Synchronized fun requestOriginalDiagnostics() {
-        if (disposed) return
+        if (disposed || !trusted()) return
         val owner = snapshots.current ?: return
+        val app = owner.application ?: return
+        if (activeApplication !== app) return
         val request = originalDiagnostics.begin(owner) ?: return
         refreshPresentation()
         pendingOriginal = worker.submit {
-            val root = root()
-            if (root == null) {
-                originalDiagnostics.fail(request, "Project root is unavailable")
-                refreshPresentation()
-                return@submit
-            }
-            fun cancelled() = disposed || project.isDisposed || !originalDiagnostics.isCurrent(request)
+            fun cancelled() = disposed || project.isDisposed || activeApplication !== app || !trusted() || !originalDiagnostics.isCurrent(request)
             fun stillMatches(): Boolean {
                 if (cancelled()) return false
-                val contents = sourceContents(root)
-                // A cancelled scan must not invalidate a snapshot or a subsequent retry.
+                val evidence = Fingerprint.capture(app, ::cancelled)
                 return synchronized(this@AnalysisService) {
                     if (cancelled()) false
-                    else if (contents == owner.contents) true
+                    else if (evidence.fingerprint == owner.sourceFingerprint) true
                     else {
                         if (snapshots.invalidateIfCurrent(owner)) {
-                            originalDiagnostics.invalidate()
-                            status = "Ready — source files changed; run check again"
-                            refresh()
+                            originalDiagnostics.invalidate(); status = "Ready — source files changed; run check again"; refresh()
                         }
                         false
                     }
@@ -166,7 +280,6 @@ class AnalysisService(private val project: Project) : Disposable {
             }
             try {
                 if (!stillMatches()) return@submit
-                // Live diagnoses belong to this exact snapshot; never start a legacy CLI run.
                 if (owner.report.coreData != null) {
                     val text = CoreDiagnosisText.render(owner.report)
                     if (stillMatches()) originalDiagnostics.complete(request, text, owner.durationMs ?: 0)
@@ -174,13 +287,11 @@ class AnalysisService(private val project: Project) : Disposable {
                 }
                 val php = owner.phpExecutable ?: error("Run an architecture check before loading Core diagnoses")
                 val start = System.nanoTime()
-                val output = CoreCliClient(php, root, settings().timeoutSeconds.coerceIn(1, 600), ::cancelled)
+                val output = CoreCliClient(php, app.root, settings().timeoutSeconds.coerceIn(1, 600), ::cancelled, ::trusted)
                     .run(listOf("sillbeam:architecture", "--all", "-v"))
                 if (!stillMatches()) return@submit
                 val expected = if (!owner.report.complete) 2 else if (owner.report.valid) 0 else 1
-                check(output.exit == expected && output.stdout.isNotBlank()) {
-                    "Core CLI differs from this snapshot (exit ${output.exit}, expected $expected). Run check again."
-                }
+                check(output.exit == expected && output.stdout.isNotBlank()) { "Core CLI differs from this snapshot (exit ${output.exit}, expected $expected). Run check again." }
                 originalDiagnostics.complete(request, output.stdout, (System.nanoTime() - start) / 1_000_000)
             } catch (_: CancellationException) {
             } catch (_: InterruptedException) { Thread.currentThread().interrupt()
@@ -190,30 +301,17 @@ class AnalysisService(private val project: Project) : Disposable {
     }
     private fun refreshPresentation() {
         if (disposed || project.isDisposed) return
-        com.intellij.openapi.wm.ToolWindowManager.getInstance(project).invokeLater {
-            if (!disposed && !project.isDisposed) onUpdate?.invoke()
-        }
-    }
-    private fun sourceContents(root: Path): Map<Path,String> {
-        val result = mutableMapOf<Path,String>()
-        Files.walkFileTree(root, object : java.nio.file.SimpleFileVisitor<Path>() {
-            override fun preVisitDirectory(dir: Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult =
-                if (dir != root && dir.fileName.toString() in setOf("vendor", "var", ".git", ".idea", "node_modules", "build")) java.nio.file.FileVisitResult.SKIP_SUBTREE else java.nio.file.FileVisitResult.CONTINUE
-            override fun visitFile(file: Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
-                if (file.toString().endsWith(".php") || file.toString().endsWith(".yaml") || file.fileName.toString() in setOf("composer.json", "composer.lock"))
-                    result[file.toAbsolutePath().normalize()] = Files.readString(file).replace("\r\n", "\n")
-                return java.nio.file.FileVisitResult.CONTINUE
-            }
-        })
-        return result
+        com.intellij.openapi.wm.ToolWindowManager.getInstance(project).invokeLater { if (!disposed && !project.isDisposed) onUpdate?.invoke() }
     }
     private fun refresh() {
         ApplicationManager.getApplication().invokeLater {
-            if (!disposed && !project.isDisposed) {
-                onUpdate?.invoke()
-                DaemonCodeAnalyzer.getInstance(project).restart(this)
-            }
+            if (!disposed && !project.isDisposed) { onUpdate?.invoke(); DaemonCodeAnalyzer.getInstance(project).restart(this) }
         }
     }
-    @Synchronized override fun dispose() { disposed = true; snapshots.invalidate(); pending?.cancel(false); pendingOriginal?.cancel(false); originalDiagnostics.invalidate(); saveGeneration.incrementAndGet(); pendingSave?.cancel(false); worker.shutdownNow(); onUpdate = null; changed.clear() }
+    private fun clearWatches() {
+        val fileSystem = com.intellij.openapi.vfs.LocalFileSystem.getInstance()
+        watchRequests.forEach(fileSystem::removeWatchedRoot)
+        watchRequests.clear()
+    }
+    @Synchronized override fun dispose() { disposed = true; activeApplication = null; clearWatches(); snapshots.invalidate(); pending?.cancel(false); pendingOriginal?.cancel(false); originalDiagnostics.invalidate(); stopSaves(); worker.shutdownNow(); onUpdate = null }
 }

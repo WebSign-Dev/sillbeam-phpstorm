@@ -252,4 +252,23 @@ class CoreApiTest {
         doc.getAsJsonObject("diagnostics").getAsJsonArray("findings")[0].asJsonObject.add("index", JsonParser.parseString("18446744073709551616"))
         assertThrows(IllegalArgumentException::class.java) { parse(doc) }
     }
+
+    @Test fun completeDiagnosticsRequireEveryFindingToHaveOneReciprocalDiagnosis() {
+        val doc = live()
+        doc.getAsJsonObject("diagnostics").getAsJsonArray("findings")[0].asJsonObject.add("diagnosis_id", com.google.gson.JsonNull.INSTANCE)
+        doc.getAsJsonObject("diagnostics").getAsJsonArray("diagnoses").remove(0)
+        doc.getAsJsonObject("summary").addProperty("diagnosis_count", 0)
+        assertThrows(IllegalArgumentException::class.java) { parse(doc) }
+        doc.getAsJsonObject("export").addProperty("status", "partial")
+        doc.getAsJsonObject("completeness").addProperty("diagnostics", "partial")
+        assertNull(parse(doc, 3).findings.single().diagnosisId)
+    }
+
+    @Test fun fatalMemberRequiresFatalDiagnosis() {
+        val doc = live()
+        doc.getAsJsonObject("diagnostics").getAsJsonArray("findings")[0].asJsonObject.addProperty("severity", "fatal")
+        assertThrows(IllegalArgumentException::class.java) { parse(doc) }
+        doc.getAsJsonObject("diagnostics").getAsJsonArray("diagnoses")[0].asJsonObject.addProperty("severity", "fatal")
+        assertEquals("fatal", parse(doc).diagnoses.single().severity)
+    }
 }

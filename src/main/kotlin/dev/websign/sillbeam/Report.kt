@@ -69,7 +69,10 @@ object Locations {
         return start to end
     }
 }
-data class Snapshot(val report: Report, val contents: Map<Path, String>, val durationMs: Long? = null, val phpExecutable: String? = null)
+data class Snapshot(
+    val report: Report, val contents: Map<Path, String>, val durationMs: Long? = null, val phpExecutable: String? = null,
+    val application: CoreApplication? = null, val sourceFingerprint: String? = null, val sourceDirectories: Set<Path> = emptySet(),
+)
 class SnapshotStore {
     private var generation = 0L
     @Volatile var current: Snapshot? = null; private set
@@ -81,9 +84,9 @@ class SnapshotStore {
         return true
     }
     @Synchronized fun isCurrent(token: Long) = token == generation
-    @Synchronized fun publish(token: Long, report: Report, contents: Map<Path, String>, durationMs: Long? = null, phpExecutable: String? = null): Boolean {
+    @Synchronized fun publish(token: Long, report: Report, contents: Map<Path, String>, durationMs: Long? = null, phpExecutable: String? = null, application: CoreApplication? = null, sourceFingerprint: String? = null, sourceDirectories: Set<Path> = emptySet()): Boolean {
         if (token != generation) return false
-        current = Snapshot(report, contents.toMap(), durationMs, phpExecutable)
+        current = Snapshot(report, contents.toMap(), durationMs, phpExecutable, application, sourceFingerprint, sourceDirectories.toSet())
         return true
     }
 }

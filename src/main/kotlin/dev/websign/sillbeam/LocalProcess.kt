@@ -12,6 +12,9 @@ object LocalProcess {
     fun run(arguments: List<String>, root: Path, timeoutSeconds: Int, cancelled: () -> Boolean = { false }): Output {
         if (cancelled() || Thread.currentThread().isInterrupted) throw CancellationException()
         val process = ProcessBuilder(arguments).directory(root.toFile()).apply { environment()["NO_COLOR"] = "1" }.start()
+        val descendants = linkedMapOf<Long, ProcessHandle>()
+        fun observeDescendants() { process.descendants().use { handles -> handles.forEach { descendants[it.pid()] = it } } }
+        observeDescendants()
         val pool = Executors.newFixedThreadPool(2)
         val bytes = AtomicLong()
         fun read(stream: java.io.InputStream): String = stream.use { input ->
@@ -29,17 +32,22 @@ object LocalProcess {
         val stderr = pool.submit<String> { read(process.errorStream) }
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds.toLong())
         try {
-            while (!process.waitFor(50, TimeUnit.MILLISECONDS)) {
-                if (cancelled() || Thread.currentThread().isInterrupted) throw CancellationException()
+            while (true) {
+                observeDescendants()
+                checkCancelled(cancelled)
                 check(System.nanoTime() < deadline) { "Architecture check timed out after ${timeoutSeconds}s" }
                 if (stdout.isDone) stdout.get() // Propagate output-limit failures before timeout.
                 if (stderr.isDone) stderr.get()
+                if (!process.isAlive && stdout.isDone && stderr.isDone)
+                    return Output(process.exitValue(), stdout.get(), stderr.get())
+                // A child can keep stdout/stderr open after the CLI parent exits. Keep polling
+                // cancellation and retain observed handles instead of blocking in Future.get.
+                if (process.isAlive) process.waitFor(25, TimeUnit.MILLISECONDS) else Thread.sleep(25)
             }
-            if (cancelled()) throw CancellationException()
-            return Output(process.exitValue(), stdout.get(2, TimeUnit.SECONDS), stderr.get(2, TimeUnit.SECONDS))
         } finally {
+            observeDescendants()
+            descendants.values.toList().asReversed().forEach { if (it.isAlive) it.destroyForcibly() }
             if (process.isAlive) {
-                process.descendants().forEach { it.destroyForcibly() }
                 process.destroyForcibly()
                 process.waitFor(2, TimeUnit.SECONDS)
             }

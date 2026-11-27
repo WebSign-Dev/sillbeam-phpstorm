@@ -80,6 +80,9 @@ object CoreData {
         require(diagnoses.map { it.id }.toSet().size == diagnoses.size) { "Core Live duplicate diagnosis ID" }
         val byId = diagnoses.associateBy { it.id }
         findings.forEach { finding ->
+            require(data.completeness.diagnostics != "complete" || finding.diagnosisId != null) {
+                "Core Live complete diagnostics leave a finding without a diagnosis"
+            }
             finding.diagnosisId?.let { id ->
                 require(byId[id]?.findingIndexes?.contains(finding.index) == true) { "Core Live finding diagnosis association disagrees" }
             }
@@ -87,6 +90,9 @@ object CoreData {
         diagnoses.forEach { diagnosis ->
             diagnosis.findingIndexes.forEach { index ->
                 require(index < findings.size && findings[index.toInt()].diagnosisId == diagnosis.id) { "Core Live diagnosis finding association disagrees" }
+            }
+            require(diagnosis.severity == "fatal" || diagnosis.findingIndexes.none { findings[it.toInt()].severity == "fatal" }) {
+                "Core Live diagnosis severity disagrees with a fatal finding"
             }
             diagnosis.details.forEach { detail ->
                 require(detail.findingIndex in diagnosis.findingIndexes) { "Core Live detail finding association disagrees" }

@@ -36,7 +36,7 @@ enum class CancellationTarget { ARCHITECTURE, CORE_DIAGNOSES }
 /** Shared shell for the current opaque Core document and future structured presentation. */
 class ProblemsPanel(
     private val project: Project,
-    private val root: Path,
+    private var root: Path,
     runCheck: () -> Unit,
     cancel: (CancellationTarget) -> Unit,
     private val loadOriginal: () -> Unit,
@@ -427,6 +427,7 @@ class ProblemsPanel(
         if (finding.file != null && finding.line != null) navigate(finding)
     }
     fun update(status: String, snapshot: Snapshot?, original: OriginalView) {
+        snapshot?.application?.root?.let { root = it }
         if (disposed) return
         val state = ArchitecturePresentation.from(status, snapshot)
         statusTitle.text = state.title
@@ -526,11 +527,14 @@ class ProblemsWindow : ToolWindowFactory {
                 CancellationTarget.CORE_DIAGNOSES -> service.cancelOriginalDiagnostics()
             }
         }, { service.requestOriginalDiagnostics() }) { finding ->
+            val owner = service.snapshots.current
+            val applicationRoot = owner?.application?.root ?: root
+            if (owner == null || owner.report.findings.none { it === finding }) return@ProblemsPanel
             AppExecutorUtil.getAppExecutorService().execute {
-                val (path, line) = Locations.navigation(root, finding) ?: return@execute
+                val (path, line) = Locations.navigation(applicationRoot, finding) ?: return@execute
                 val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path) ?: return@execute
                 ToolWindowManager.getInstance(project).invokeLater {
-                    if (!project.isDisposed && file.isValid) OpenFileDescriptor(project, file, line, 0).navigate(true)
+                    if (!project.isDisposed && file.isValid && service.snapshots.current === owner) OpenFileDescriptor(project, file, line, 0).navigate(true)
                 }
             }
         }

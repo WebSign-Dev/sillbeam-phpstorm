@@ -6,6 +6,9 @@ import java.nio.file.Path
 
 data class CoreInstallation(val installed: Boolean, val supported: Boolean = false, val diagnosis: String, val version: String? = null)
 object CoreDetector {
+    fun application(root: Path): CoreApplication? = Applications.detect(root)
+    fun discover(roots: List<Path>, cancelled: () -> Boolean = { false }): ApplicationDiscovery = Applications.discover(roots, cancelled)
+
     private fun supports(version: String?): Boolean {
         if (version in setOf("dev-v0.4.x", "dev-dev-v0.4.x")) return true
         val match = Regex("""(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?""")

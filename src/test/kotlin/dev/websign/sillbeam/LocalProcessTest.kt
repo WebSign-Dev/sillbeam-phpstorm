@@ -36,4 +36,22 @@ class LocalProcessTest {
             LocalProcess.run(listOf("php", "-r", "echo str_repeat('a', 9 * 1024 * 1024); fwrite(STDERR, str_repeat('b', 9 * 1024 * 1024));"), root, 10)
         }
     }
+    @Test fun cancellationAfterParentExitTerminatesObservedChild() {
+        val root = Files.createTempDirectory("sillbeam-child")
+        val pidFile = root.resolve("child.pid")
+        val start = System.nanoTime()
+        try {
+            assertThrows(CancellationException::class.java) {
+                LocalProcess.run(listOf("sh", "-c", "sleep 20 & echo $! > child.pid; sleep 0.3"), root, 10) {
+                    Files.exists(pidFile) && System.nanoTime() - start > 600_000_000L
+                }
+            }
+            val pid = Files.readString(pidFile).trim().toLong()
+            val deadline = System.nanoTime() + 2_000_000_000L
+            while (ProcessHandle.of(pid).map { it.isAlive }.orElse(false) && System.nanoTime() < deadline) Thread.sleep(10)
+            assertFalse("Child must terminate even after its parent has exited", ProcessHandle.of(pid).map { it.isAlive }.orElse(false))
+        } finally {
+            if (Files.exists(pidFile)) ProcessHandle.of(Files.readString(pidFile).trim().toLong()).ifPresent { it.destroyForcibly() }
+        }
+    }
 }

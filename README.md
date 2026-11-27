@@ -129,11 +129,11 @@ docs/verification.md       tatsächliche Nachweise und Grenzen
 
 ## Grenzen und nächste Version
 
-Nur lokale Composer-Projekte mit Symfony-Wurzel gleich PhpStorm-Projektwurzel, Core ab 0.3.0 und PHP 8.4+. Keine Remote-Interpreter, keine inkrementelle Core-Analyse, keine Regeln in Kotlin, keine Quick Fixes, Telemetrie oder Netzwerkdienste. Findings außerhalb der Projektwurzel bleiben in der Übersicht und werden nicht als Editor-Diagnosen zugeordnet. Quellen in `vendor`, `var`, `node_modules`, `.git`, `.idea` und `build` werden beim Inhalts-Snapshot ausgeschlossen.
+Lokale Composer-Anwendungen mit Core ab 0.3.0 und PHP 8.4+, auch verschachtelt in Monorepos und zusätzlichen JetBrains Content Roots. Die aktive Anwendung wird in Settings → Sillbeam ausgewählt und projektbezogen gespeichert. Vor jeder CLI-Ausführung muss dem JetBrains-Projekt vertraut werden. Keine Remote-Interpreter, keine inkrementelle Core-Analyse, keine Regeln in Kotlin, keine Quick Fixes, Telemetrie oder Netzwerkdienste. Findings außerhalb der aktiven Anwendungswurzel bleiben in der Übersicht und werden nicht als Editor-Diagnosen zugeordnet. Quellen in `vendor` (auch benutzerdefinierten Vendor-Verzeichnissen), `var`, `node_modules`, `.git`, `.idea`, `dist` und `build` werden beim Source-Fingerprint ausgeschlossen. Quellen-/Konfigurationsänderungen einschließlich `.env`-Varianten, XML, JSON und Lockdateien machen Ergebnisse ungültig. Details: [Anwendungserkennung und Lifecycle](docs/application-lifecycle.md).
 
 Einzelne Dateiinhalte werden vor/nach der CLI-Prüfung verglichen. Gleichzeitige externe Änderungen können ein Ergebnis verwerfen; danach erneut speichern oder manuell prüfen. Umbenennungen, Änderungen in YAML und Composer-Metadaten lösen ebenfalls Anforderungen aus. Andere Konfigurationsformate erfordern gegebenenfalls einen manuellen Lauf.
 
-Für 0.2.0: weitere IDE-Buildlinien mit Plugin Verifier testen, zusätzliche Composer-/Monorepo-Strukturen prüfen und gegebenenfalls eine unveränderte zukünftige Core-Schnittstelle für inkrementelle bzw. Buffer-Analyse nutzen. Diese Funktionen sind nicht Bestandteil von 0.1.0.
+Für 0.2.0: weitere IDE-Buildlinien mit Plugin Verifier testen, weitere Composer-Strukturen prüfen und gegebenenfalls eine unveränderte zukünftige Core-Schnittstelle für inkrementelle bzw. Buffer-Analyse nutzen. Diese Funktionen sind nicht Bestandteil von 0.1.0.
 
 ## Offizielle Referenzen
 

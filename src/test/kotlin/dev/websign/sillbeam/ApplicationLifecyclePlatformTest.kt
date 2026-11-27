@@ -1,0 +1,255 @@
+package dev.websign.sillbeam
+
+import com.google.gson.JsonPrimitive
+import com.intellij.ide.trustedProjects.TrustedProjects
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.fixtures.TempDirTestFixture
+import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
+import com.intellij.util.ui.UIUtil
+import java.nio.file.Files
+import java.nio.file.Path
+
+class ApplicationLifecyclePlatformTest : BasePlatformTestCase() {
+    companion object { private val DESCRIPTOR = object : com.intellij.testFramework.LightProjectDescriptor() {} }
+    override fun getProjectDescriptor() = DESCRIPTOR
+    override fun createTempDirTestFixture(): TempDirTestFixture = TempDirTestFixtureImpl()
+    private val created = mutableListOf<Path>()
+    private var previousSettings: SillbeamSettings? = null
+    override fun setUp() {
+        super.setUp()
+        previousSettings = SillbeamSettings().also { it.loadState(project.getService(SillbeamSettings::class.java)) }
+    }
+    override fun tearDown() {
+        try {
+            val service = project.getService(AnalysisService::class.java)
+            service.cancel()
+            created.asReversed().forEach { root ->
+                if (Files.exists(root)) Files.walk(root).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+            }
+            Files.deleteIfExists(Path.of(project.basePath!!).resolve("php-proxy"))
+            previousSettings?.let { project.getService(SillbeamSettings::class.java).loadState(it) }
+            service.reloadApplications(detectionOnly = true)
+        } finally { super.tearDown() }
+    }
+    private fun await(label: String, condition: () -> Boolean) {
+        val deadline = System.nanoTime() + 30_000_000_000L
+        while (!condition() && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(20) }
+        assertTrue("$label: ${project.getService(AnalysisService::class.java).status}", condition())
+    }
+    private fun app(name: String, base: Path = Path.of(project.basePath!!)): Path {
+        val root = base.resolve(name)
+        created.add(root)
+        fun write(name: String, text: String) {
+            val path = root.resolve(name); Files.createDirectories(path.parent); Files.writeString(path, text)
+        }
+        write("composer.json", "{}")
+        write("bin/console", "<?php")
+        write("vendor/composer/installed.json", """[{"name":"websign-dev/sillbeam-core","version":"v0.3.0"}]""")
+        write("vendor/websign-dev/sillbeam-core/composer.json", """{"name":"websign-dev/sillbeam-core"}""")
+        write("src/Foo.php", "<?php\n// $name\n")
+        write("var/report.json", javaClass.getResource("/reports/violations.json")!!.readText().replace("__PROJECT__", root.toString()))
+        return root.toRealPath()
+    }
+    private fun configureProxy() {
+        val root = Path.of(project.basePath!!)
+        val proxy = root.resolve("php-proxy")
+        Files.writeString(proxy, """#!/usr/bin/env python3
+import os, sys, pathlib, time
+root = pathlib.Path.cwd()
+with (root / 'var/calls.log').open('a') as log: log.write(' '.join(sys.argv[1:]) + ' pid=' + str(os.getpid()) + '\n')
+if '-r' in sys.argv:
+    print('80400', end=''); sys.exit(0)
+kind = 'original' if '--all' in sys.argv else 'json'
+(root / ('var/pid-' + kind)).write_text(str(os.getpid()))
+while (root / ('var/hold-' + kind)).exists(): time.sleep(0.01)
+if kind == 'original': print('CORE DIAGNOSES ' + root.name); sys.exit(1)
+print((root / 'var/report.json').read_text()); sys.exit(1)
+""")
+        assertTrue(proxy.toFile().setExecutable(true))
+        project.getService(SillbeamSettings::class.java).apply { automatic = false; phpExecutable = proxy.toString() }
+    }
+    private fun exited(pid: Long) = !ProcessHandle.of(pid).map { it.isAlive }.orElse(false)
+    fun testSwitchCancelsProcessesClearsEverySnapshotAndRestoresSelection() {
+        val a = app("apps/a"); val b = app("apps/b"); configureProxy()
+        val service = project.getService(AnalysisService::class.java)
+        service.start()
+        await("Applications discovered") { service.applications.size == 2 }
+        assertNull(service.activeApplication)
+        service.selectApplication(a)
+        await("A selected") { service.activeApplication?.root == a }
+        assertEquals(a.toString(), project.getService(SillbeamSettings::class.java).activeApplication)
+        assertFalse(Files.exists(a.resolve("var/calls.log")))
+        Files.writeString(a.resolve("var/hold-json"), "hold")
+        service.request()
+        await("A process started") { Files.exists(a.resolve("var/pid-json")) }
+        val pid = Files.readString(a.resolve("var/pid-json")).toLong()
+        service.selectApplication(b)
+        assertNull(service.snapshots.current)
+        await("A terminated and B selected") { exited(pid) && service.activeApplication?.root == b }
+        service.request()
+        await("B snapshot") { service.snapshots.current?.application?.root == b }
+        val snapshot = service.snapshots.current!!
+        assertNotNull(snapshot.sourceFingerprint)
+        assertTrue(snapshot.contents.keys.all { it.startsWith(b) })
+        service.settingsChanged()
+        await("Stored B restored") { service.activeApplication?.root == b }
+        Files.delete(a.resolve("var/hold-json"))
+        service.selectApplication(a)
+        await("A reselected") { service.activeApplication?.root == a }
+        service.request()
+        await("A snapshot") { service.snapshots.current?.application?.root == a }
+        Files.writeString(a.resolve("var/hold-original"), "hold")
+        service.requestOriginalDiagnostics()
+        await("A original process") { Files.exists(a.resolve("var/pid-original")) }
+        val original = Files.readString(a.resolve("var/pid-original")).toLong()
+        service.selectApplication(b)
+        assertEquals(OriginalPhase.NOT_LOADED, service.originalDiagnostics.view.phase)
+        await("Old original process terminated") { exited(original) && service.activeApplication?.root == b }
+        assertNull(service.snapshots.current)
+    }
+    fun testUntrustedProjectCannotLaunchAnyCliAndTrustGrantReloads() {
+        val a = app("nested/app"); configureProxy()
+        val old = System.getProperty("idea.trust.headless.disabled")
+        System.setProperty("idea.trust.headless.disabled", "true")
+        try {
+            TrustedProjects.setProjectTrusted(project, false)
+            assertFalse(TrustedProjects.isProjectTrusted(project))
+            val service = project.getService(AnalysisService::class.java)
+            service.start(); service.request()
+            await("Trust status") { service.status.contains("Trust") }
+            assertFalse(Files.exists(a.resolve("var/calls.log")))
+            assertNull(service.snapshots.current)
+            TrustedProjects.setProjectTrusted(project, true)
+            await("Trust grant selects application") { service.activeApplication?.root == a }
+            service.request()
+            await("Trusted analysis") { service.snapshots.current?.application?.root == a }
+            TrustedProjects.setProjectTrusted(project, false)
+            assertNull(service.snapshots.current)
+            assertEquals(OriginalPhase.NOT_LOADED, service.originalDiagnostics.view.phase)
+        } finally {
+            TrustedProjects.setProjectTrusted(project, true)
+            if (old == null) System.clearProperty("idea.trust.headless.disabled") else System.setProperty("idea.trust.headless.disabled", old)
+        }
+    }
+
+    fun testContentRootsExplicitRootAndSourceEventsStayApplicationScoped() {
+        val a = app("apps/a"); val b = app("apps/b"); configureProxy()
+        val service = project.getService(AnalysisService::class.java)
+        val settings = project.getService(SillbeamSettings::class.java)
+        settings.applicationRoot = "apps/a"
+        service.start()
+        await("Explicit A") { service.activeApplication?.root == a }
+        service.request()
+        await("Initial A snapshot") { service.snapshots.current != null }
+        val initial = service.snapshots.current!!
+        service.sourceChanged(b.resolve("src/Foo.php"))
+        assertSame(initial, service.snapshots.current)
+        service.sourceChanged(a.resolve("var/cache.php"))
+        assertSame(initial, service.snapshots.current)
+        Files.writeString(a.resolve(".env.local"), "PRIVATE_TEST_VALUE=changed")
+        service.sourceChanged(a.resolve(".env.local"))
+        assertNull(service.snapshots.current)
+        service.request()
+        await("New env snapshot") { service.snapshots.current != null }
+        service.sourceChanged(a.resolve("src"), deleted = true)
+        assertNull(service.snapshots.current)
+        // A disjoint content root must be searched even though it is outside basePath.
+        val other = Files.createTempDirectory("sillbeam-content-root")
+        val external = app("external", other)
+        settings.applicationRoot = ""
+        com.intellij.testFramework.PsiTestUtil.addContentRoot(module, com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(other)!!)
+        assertTrue(service.workspaceRoots().contains(other.toRealPath()))
+        await("External content application discovered") { service.applications.any { it.root == external } }
+        settings.applicationRoot = "../outside-project"
+        service.settingsChanged()
+        await("Outside root rejected") { service.status.startsWith("Not installed") }
+        assertNull(service.activeApplication)
+    }
+
+    fun testChangedSourceDuringProcessAndNestedEditorMappingRejectStaleEvidence() {
+        val a = app("nested/app"); configureProxy()
+        val settings = project.getService(SillbeamSettings::class.java)
+        settings.applicationRoot = "nested/app"
+        val service = project.getService(AnalysisService::class.java)
+        service.start(); await("Nested selection") { service.activeApplication?.root == a }
+        Files.writeString(a.resolve("var/hold-json"), "hold")
+        service.request(); await("Held JSON") { Files.exists(a.resolve("var/pid-json")) }
+        Files.writeString(a.resolve("config.xml"), "<changed/>")
+        Files.delete(a.resolve("var/hold-json"))
+        await("Changed during check") { service.status.contains("source files changed during analysis") }
+        assertNull(service.snapshots.current)
+        // Relative finding locations must resolve against nested application, never project basePath.
+        Files.createDirectories(a.resolve("src/Module/A"))
+        Files.writeString(a.resolve("src/Module/A/Consumer.php"), "<?php\n// one\n// two\n// three\n")
+        val report = com.google.gson.JsonParser.parseString(Files.readString(a.resolve("var/report.json"))).asJsonObject
+        report.getAsJsonArray("findings")[0].asJsonObject.getAsJsonObject("context").addProperty("file", "src/Module/A/Consumer.php")
+        Files.writeString(a.resolve("var/report.json"), report.toString())
+        val file = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(a.resolve("src/Module/A/Consumer.php"))!!
+        myFixture.configureFromExistingVirtualFile(file)
+        await("Nested application after editor setup") { service.activeApplication?.root == a }
+        service.request(); await("Nested snapshot") { service.snapshots.current != null }
+        val annotator = SillbeamAnnotator()
+        val input = annotator.collectInformation(myFixture.file)
+        assertNotNull("path=${myFixture.file.virtualFile.path}; text=${myFixture.file.text}; snapshot=${service.snapshots.current}", input)
+        assertEquals(a, input!!.root)
+        assertEquals(1, annotator.doAnnotate(input).findings.size)
+        assertEquals(1, myFixture.doHighlighting().count { it.description?.startsWith("Sillbeam:") == true })
+        service.selectApplication(app("other/app"))
+        assertNull(service.snapshots.current)
+        assertNull(annotator.collectInformation(myFixture.file))
+    }
+
+    fun testDirectoryImportAndMoveInvalidateEvenWithoutChildEvents() {
+        val a = app("imports/app"); configureProxy()
+        val service = project.getService(AnalysisService::class.java)
+        val settings = project.getService(SillbeamSettings::class.java)
+        settings.applicationRoot = "imports/app"
+        service.start(); await("Import application") { service.activeApplication?.root == a }
+        service.request(); await("Snapshot before import") { service.snapshots.current != null }
+        Files.createDirectories(a.resolve("imported")); Files.writeString(a.resolve("imported/New.php"), "<?php")
+        val root = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(a)!!
+        service.filesChanged(listOf(com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent(null, root, "imported", true, null, null, null, false)))
+        assertNull("A directory import can contain new source files without individual child events", service.snapshots.current)
+        await("Import discovery completed") { service.activeApplication?.root == a }
+        service.request(); await("Snapshot before move") { service.snapshots.current != null }
+        Files.createDirectories(a.resolve("var/moved")); Files.writeString(a.resolve("var/moved/Move.php"), "<?php")
+        val moved = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(a.resolve("var/moved"))!!
+        val event = com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent(null, moved, root)
+        com.intellij.openapi.application.WriteAction.run<RuntimeException> { moved.move(null, root) }
+        service.filesChanged(listOf(event))
+        assertNull("Moving a directory from excluded var into source scope invalidates the snapshot", service.snapshots.current)
+    }
+
+    fun testInstallingCoreInPreviouslyUnknownApplicationTriggersDiscoveryFromVendorMetadata() {
+        val a = app("installed/a"); configureProxy()
+        val b = Path.of(project.basePath!!).resolve("installed/b")
+        Files.createDirectories(b.resolve("bin")); Files.writeString(b.resolve("bin/console"), "<?php")
+        Files.writeString(b.resolve("composer.json"), "{}")
+        created.add(b)
+        Files.createDirectories(b.resolve("vendor/composer"))
+        val parent = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(b.resolve("vendor/composer"))!!
+        val service = project.getService(AnalysisService::class.java)
+        service.start(); await("Only existing application") { service.activeApplication?.root == a }
+        assertEquals(1, service.applications.size)
+        app("installed/b")
+        assertEquals(1, service.applications.size)
+        service.filesChanged(listOf(com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent(null, parent, "installed.json", false, null, null, null, false)))
+        assertNull("Installation metadata must invalidate selection before rediscovery", service.activeApplication)
+        await("New Core installation discovered") { service.applications.any { it.root == b } }
+        assertEquals(a, service.activeApplication!!.root)
+    }
+
+    fun testExplicitRootWatchesCanonicalVendorMetadataOutsideContentRoots() {
+        val a = app("symlink/app"); configureProxy()
+        val outside = Files.createTempDirectory("sillbeam-vendor")
+        created.add(outside)
+        Files.move(a.resolve("vendor"), outside.resolve("vendor"))
+        Files.createSymbolicLink(a.resolve("vendor"), outside.resolve("vendor"))
+        val parent = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(outside.resolve("vendor/composer"))!!
+        project.getService(SillbeamSettings::class.java).applicationRoot = "symlink/app"
+        val service = project.getService(AnalysisService::class.java)
+        service.start(); await("Explicit symlink application") { service.activeApplication?.root == a }
+        service.filesChanged(listOf(com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent(null, parent, "installed.json", false, null, null, null, false)))
+        assertNull("Canonical vendor metadata is relevant for explicit roots too", service.activeApplication)
+    }
+}

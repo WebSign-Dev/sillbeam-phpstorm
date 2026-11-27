@@ -10,6 +10,8 @@ import javax.swing.*
 @Service(Service.Level.PROJECT)
 @State(name = "SillbeamSettings", storages = [Storage("sillbeam.xml")])
 class SillbeamSettings : PersistentStateComponent<SillbeamSettings> {
+    var activeApplication = ""
+    var applicationRoot = ""
     var automatic = true
     var saveAfterPause = false
     var debounceMs = 800
@@ -26,11 +28,15 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
     private val debounce = JSpinner(SpinnerNumberModel(800, 100, 10000, 100))
     private val timeout = JSpinner(SpinnerNumberModel(30, 1, 600, 1))
     private val php = JTextField(36)
+    private val application = JComboBox<String>()
+    private val applicationRoot = JTextField(36)
     private val language = JComboBox(arrayOf("auto", "de", "en"))
     private fun settings() = project.getService(SillbeamSettings::class.java)
     override fun getDisplayName() = "Sillbeam"
     override fun createComponent(): JComponent = JPanel().apply {
         layout = BoxLayout(this, BoxLayout.Y_AXIS)
+        add(JLabel(SillbeamBundle.message("settings.application"))); add(application)
+        add(JLabel(SillbeamBundle.message("settings.application.root"))); add(applicationRoot)
         add(automatic); add(mode)
         add(JLabel(SillbeamBundle.message("settings.manual")))
         add(JLabel(SillbeamBundle.message("settings.debounce"))); add(debounce)
@@ -41,7 +47,7 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
         reset()
     }
     override fun isModified(): Boolean = settings().let {
-        automatic.isSelected != it.automatic || mode.isSelected != it.saveAfterPause || debounce.value != it.debounceMs || timeout.value != it.timeoutSeconds || php.text.trim() != it.phpExecutable || language.selectedItem != it.language
+        automatic.isSelected != it.automatic || mode.isSelected != it.saveAfterPause || debounce.value != it.debounceMs || timeout.value != it.timeoutSeconds || php.text.trim() != it.phpExecutable || language.selectedItem != it.language || application.selectedItem != it.activeApplication || applicationRoot.text.trim() != it.applicationRoot
     }
     override fun apply() {
         val path = php.text.trim()
@@ -52,10 +58,16 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
             saveAfterPause = mode.isSelected; debounceMs = debounce.value as Int
             timeoutSeconds = timeout.value as Int; phpExecutable = path
             language = this@SillbeamConfigurable.language.selectedItem as String
+            activeApplication = this@SillbeamConfigurable.application.selectedItem as? String ?: ""
+            applicationRoot = this@SillbeamConfigurable.applicationRoot.text.trim()
         }
         project.getService(AnalysisService::class.java).settingsChanged()
     }
     override fun reset() { settings().let {
+        application.removeAllItems()
+        (listOf("") + project.getService(AnalysisService::class.java).applications.map { app -> app.root.toString() } + listOf(it.activeApplication)).distinct().forEach(application::addItem)
+        application.selectedItem = it.activeApplication
+        applicationRoot.text = it.applicationRoot
         automatic.isSelected = it.automatic; mode.isSelected = it.saveAfterPause
         debounce.value = it.debounceMs.coerceIn(100, 10000); timeout.value = it.timeoutSeconds.coerceIn(1, 600); php.text = it.phpExecutable
         language.selectedItem = it.language.takeIf { value -> value in setOf("auto", "de", "en") } ?: "auto"
