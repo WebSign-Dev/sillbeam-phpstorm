@@ -35,9 +35,11 @@ object DiagnosticsPresentation {
         return fileLabel(root, finding.file) + (finding.line?.let { ":$it" } ?: "")
     }
     /** Only remove an exact metadata prefix; never interpret rules or infer diagnoses. */
-    fun message(finding: Finding): String {
-        val prefix = if (finding.file != null && finding.line != null) "${finding.file}:${finding.line}: " else null
-        return if (prefix != null) finding.message.removePrefix(prefix) else finding.message
+    fun message(finding: Finding, root: Path? = null): String {
+        if (finding.file == null || finding.line == null) return finding.message
+        val paths = listOfNotNull(finding.file, root?.resolve(finding.file)?.normalize()?.toString())
+        val prefix = paths.map { "$it:${finding.line}: " }.firstOrNull { finding.message.startsWith(it) }
+        return prefix?.let(finding.message::removePrefix) ?: finding.message
     }
     private fun contextFields(finding: Finding): List<Pair<String, String>> =
         listOf("module", "target", "class", "project").map { it to SillbeamBundle.message("field.$it") }
@@ -48,7 +50,7 @@ object DiagnosticsPresentation {
         contextFields(finding).forEach { (label, value) -> append("\n$label: $value") }
         finding.suggestion?.takeIf { it.isNotBlank() }?.let { append("\n\n${SillbeamBundle.message("finding.hint")}\n$it") }
     }
-    fun tooltip(finding: Finding, modules: List<CoreModule> = emptyList()): String {
+    fun tooltip(finding: Finding, modules: List<CoreModule> = emptyList(), root: Path? = null): String {
         fun html(value: String) = com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(value)
         fun flowing(value: String): String = buildString {
             // Swing HTML does not reliably wrap zero-width spaces or wbr.
@@ -80,7 +82,7 @@ object DiagnosticsPresentation {
         val target = finding.context["target"]?.takeIf { it.isNotBlank() }
         return buildString {
             append("<html><body><div style='width: 320px'>${html(SillbeamBundle.message("hover.source"))}")
-            append("<p><b title='${html(message(finding))}'>${flowing(message(finding))}</b></p>")
+            append("<p><b title='${html(message(finding, root))}'>${flowing(message(finding, root))}</b></p>")
             if (module != null && target != null) {
                 append("<p><small>${html(SillbeamBundle.message("field.module"))} → ${html(SillbeamBundle.message("field.target"))}</small><br>")
                 append("${identifier(module)} → ${identifier(target)}</p>")

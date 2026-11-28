@@ -105,4 +105,11 @@ class DiagnosticsPresentationTest {
         assertTrue("The exact source remains available in the full finding", DiagnosticsPresentation.detail(finding).contains(original))
     }
 
+    @Test fun liveEditorMessageRemovesOnlyTheMatchingCanonicalLocationPrefix() {
+        val finding = Finding("core.rule", "error", "/app/src/Test.php:4: Original Core message", "src/Test.php", 4, null)
+        assertEquals("Original Core message", DiagnosticsPresentation.message(finding, java.nio.file.Path.of("/app")))
+        assertEquals(finding.message, DiagnosticsPresentation.message(finding, java.nio.file.Path.of("/other")))
+        assertEquals(finding.message, DiagnosticsPresentation.message(finding.copy(line = 5), java.nio.file.Path.of("/app")))
+    }
+
 }

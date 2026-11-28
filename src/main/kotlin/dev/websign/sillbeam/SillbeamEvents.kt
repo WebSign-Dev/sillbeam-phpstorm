@@ -3,6 +3,7 @@ package dev.websign.sillbeam
 import com.intellij.util.messages.Topic
 
 interface SillbeamListener {
+    fun showDiagnosis(owner: Snapshot, id: String) {}
     fun changed() {}
     fun invalidated() {}
 }

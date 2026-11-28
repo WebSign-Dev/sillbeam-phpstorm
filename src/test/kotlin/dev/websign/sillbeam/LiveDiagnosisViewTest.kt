@@ -62,6 +62,8 @@ class LiveDiagnosisViewTest : BasePlatformTestCase() {
         val deadline = System.nanoTime() + 5_000_000_000L
         while (!file.isEnabled && System.nanoTime() < deadline) { com.intellij.util.ui.UIUtil.dispatchAllInvocationEvents(); Thread.sleep(10) }
         assertTrue(file.isEnabled)
+        assertEquals(group.files.first(), file.text)
+        assertEquals(javax.swing.SwingConstants.LEFT, file.horizontalAlignment)
         file.doClick()
         assertEquals(listOf(group.files.first()), opened)
         view.cards.single().findingsToggle.doClick()

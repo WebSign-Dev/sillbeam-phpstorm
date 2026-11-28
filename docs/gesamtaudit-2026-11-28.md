@@ -54,3 +54,15 @@ Separate persistierte Einstellungen und native DE/EN-Checkboxen entsprechen den 
 SVGLoader bleibt bestehen. Die öffentliche ImageLoader.loadFromStream-API wurde mit dem tatsächlichen Core-SVG geprüft und scheitert beim PNG-Header-Lesen. Die öffentlichen IconLoader-URL-APIs erfordern ein anderes Ressourcen- und Cachemodell. Ein gleichwertiger Austausch ohne zusätzliche Datei-/Cache-Lebensdauer wurde nicht nachgewiesen. Die zwei internen SVGLoader-Verwendungen bleiben als bekannte Plattformabhängigkeit bestehen. Prüfprotokolle liegen in build/logs/svg-public-api.txt und svg-public-probe.txt.
 
 Nachprüfung abgeschlossen: 126 Tests ohne Fehler oder Skips, test buildPlugin erfolgreich. Protokoll build/logs/settings-verified.log. Plugin Verifier 1.411 meldet erneut Compatible für PS-262.10968.76 mit 8 deprecated, 6 experimental und 2 internal API usages. Bericht build/reports/settings-verifier/, Protokoll build/logs/settings-verifier.log. Aktuelles ZIP-SHA-256 d80be08fe5c7d9f8b6140cb75b1f51378c6cd5ec575eb09a0447474cbb1e323c. Die oben genannten früheren 125 Tests und ZIP-Prüfsumme dokumentieren den ursprünglichen Auditlauf. Die Automatik-Abweichung ist behoben. Das NO-GO bleibt aufgrund des fehlenden stabilen Core-0.4.0-Nachweises und der offenen interaktiven IDE-Abnahme bestehen.
+
+## Korrektur der IDE-Kompatibilität
+
+Die feste Obergrenze 262.* verhinderte die Installation auf PS-263.7307.352. Der Build setzt jetzt nur since-build=262. Die Kompilierung erfolgt weiter gegen das ältere 262-SDK. Damit werden keine unnötigen neueren API-Anforderungen eingeführt. Der Deskriptor im fertigen ZIP wurde auf die fehlende until-build-Angabe geprüft.
+
+126 Tests bestanden ohne Fehler oder Skips. Paketbau und verifyPluginProjectConfiguration sind erfolgreich, die frühere Warnung zur Obergrenze entfällt. Nach dem unterbrochenen ersten Paketlauf wurde der vorhandene Einstellungs-Suchindex wiederverwendet. Protokolle liegen in build/logs/compatibility-build.log und compatibility-package.log.
+
+Plugin Verifier 1.411 meldet für das identische fertige ZIP Compatible sowohl auf PS-262.10968.76 als auch auf PS-263.7307.352. Es verbleiben 8 bzw. 10 deprecated, jeweils 6 experimental und 2 internal API-Verwendungen. Detailberichte in build/reports/compatibility-verifier/, Protokoll build/logs/compatibility-verifier.log. Die bekannte SVGLoader-Abhängigkeit bleibt sichtbar. Weitere zukünftige Buildlinien benötigen erneut eine Binärprüfung und einen IDE-Smoke-Test. Eine offene Installationsgrenze allein belegt deren Laufzeitverhalten nicht.
+
+## Praktische Editor- und UX-Nachprüfung
+
+Die zuvor offene praktische Prüfung von Markierungen, Hover, Problems → File, Dateilinks und Editor-zu-Core-Lösung wurde inzwischen in einem geöffneten Symfony-Projekt auf PS-263.7307.352 durchgeführt und mit VS Code 0.1.0 verglichen. Korrekturen und beobachtete Grenzen stehen in [ux-editor-audit-2026-11-28.md](ux-editor-audit-2026-11-28.md). 128 Tests und Build erfolgreich, Plugin Verifier auf 262/263 jeweils Compatible. Der stabile Core-0.4.0-Release und die übrigen Plattform-/Monitorprüfungen bleiben durch diesen gezielten Lauf unbestätigt.

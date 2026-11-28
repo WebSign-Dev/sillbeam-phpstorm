@@ -22,7 +22,9 @@ kotlin { jvmToolchain(25) }
 intellijPlatform {
     pluginConfiguration {
         name = "Sillbeam"
-        ideaVersion { sinceBuild = "262"; untilBuild = "262.*" }
+        // Keep the oldest supported SDK as the compile target. Verify newer IDEs
+        // separately instead of blocking their installation with a fixed upper bound.
+        ideaVersion { sinceBuild = "262" }
     }
 }
 tasks.test {

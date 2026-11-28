@@ -57,13 +57,31 @@ class SillbeamAnnotator : ExternalAnnotator<EditorInput, EditorResult>() {
         if (current !== result.snapshot || file.text != result.text || current.contents[path] != result.text) return
         result.findings.forEach { finding ->
             val range = finding.line?.let { Locations.lineRange(result.text, it) } ?: return@forEach
-            holder.newAnnotation(HighlightSeverity.ERROR, "Sillbeam: ${DiagnosticsPresentation.message(finding)}")
+            val annotation = holder.newAnnotation(HighlightSeverity.ERROR, "Sillbeam: ${DiagnosticsPresentation.message(finding, current.application?.root)}")
                 .range(TextRange(range.first, range.second))
-                .tooltip(DiagnosticsPresentation.tooltip(finding, current.report.modules)).create()
+                .tooltip(DiagnosticsPresentation.tooltip(finding, current.report.modules, current.application?.root))
+            finding.diagnosisId?.let { id -> annotation.withFix(ShowCoreSolution(current, id)) }
+            annotation.create()
         }
     }
 }
 class RunArchitectureAction : AnAction() {
     override fun actionPerformed(event: AnActionEvent) { event.project?.getService(AnalysisService::class.java)?.request() }
     override fun update(event: AnActionEvent) { event.presentation.isEnabledAndVisible = event.project != null }
+}
+
+/** Navigates to existing Core advice. It never changes source or produces a finding. */
+class ShowCoreSolution(private val owner: Snapshot, private val diagnosisId: String) : com.intellij.codeInsight.intention.IntentionAction {
+    override fun getText() = SillbeamBundle.message("editor.show.solution")
+    override fun getFamilyName() = "Sillbeam"
+    override fun startInWriteAction() = false
+    override fun isAvailable(project: Project, editor: com.intellij.openapi.editor.Editor?, file: PsiFile?) =
+        project.getService(AnalysisService::class.java).snapshots.current === owner &&
+            owner.report.diagnoses.any { it.id == diagnosisId } && file != null &&
+            SillbeamAnnotator().collectInformation(file)?.snapshot === owner
+    override fun invoke(project: Project, editor: com.intellij.openapi.editor.Editor?, file: PsiFile?) {
+        if (!isAvailable(project, editor, file)) return
+        val window = com.intellij.openapi.wm.ToolWindowManager.getInstance(project).getToolWindow("Sillbeam Problems") ?: return
+        window.show { if (isAvailable(project, editor, file)) project.messageBus.syncPublisher(SillbeamEvents.TOPIC).showDiagnosis(owner, diagnosisId) }
+    }
 }

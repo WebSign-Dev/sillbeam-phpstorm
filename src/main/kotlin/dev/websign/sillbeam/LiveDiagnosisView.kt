@@ -12,7 +12,7 @@ import java.awt.*
 import javax.swing.*
 
 /** Native wrapping vertical flow. Width belongs to the viewport; height belongs to the text. */
-internal class DiagnosisColumn : JPanel(), Scrollable {
+internal class DiagnosisColumn(private val textColumns: Int? = null) : JPanel(), Scrollable {
     init { layout = object : LayoutManager {
         override fun addLayoutComponent(name: String?, c: Component?) {}
         override fun removeLayoutComponent(c: Component?) {}
@@ -22,7 +22,8 @@ internal class DiagnosisColumn : JPanel(), Scrollable {
     }; isOpaque = false }
     private fun measure(place: Boolean): Dimension {
         val target = (width.takeIf { it > 0 } ?: parent?.width?.takeIf { it > 0 } ?: JBUI.scale(600))
-        val available = maxOf(1, target - insets.left - insets.right)
+        val fullWidth = maxOf(1, target - insets.left - insets.right)
+        val available = textColumns?.let { minOf(fullWidth, getFontMetrics(SillbeamUi.font()).charWidth('m') * it) } ?: fullWidth
         var y = insets.top
         components.filter { it.isVisible }.forEach { c ->
             c.setSize(available, Short.MAX_VALUE.toInt())
@@ -62,7 +63,7 @@ class DiagnosisCard internal constructor(val group: PresentedDiagnosis, label: (
     val backgroundContent: JPanel = DiagnosisColumn()
     val findingsContent: JPanel = DiagnosisColumn()
     val technicalContent: JPanel = DiagnosisColumn()
-    internal val body = DiagnosisColumn()
+    internal val body = DiagnosisColumn(100)
     init {
         isOpaque = false
         border = javax.swing.BorderFactory.createCompoundBorder(JBUI.Borders.customLine(com.intellij.ui.JBColor.border(), 0, 0, 1, 0), JBUI.Borders.empty(10, 14, 12, 14))
@@ -114,15 +115,17 @@ class LiveDiagnosisView(
     }
     private fun fileRow(snapshot: Snapshot, parent: JPanel, path: String) {
         val row = JPanel(BorderLayout(JBUI.scale(8), 0)).apply { isOpaque = false; border = JBUI.Borders.empty(1, 0) }
-        row.add(DiagnosisText(path, secondary = true).apply { toolTipText = path }, BorderLayout.CENTER)
-        val button = JButton(text("live.open.file"), AllIcons.Actions.EditSource).apply {
+        val button = JButton(path, AllIcons.Actions.EditSource).apply {
             putClientProperty("html.disable", true)
             toolTipText = path; accessibleContext.accessibleName = text("live.open.named", path)
             isEnabled = false; SillbeamUi.control(this)
+            horizontalAlignment = SwingConstants.LEFT
+            isContentAreaFilled = false; isBorderPainted = false
+            border = JBUI.Borders.empty(3, 0)
             addActionListener { if (!disposed && owner === snapshot) openFile(snapshot, path) }
         }
         fileButtons.add(path to button)
-        row.add(button, BorderLayout.EAST); parent.add(row)
+        row.add(button, BorderLayout.CENTER); parent.add(row)
     }
     fun showSnapshot(snapshot: Snapshot?) {
         if (disposed || owner === snapshot) return
@@ -194,6 +197,17 @@ class LiveDiagnosisView(
         applyTheme(); column.revalidate(); revalidate(); repaint()
         scroll.verticalScrollBar.value = 0
         ApplicationManager.getApplication().invokeLater { if (!disposed && owner === snapshot) scroll.viewport.viewPosition = Point(0, 0) }
+    }
+    fun focusDiagnosis(snapshot: Snapshot, id: String) {
+        if (disposed || owner !== snapshot) return
+        val card = mutableCards.firstOrNull { it.group.id == id } ?: return
+        ApplicationManager.getApplication().invokeLater {
+            if (!disposed && owner === snapshot) {
+                card.isFocusable = true
+                card.requestFocusInWindow()
+                card.scrollRectToVisible(Rectangle(0, 0, card.width, minOf(card.height, scroll.viewport.height)))
+            }
+        }
     }
     private fun verifyFiles(snapshot: Snapshot) {
         val root = snapshot.application?.root ?: return

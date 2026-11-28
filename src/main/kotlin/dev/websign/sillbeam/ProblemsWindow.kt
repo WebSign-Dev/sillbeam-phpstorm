@@ -669,7 +669,15 @@ class ProblemsWindow : ToolWindowFactory {
             panel.updateApplications(service.applications, service.activeApplication, service.activeApplication != null && com.intellij.ide.trustedProjects.TrustedProjects.isProjectTrusted(project))
             panel.update(service.status, service.snapshots.current, service.originalDiagnostics.view)
         }
-        project.messageBus.connect(panel).subscribe(SillbeamEvents.TOPIC, object : SillbeamListener { override fun changed() { update() } })
+        project.messageBus.connect(panel).subscribe(SillbeamEvents.TOPIC, object : SillbeamListener {
+            override fun changed() { update() }
+            override fun showDiagnosis(owner: Snapshot, id: String) {
+                if (service.snapshots.current !== owner) return
+                update()
+                panel.diagnosesToggle.doClick()
+                panel.liveView.focusDiagnosis(owner, id)
+            }
+        })
         update(); panel.setActive(toolWindow.isVisible)
         project.messageBus.connect(panel).subscribe(ToolWindowManagerListener.TOPIC, object : ToolWindowManagerListener {
             override fun stateChanged(toolWindowManager: ToolWindowManager) { panel.setActive(toolWindow.isVisible) }

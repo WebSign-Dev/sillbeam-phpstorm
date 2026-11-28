@@ -30,7 +30,7 @@ Core ab v0.3.0 analysiert stets die gesamte gespeicherte Architektur. Ungespeich
 
 ## Build
 
-Verifiziertes Entwicklungsziel: **PhpStorm 2026.2.3 / Build 262.10968.76**, **JBR/JDK 25**, **Kotlin 2.3.20**, **Gradle 9.1.0**, **IntelliJ Platform Gradle Plugin 2.19.0**. Die Plugin-Kompatibilität ist bewusst auf `262.*` begrenzt. PHP-Plugin-Abhängigkeit: `com.jetbrains.php`.
+Verifiziertes Entwicklungsziel: **PhpStorm 2026.2.3 / Build 262.10968.76**, **JBR/JDK 25**, **Kotlin 2.3.20**, **Gradle 9.1.0**, **IntelliJ Platform Gradle Plugin 2.19.0**. Die Mindestversion ist Build `262`. Eine feste obere Buildgrenze wird nicht gesetzt. Neuere IDE-Versionen werden zusätzlich mit dem offiziellen Plugin Verifier gegen das erzeugte ZIP geprüft. Das aktuelle Paket ist binärkompatibel mit PS-262.10968.76 und PS-263.7307.352 (PhpStorm 2026.3.0.1). PHP-Plugin-Abhängigkeit: `com.jetbrains.php`.
 
 Mit einem JDK 25 im `JAVA_HOME`:
 
