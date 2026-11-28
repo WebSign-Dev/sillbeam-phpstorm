@@ -190,24 +190,29 @@ class ProblemsPanel(
         body.add(navigation, BorderLayout.NORTH)
         body.add(split, BorderLayout.CENTER)
         add(body, BorderLayout.CENTER)
-        for (button in listOf(diagnosesToggle, locationsToggle)) {
-            for ((key, showLocations) in listOf("RIGHT" to true, "LEFT" to false, "HOME" to false, "END" to true)) {
+        val views = listOf(diagnosesToggle, locationsToggle, doctorToggle)
+        for (button in views) {
+            for (key in listOf("LEFT", "RIGHT", "HOME", "END")) {
                 button.inputMap.put(KeyStroke.getKeyStroke(key), "view-$key")
                 button.actionMap.put("view-$key", object : AbstractAction() {
                     override fun actionPerformed(e: java.awt.event.ActionEvent?) {
-                        if (!showLocations || locationsToggle.isEnabled) {
-                            doctorToggle.isSelected = false
-                            locationsToggle.isSelected = showLocations
-                            diagnosesToggle.isSelected = !showLocations
-                            updateLocationsLayout()
-                            (if (showLocations) locationsToggle else diagnosesToggle).requestFocusInWindow()
+                        val available = views.filter { it.isVisible && it.isEnabled }
+                        val index = available.indexOf(button)
+                        if (index < 0) return
+                        val next = when (key) {
+                            "LEFT" -> available[(index - 1).coerceAtLeast(0)]
+                            "RIGHT" -> available[(index + 1).coerceAtMost(available.lastIndex)]
+                            "HOME" -> available.first()
+                            else -> available.last()
                         }
+                        if (!next.isSelected) next.doClick(0)
+                        next.requestFocusInWindow()
                     }
                 })
             }
         }
         overflow.add(JMenuItem(text("live.application")).apply { addActionListener {
-            if (applicationChoices.isEmpty()) ShowSettingsUtil.getInstance().showSettingsDialog(project, "dev.websign.sillbeam.settings")
+            if (applicationChoices.isEmpty()) ShowSettingsUtil.getInstance().showSettingsDialog(project, SillbeamConfigurable::class.java)
             else com.intellij.openapi.ui.popup.JBPopupFactory.getInstance().createPopupChooserBuilder(applicationChoices)
                 .setTitle(text("live.application"))
                 .setRenderer(object : DefaultListCellRenderer() {
@@ -235,7 +240,7 @@ class ProblemsPanel(
             technicalMenuItem.isEnabled = technicalToggle.isEnabled
         }
         overflow.addSeparator()
-        overflow.add(JMenuItem(text("settings")).apply { addActionListener { ShowSettingsUtil.getInstance().showSettingsDialog(project, "dev.websign.sillbeam.settings") } })
+        overflow.add(JMenuItem(text("settings")).apply { addActionListener { ShowSettingsUtil.getInstance().showSettingsDialog(project, SillbeamConfigurable::class.java) } })
         overflowButton.addActionListener { overflow.show(overflowButton, maxOf(0, overflowButton.width - overflow.preferredSize.width), overflowButton.height) }
         searchBar.border = JBUI.Borders.empty(4, 10)
         searchField.preferredSize = JBUI.size(240, 30)

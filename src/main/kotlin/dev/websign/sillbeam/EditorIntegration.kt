@@ -40,23 +40,26 @@ class SillbeamAnnotator : ExternalAnnotator<EditorInput, EditorResult>() {
         val virtual = file.virtualFile ?: return null
         if (!virtual.extension.equals("php", true)) return null
         val snapshot = file.project.getService(AnalysisService::class.java).snapshots.current ?: return null
-        val path = try { Path.of(virtual.path).normalize() } catch (_: Exception) { return null }
+        val path = try { Path.of(virtual.canonicalPath ?: virtual.path).normalize() } catch (_: Exception) { return null }
+        val saved = snapshot.contents[path] ?: return null
         val text = file.text
-        if (snapshot.contents[path] != text) return null
+        if (saved != text) return null
         return EditorInput(path, text, snapshot, snapshot.application?.root ?: Path.of(file.project.basePath ?: return null))
     }
-    override fun doAnnotate(input: EditorInput): EditorResult = EditorResult(input.text, input.snapshot.report.findings.filter {
-        Locations.resolve(input.root, it.file)?.equals(try { input.path.toRealPath() } catch (_: Exception) { null }) == true
-    }, input.snapshot)
+    override fun doAnnotate(input: EditorInput): EditorResult {
+        val path = try { input.path.toRealPath() } catch (_: java.io.IOException) { return EditorResult(input.text, emptyList(), input.snapshot) }
+        val matches = input.snapshot.report.findings.filter { Locations.resolve(input.root, it.file) == path }
+        return EditorResult(input.text, matches, input.snapshot)
+    }
     override fun apply(file: PsiFile, result: EditorResult, holder: AnnotationHolder) {
         val current = file.project.getService(AnalysisService::class.java).snapshots.current ?: return
-        val path = try { Path.of(file.virtualFile.path).normalize() } catch (_: Exception) { return }
+        val path = try { Path.of(file.virtualFile.canonicalPath ?: file.virtualFile.path).normalize() } catch (_: Exception) { return }
         if (current !== result.snapshot || file.text != result.text || current.contents[path] != result.text) return
         result.findings.forEach { finding ->
             val range = finding.line?.let { Locations.lineRange(result.text, it) } ?: return@forEach
             holder.newAnnotation(HighlightSeverity.ERROR, "Sillbeam: ${DiagnosticsPresentation.message(finding)}")
                 .range(TextRange(range.first, range.second))
-                .tooltip(DiagnosticsPresentation.tooltip(finding)).create()
+                .tooltip(DiagnosticsPresentation.tooltip(finding, current.report.modules)).create()
         }
     }
 }

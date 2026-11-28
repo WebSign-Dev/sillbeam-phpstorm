@@ -235,7 +235,9 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         assertEquals(1, service.applications.size)
         service.filesChanged(listOf(com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent(null, parent, "installed.json", false, null, null, null, false)))
         assertNull("Installation metadata must invalidate selection before rediscovery", service.activeApplication)
-        await("New Core installation discovered") { service.applications.any { it.root == b } }
+        await("New Core installation discovered and selection restored") {
+            service.applications.any { it.root == b } && service.activeApplication?.root == a
+        }
         assertEquals(a, service.activeApplication!!.root)
     }
 
@@ -252,4 +254,72 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         service.filesChanged(listOf(com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent(null, parent, "installed.json", false, null, null, null, false)))
         assertNull("Canonical vendor metadata is relevant for explicit roots too", service.activeApplication)
     }
+
+    fun testDeletingSourceSubtreeCancelsRunningCheckWithoutIndividualFileEvents() {
+        val a = app("deleted/app"); configureProxy()
+        project.getService(SillbeamSettings::class.java).applicationRoot = "deleted/app"
+        val source = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(a.resolve("src"))!!
+        val service = project.getService(AnalysisService::class.java)
+        service.start(); await("Application before deletion") { service.activeApplication?.root == a }
+        Files.writeString(a.resolve("var/hold-json"), "hold")
+        service.request(); await("Running check before deletion") { Files.exists(a.resolve("var/pid-json")) }
+        val pid = Files.readString(a.resolve("var/pid-json")).toLong()
+        Files.walk(a.resolve("src")).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+        service.filesChanged(listOf(com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent(null, source, true)))
+        await("Deleted subtree cancels its running check") { exited(pid) }
+        assertNull(service.snapshots.current)
+        assertTrue("A directory deletion must invalidate even before a first report was published: ${service.status}", service.status.startsWith("Stale"))
+        assertEquals(OriginalPhase.NOT_LOADED, service.originalDiagnostics.view.phase)
+    }
+
+    fun testSwitchingApplicationsRevokesQueuedAutosaveOfPreviousApplication() {
+        val a = app("autosave/a"); val b = app("autosave/b"); configureProxy()
+        val manager = com.intellij.openapi.fileEditor.FileDocumentManager.getInstance()
+        val file = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(a.resolve("src/Foo.php"))!!
+        val document = manager.getDocument(file)!!
+        val savedText = Files.readString(a.resolve("src/Foo.php"))
+        val service = project.getService(AnalysisService::class.java)
+        service.start(); await("Autosave applications discovered") { service.applications.size == 2 }
+        service.selectApplication(a); await("Autosave A selected") { service.activeApplication?.root == a }
+        project.getService(SillbeamSettings::class.java).apply { automatic = true; liveMode = true; saveAfterPause = true; debounceMs = 100 }
+        try {
+            com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction(project) { document.insertString(document.textLength, "// pending A autosave\n") }
+            service.edited(document)
+            assertTrue(manager.isDocumentUnsaved(document))
+            val switchedAt = System.nanoTime()
+            service.selectApplication(b)
+            await("B checked after old autosave deadline") {
+                service.snapshots.current?.application?.root == b && System.nanoTime() - switchedAt > 300_000_000L
+            }
+            assertTrue("Switching must not save a document owned by the previous application", manager.isDocumentUnsaved(document))
+            assertEquals(savedText, Files.readString(a.resolve("src/Foo.php")))
+            assertFalse("A's revoked autosave must not launch an A process", Files.exists(a.resolve("var/calls.log")))
+        } finally {
+            com.intellij.openapi.application.WriteAction.run<RuntimeException> { manager.reloadFromDisk(document) }
+        }
+    }
+    fun testOnSaveCanBeDisabledWhileAutomaticRemainsEnabled() {
+        val a = app("save-policy/a"); configureProxy()
+        val service = project.getService(AnalysisService::class.java)
+        service.selectApplication(a)
+        await("Selected") { service.activeApplication?.root == a }
+        val settings = project.getService(SillbeamSettings::class.java)
+        settings.apply { automatic = true; onSave = false; liveMode = false; saveAfterPause = true }
+        val file = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(a.resolve("src/Foo.php"))!!
+        val document = com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().getDocument(file)!!
+        service.selectApplication(a)
+        await("Re-selected after VFS refresh") { service.activeApplication?.root == a }
+        service.cancel()
+        assertEquals(a, service.activeApplication?.root)
+        service.saved(document)
+        val until = System.nanoTime() + 1_200_000_000L
+        while (System.nanoTime() < until) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(20) }
+        assertNull(service.snapshots.current)
+        settings.onSave = true
+        assertEquals(file, com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().getFile(document))
+        assertTrue(SourceFiles.isRelevant(service.activeApplication!!, Path.of(file.path)))
+        service.saved(document)
+        await("On-save enabled") { service.snapshots.current != null }
+    }
+
 }

@@ -134,17 +134,17 @@ class AnalysisService(private val project: Project) : Disposable {
     }
     @Synchronized fun edited(document: Document) {
         if (disposed || !owned(document)) return
-        status = if (settings().automatic && settings().saveAfterPause) "Stale — waiting for typing pause" else "Stale — changes pending save"
+        status = if (settings().automatic && settings().liveMode) "Stale — waiting for typing pause" else "Stale — changes pending save"
         invalidate()
         if (!settings().automatic) return
         changed.add(document)
-        if (settings().saveAfterPause) scheduleSave()
+        if (settings().liveMode) scheduleSave()
     }
     @Synchronized fun saved(document: Document) {
         if (disposed || saving || !owned(document)) return
         changed.remove(document)
         invalidate()
-        if (settings().automatic) request(settings().debounceMs.toLong())
+        if (settings().automatic && settings().onSave) request(settings().debounceMs.toLong())
     }
     @Synchronized private fun scheduleSave() {
         pendingSave?.cancel(false)
@@ -153,7 +153,8 @@ class AnalysisService(private val project: Project) : Disposable {
         pendingSave = com.intellij.util.concurrency.AppExecutorUtil.getAppScheduledExecutorService().schedule({
             ApplicationManager.getApplication().invokeLater {
                 synchronized(this) {
-                    if (!disposed && activeApplication === app && serial == saveGeneration.get() && trusted() && settings().automatic && settings().saveAfterPause) {
+                    if (!disposed && activeApplication === app && serial == saveGeneration.get() && trusted() && settings().automatic && settings().liveMode) {
+                        if (!settings().saveAfterPause && changed.any { FileDocumentManager.getInstance().isDocumentUnsaved(it) }) return@synchronized
                         saving = true
                         try {
                             val manager = FileDocumentManager.getInstance()
@@ -246,7 +247,7 @@ class AnalysisService(private val project: Project) : Disposable {
             val start = System.nanoTime()
             val language = CoreData.diagnosisLocale(settings().language, com.intellij.DynamicBundle.getLocale().toLanguageTag())
             val report = CoreData.runArchitectureCheck(app.version, language, ::cancelled, client::run)
-            val after = Fingerprint.capture(app, ::cancelled)
+            val after = Fingerprint.capture(app, false, ::cancelled)
             if (before.fingerprint != after.fingerprint) { state("Ready — source files changed during analysis; save or run again"); return }
             val elapsed = (System.nanoTime() - start) / 1_000_000
             synchronized(this) {
@@ -276,7 +277,7 @@ class AnalysisService(private val project: Project) : Disposable {
             fun cancelled() = disposed || project.isDisposed || activeApplication !== app || !trusted() || !originalDiagnostics.isCurrent(request)
             fun stillMatches(): Boolean {
                 if (cancelled()) return false
-                val evidence = Fingerprint.capture(app, ::cancelled)
+                val evidence = Fingerprint.capture(app, false, ::cancelled)
                 return synchronized(this@AnalysisService) {
                     if (cancelled()) false
                     else if (evidence.fingerprint == owner.sourceFingerprint) true

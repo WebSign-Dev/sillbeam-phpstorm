@@ -32,7 +32,7 @@ class SillbeamGraphEditor(private val file: SillbeamGraphFile) : UserDataHolderB
     val status = JLabel(SillbeamBundle.message("tools.loading"))
     @Volatile private var disposed = false
     private var image: Image? = null
-    private val canvas: JPanel = object : JPanel() {
+    private val canvas: JPanel = object : JPanel(), Scrollable {
         override fun paintComponent(g: Graphics) {
             super.paintComponent(g)
             image?.let { g.drawImage(it, 0, 0, width, height, this) }
@@ -43,6 +43,14 @@ class SillbeamGraphEditor(private val file: SillbeamGraphFile) : UserDataHolderB
             val width = maxOf(1, (scroll.viewport.extentSize.width * factor).toInt())
             return Dimension(width, maxOf(1, (width.toDouble() * source.getHeight(this) / source.getWidth(this)).toInt()))
         }
+        override fun getPreferredScrollableViewportSize(): Dimension = preferredSize
+        // Keep the selected zoom and SVG aspect ratio even when the image is
+        // smaller than the viewport; JPanel alone stretches to fill that space.
+        override fun getScrollableTracksViewportWidth() = false
+        override fun getScrollableTracksViewportHeight() = false
+        override fun getScrollableUnitIncrement(visible: Rectangle, orientation: Int, direction: Int) = JBUI.scale(16)
+        override fun getScrollableBlockIncrement(visible: Rectangle, orientation: Int, direction: Int) =
+            maxOf(1, (if (orientation == SwingConstants.HORIZONTAL) visible.width else visible.height) - JBUI.scale(16))
     }
     val scroll: JBScrollPane = JBScrollPane(canvas)
     init {

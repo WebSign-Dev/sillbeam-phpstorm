@@ -15,6 +15,15 @@ class ProblemsPanelTest : BasePlatformTestCase() {
         while (!panel.cliView.isReady && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(10) }
         assertTrue("Native Core document must finish background preparation", panel.cliView.isReady)
     }
+    fun testDoctorParticipatesInViewKeyboardNavigationWithoutFindings() {
+        val panel = panel()
+        panel.updateTools(project.getService(CoreToolsService::class.java), true)
+        panel.update("Ready", null, OriginalView())
+        panel.diagnosesToggle.actionMap.get("view-RIGHT").actionPerformed(null)
+        assertTrue(panel.doctorToggle.isSelected)
+        panel.doctorToggle.actionMap.get("view-HOME").actionPerformed(null)
+        assertTrue(panel.diagnosesToggle.isSelected)
+    }
     fun testVisibleCoreViewLoadsOncePerSnapshotAndStaleTextDisappears() {
         var loads = 0
         val panel = panel({ loads++ })

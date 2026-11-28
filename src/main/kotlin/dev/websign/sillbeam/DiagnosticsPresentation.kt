@@ -48,7 +48,7 @@ object DiagnosticsPresentation {
         contextFields(finding).forEach { (label, value) -> append("\n$label: $value") }
         finding.suggestion?.takeIf { it.isNotBlank() }?.let { append("\n\n${SillbeamBundle.message("finding.hint")}\n$it") }
     }
-    fun tooltip(finding: Finding): String {
+    fun tooltip(finding: Finding, modules: List<CoreModule> = emptyList()): String {
         fun html(value: String) = com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(value)
         fun flowing(value: String): String = buildString {
             // Swing HTML does not reliably wrap zero-width spaces or wbr.
@@ -71,7 +71,11 @@ object DiagnosticsPresentation {
                 }
             }
         }
-        fun identifier(value: String): String = "<span title='${html(value)}'>${flowing(value.substringAfterLast('\\').ifBlank { value })}</span>"
+        fun identifier(value: String): String {
+            val match = modules.singleOrNull { it.className == value }
+            val label = match?.id?.takeIf { id -> modules.count { it.id == id } == 1 } ?: value
+            return "<span title='${html(value)}'>${flowing(label)}</span>"
+        }
         val module = finding.context["module"]?.takeIf { it.isNotBlank() }
         val target = finding.context["target"]?.takeIf { it.isNotBlank() }
         return buildString {

@@ -21,7 +21,7 @@ dependencies {
 kotlin { jvmToolchain(25) }
 intellijPlatform {
     pluginConfiguration {
-        name = "Sillbeam for PhpStorm"
+        name = "Sillbeam"
         ideaVersion { sinceBuild = "262"; untilBuild = "262.*" }
     }
 }

@@ -74,4 +74,21 @@ class ApplicationFilesTest {
         assertNotEquals(empty.fingerprint, php.fingerprint)
         assertThrows(CancellationException::class.java) { Fingerprint.capture(application) { true } }
     }
+
+    @Test fun hashOnlyFollowupCapturesKeepIdenticalEvidenceWithoutRetainingPhpText() {
+        val root = app(Files.createTempDirectory("sillbeam-hash-only"))
+        Files.createDirectories(root.resolve("src"))
+        Files.writeString(root.resolve("src/Example.php"), "<?php\r\n// saved editor evidence\r\n")
+        Files.writeString(root.resolve(".env.local.php"), "PRIVATE_TEST_VALUE=not-editor-text")
+        val application = CoreDetector.application(root)!!
+        val full = Fingerprint.capture(application)
+        assertEquals("<?php\n// saved editor evidence\n", full.contents[root.resolve("src/Example.php")])
+        val hashOnly = Fingerprint.capture(application, retainEditorContents = false)
+        assertEquals(full.fingerprint, hashOnly.fingerprint)
+        assertEquals(full.directories, hashOnly.directories)
+        assertTrue("Follow-up checks need only byte hashes, not a second PHP text snapshot", hashOnly.contents.isEmpty())
+        Files.writeString(root.resolve("src/Example.php"), "<?php\n// changed\n")
+        assertNotEquals(full.fingerprint, Fingerprint.capture(application, retainEditorContents = false).fingerprint)
+        assertThrows(CancellationException::class.java) { Fingerprint.capture(application, retainEditorContents = false) { true } }
+    }
 }

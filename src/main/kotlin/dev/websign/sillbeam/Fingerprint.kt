@@ -13,7 +13,10 @@ object Fingerprint {
     private val json = GsonBuilder().disableHtmlEscaping().create()
     private fun hash() = MessageDigest.getInstance("SHA-256")
     private fun ByteArray.hex() = java.util.HexFormat.of().formatHex(this)
-    fun capture(app: CoreApplication, cancelled: () -> Boolean = { false }): SourceEvidence {
+    fun capture(app: CoreApplication, cancelled: () -> Boolean = { false }): SourceEvidence = capture(app, true, cancelled)
+
+    /** Revalidation needs the same saved-byte evidence without retaining another editor snapshot. */
+    fun capture(app: CoreApplication, retainEditorContents: Boolean, cancelled: () -> Boolean = { false }): SourceEvidence {
         val digest = hash()
         val contents = mutableMapOf<Path, String>()
         val sourceDirectories = mutableSetOf<Path>()
@@ -34,7 +37,7 @@ object Fingerprint {
                     check(++files <= 100000) { "Source snapshot file limit exceeded" }
                     sourceDirectories.add(dir)
                     val content = hash()
-                    val editor = if (file.toString().endsWith(".php", true) && !file.fileName.toString().startsWith(".env")) ByteArrayOutputStream() else null
+                    val editor = if (retainEditorContents && file.toString().endsWith(".php", true) && !file.fileName.toString().startsWith(".env")) ByteArrayOutputStream() else null
                     Files.newInputStream(file).use { stream ->
                         val buffer = ByteArray(8192)
                         while (true) {

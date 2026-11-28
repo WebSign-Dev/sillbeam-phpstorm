@@ -51,6 +51,7 @@ class SolutionFirstLayoutTest : BasePlatformTestCase() {
                 Disposer.register(testRootDisposable, panel)
                 val snapshot = Snapshot(report(), emptyMap(), 175)
                 val apps = listOf(CoreApplication(Path.of("/workspace/billing"), "0.4.0", Path.of("/workspace/billing/vendor")), CoreApplication(Path.of("/workspace/catalog"), "0.4.0", Path.of("/workspace/catalog/vendor")))
+                panel.updateTools(project.getService(CoreToolsService::class.java), true, snapshot)
                 panel.updateApplications(apps, apps.first(), true)
                 panel.update("", snapshot, OriginalView())
                 for ((w, h) in listOf(1280 to 180, 1280 to 240, 1600 to 300, 1600 to 450, 1920 to 600, 520 to 240)) {

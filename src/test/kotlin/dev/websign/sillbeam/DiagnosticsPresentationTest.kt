@@ -86,6 +86,17 @@ class DiagnosticsPresentationTest {
         assertTrue(DiagnosticsPresentation.detail(finding).contains("App\\Internal\\VeryLongTechnicalClass"))
     }
 
+    @Test fun hoverUsesOnlyUnambiguousCoreModuleIds() {
+        val report = ReportParser.parse(javaClass.getResource("/reports/violations.json")!!.readText(), 1)
+        val finding = report.findings.single()
+        val module = report.modules.first { it.className == finding.context["module"] }
+        val unique = module.copy(id = "Billing")
+        assertTrue(DiagnosticsPresentation.tooltip(finding, listOf(unique)).contains(">Billing</span>"))
+        val ambiguous = listOf(unique, unique.copy(className = "Other"))
+        assertFalse(DiagnosticsPresentation.tooltip(finding, ambiguous).contains(">Billing</span>"))
+        assertTrue(DiagnosticsPresentation.tooltip(finding, ambiguous).contains(module.className + "</span>"))
+    }
+
     @Test fun nativeHoverWrapsVeryLongCoreIdentifiersWithoutGrowingBeyondThePopup() {
         val original = "Original Core message " + "VeryLongIdentifier".repeat(35)
         val finding = Finding("future.rule", "error", original, null, null, null)

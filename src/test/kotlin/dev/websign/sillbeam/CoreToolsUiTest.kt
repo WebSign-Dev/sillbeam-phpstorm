@@ -42,6 +42,16 @@ class CoreToolsUiTest : BasePlatformTestCase() {
         val large = editor.scroll.viewport.view.preferredSize
         assertTrue(large.width > fit.width)
         assertTrue(large.height > fit.height)
+        editor.zoom.selectedIndex = 0
+        editor.scroll.viewport.doLayout()
+        val small = editor.scroll.viewport.view.preferredSize
+        assertTrue("75% is narrower than the viewport", small.width < editor.scroll.viewport.extentSize.width)
+        assertEquals("Viewport must preserve zoom width instead of stretching the image", small.width, editor.scroll.viewport.view.width)
+        assertEquals("Viewport must preserve the SVG aspect ratio", small.height, editor.scroll.viewport.view.height)
+        editor.zoom.selectedIndex = 1
+        editor.scroll.setSize(800, 2000); editor.scroll.doLayout(); editor.scroll.viewport.doLayout()
+        assertTrue(editor.scroll.viewport.view.preferredSize.height < editor.scroll.viewport.extentSize.height)
+        assertEquals("A tall viewport must not stretch the graph vertically", editor.scroll.viewport.view.preferredSize, editor.scroll.viewport.view.size)
         assertFalse(editor.isModified)
     }
     fun testNativeStatusWidgetReportsArchitectureStateAndClickRunsCheck() {
@@ -54,6 +64,20 @@ class CoreToolsUiTest : BasePlatformTestCase() {
         assertNull(analysis.snapshots.current)
         analysis.cancel()
         assertEquals("Sillbeam: Architecture check cancelled", widget.getText())
+    }
+
+    fun testStatusWidgetPrioritizesIncompleteAnalysisOverUnavailablePaths() {
+        val analysis = project.getService(AnalysisService::class.java)
+        val report = CoreData.parseLive(LocalProcess.Output(1, javaClass.getResource("/core-data/live.de.json")!!.readText(), ""), "de")
+        val error = CoreExportError("export.path_unavailable", "references", "warning", null, emptyMap(), emptyMap())
+        val incomplete = report.copy(complete = false, coreData = report.coreData!!.copy(errors = listOf(error)))
+        analysis.snapshots.publish(analysis.snapshots.invalidate(), incomplete, emptyMap())
+        val widget = SillbeamStatusWidget(project)
+        Disposer.register(testRootDisposable, widget)
+        assertEquals("Sillbeam: Architecture analysis unavailable", widget.getText())
+        analysis.snapshots.publish(analysis.snapshots.invalidate(), incomplete.copy(complete = true), emptyMap())
+        assertEquals("Sillbeam: Architecture violations at last check", widget.getText())
+        analysis.cancel()
     }
 
     fun testDoctorSelectionIsIdempotentAndDoesNotStealArchitectureViewOnUpdates() {

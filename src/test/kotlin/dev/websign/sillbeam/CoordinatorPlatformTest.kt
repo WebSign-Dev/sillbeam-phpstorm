@@ -107,7 +107,7 @@ os.execv(${JsonPrimitive(php.toString())}, [${JsonPrimitive(php.toString())}] + 
         service.requestOriginalDiagnostics()
         awaitCondition("Corrected original CLI") { service.originalDiagnostics.view.phase == OriginalPhase.READY }
         assertTrue(service.originalDiagnostics.view.text.contains("Architecture valid"))
-        settings.saveAfterPause = true
+        settings.liveMode = true; settings.saveAfterPause = true
         val priorCalls = Files.readAllLines(calls).size
         Files.writeString(root.resolve("slow.txt"), "delay test interpreter")
         service.request()

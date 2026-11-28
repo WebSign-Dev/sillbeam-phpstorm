@@ -13,10 +13,12 @@ class SillbeamSettings : PersistentStateComponent<SillbeamSettings> {
     var activeApplication = ""
     var applicationRoot = ""
     var automatic = true
+    var onSave = true
+    var liveMode = false
     var saveAfterPause = false
     var debounceMs = 800
     var phpExecutable = ""
-    var timeoutSeconds = 30
+    var timeoutSeconds = 60
     /** auto follows the IDE locale; de/en explicitly select Core diagnosis language. */
     var language = "auto"
     override fun getState() = this
@@ -24,9 +26,11 @@ class SillbeamSettings : PersistentStateComponent<SillbeamSettings> {
 }
 class SillbeamConfigurable(private val project: Project) : Configurable {
     private val automatic = JCheckBox(SillbeamBundle.message("settings.automatic"))
+    private val onSave = JCheckBox(SillbeamBundle.message("settings.onSave"))
+    private val liveMode = JCheckBox(SillbeamBundle.message("settings.liveMode"))
     private val mode = JCheckBox(SillbeamBundle.message("settings.save"))
     private val debounce = JSpinner(SpinnerNumberModel(800, 100, 10000, 100))
-    private val timeout = JSpinner(SpinnerNumberModel(30, 1, 600, 1))
+    private val timeout = JSpinner(SpinnerNumberModel(60, 1, 600, 1))
     private val php = JTextField(36)
     private val application = JComboBox<String>()
     private val applicationRoot = JTextField(36)
@@ -37,7 +41,7 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
         layout = BoxLayout(this, BoxLayout.Y_AXIS)
         add(JLabel(SillbeamBundle.message("settings.application"))); add(application)
         add(JLabel(SillbeamBundle.message("settings.application.root"))); add(applicationRoot)
-        add(automatic); add(mode)
+        add(automatic); add(onSave); add(liveMode); add(mode)
         add(JLabel(SillbeamBundle.message("settings.manual")))
         add(JLabel(SillbeamBundle.message("settings.debounce"))); add(debounce)
         add(JLabel(SillbeamBundle.message("settings.timeout"))); add(timeout)
@@ -47,7 +51,7 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
         reset()
     }
     override fun isModified(): Boolean = settings().let {
-        automatic.isSelected != it.automatic || mode.isSelected != it.saveAfterPause || debounce.value != it.debounceMs || timeout.value != it.timeoutSeconds || php.text.trim() != it.phpExecutable || language.selectedItem != it.language || application.selectedItem != it.activeApplication || applicationRoot.text.trim() != it.applicationRoot
+        onSave.isSelected != it.onSave || liveMode.isSelected != it.liveMode || automatic.isSelected != it.automatic || mode.isSelected != it.saveAfterPause || debounce.value != it.debounceMs || timeout.value != it.timeoutSeconds || php.text.trim() != it.phpExecutable || language.selectedItem != it.language || application.selectedItem != it.activeApplication || applicationRoot.text.trim() != it.applicationRoot
     }
     override fun apply() {
         val path = php.text.trim()
@@ -55,6 +59,8 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
             throw ConfigurationException(SillbeamBundle.message("settings.invalid"))
         settings().apply {
             this.automatic = this@SillbeamConfigurable.automatic.isSelected
+            onSave = this@SillbeamConfigurable.onSave.isSelected
+            liveMode = this@SillbeamConfigurable.liveMode.isSelected
             saveAfterPause = mode.isSelected; debounceMs = debounce.value as Int
             timeoutSeconds = timeout.value as Int; phpExecutable = path
             language = this@SillbeamConfigurable.language.selectedItem as String
@@ -68,6 +74,7 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
         (listOf("") + project.getService(AnalysisService::class.java).applications.map { app -> app.root.toString() } + listOf(it.activeApplication)).distinct().forEach(application::addItem)
         application.selectedItem = it.activeApplication
         applicationRoot.text = it.applicationRoot
+        onSave.isSelected = it.onSave; liveMode.isSelected = it.liveMode
         automatic.isSelected = it.automatic; mode.isSelected = it.saveAfterPause
         debounce.value = it.debounceMs.coerceIn(100, 10000); timeout.value = it.timeoutSeconds.coerceIn(1, 600); php.text = it.phpExecutable
         language.selectedItem = it.language.takeIf { value -> value in setOf("auto", "de", "en") } ?: "auto"

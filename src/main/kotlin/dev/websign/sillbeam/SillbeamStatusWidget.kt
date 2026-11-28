@@ -28,7 +28,7 @@ class SillbeamStatusWidget(private val project: Project) : StatusBarWidget, Stat
     override fun getText(): String {
         val analysis = project.getService(AnalysisService::class.java)
         val snapshot = analysis.snapshots.current
-        val label = if (snapshot?.report?.coreData?.errors?.any { it.code == "export.path_unavailable" } == true)
+        val label = if (snapshot?.report?.complete == true && snapshot.report.coreData?.errors?.any { it.code == "export.path_unavailable" } == true)
             SillbeamBundle.message(if (snapshot.report.valid) "tools.status.last.valid" else "tools.status.last.violations")
         else ArchitecturePresentation.from(if (snapshot == null) analysis.status else "", snapshot).title
         return "Sillbeam: $label"
