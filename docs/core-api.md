@@ -1,5 +1,7 @@
 # Core API integration
 
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
+
 The Kotlin adapter follows `sillbeam-for-vs-code`'s `CoreData.ts`, `CoreCliClient.ts` and `ReportParser.ts`. Core owns architecture verdicts, classifications, associations, translations and resolution steps. The plugin validates transport contracts and maps verified locations into existing editor findings.
 
 Core 0.3.x runs `sillbeam:architecture --format=json` directly, without probing an unknown Symfony command. Stable newer versions and the designated `dev-v0.4.x` / `dev-dev-v0.4.x` branch require `sillbeam:api:capabilities --format=json`, then `sillbeam:api --profile=live --locale=… --schema-version=1`. Capabilities or API failures stop the run; there is no legacy fallback. Console calls are noninteractive and colorless. stdout and stderr share a 16 MiB byte budget.
@@ -16,4 +18,4 @@ Regression fixtures in `src/test/resources/core-data` are byte-identical to Core
 
 Verification: `./gradlew test buildPlugin` with JDK 25 and PhpStorm 2026.2.3 (or the equivalent `-PlocalIde=...`). Live v1 regression tests use official recorded responses through a test executable; an interactive Live v1 IDE smoke test is separate from these automated checks.
 
-Validated on 2026-11-27: 82 tests, zero failures, errors or skips; `test buildPlugin` succeeded with cached PhpStorm 2026.2.3 and JBR 25. Build log: `build/logs/core-api-final.log` (ignored build output). Plugin archive: `build/distributions/sillbeam-phpstorm-0.1.5.zip`. `git diff --check` passed; independent read-only code review found no actionable correctness issues.
+Validated on 2026-11-27: 82 tests, zero failures, errors or skips; `test buildPlugin` succeeded with cached PhpStorm 2026.2.3 and JBR 25. Build log: `build/logs/core-api-final.log` (ignored build output). Plugin archive: `build/distributions/sillbeam-phpstorm-0.1.0.zip`. `git diff --check` passed; independent read-only code review found no actionable correctness issues.

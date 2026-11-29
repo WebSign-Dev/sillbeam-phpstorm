@@ -1,15 +1,15 @@
-# Sillbeam for PhpStorm 0.1.6
+# Sillbeam for PhpStorm 0.1.0
 
 Standardposition ist die linke Sidebar. Bereits gespeicherte Fensterpositionen bleiben erhalten. Status, Metriken, Aktionen, Diagnosen und einklappbare „Reported Locations“ stehen dort untereinander, auch bei 250 Pixeln Breite. Graph ist direkt erreichbar. Manuell nach unten verschobene Fenster behalten ihre horizontale Darstellung. Siehe [Sidebar-Prüfung](docs/vertical-sidebar-layout.md).
 
 Aktueller lokaler UI-Stand: [Kompaktes adaptives Tool Window](docs/compact-tool-window.md) mit kompakter Navigation „Diagnosen | Fundstellen“, visuell umfließendem Originaltext, expliziter Detailansicht sowie deutscher/englischer Bedienoberfläche. Core-Diagnosetext bleibt unverändert.
 
-**0.1.6: Linke Standard-Sidebar, adaptives schmales Layout und abgesicherte Editor-Integration.**
-[Locations und Hover: Änderungen und Prüfung](docs/locations-hover.md). Enthält außerdem die Theme-/Schrift-/Control-Anpassungen aus 0.1.4.
+**0.1.0: Linke Standard-Sidebar, adaptives schmales Layout und abgesicherte Editor-Integration.**
+[Locations und Hover: Änderungen und Prüfung](docs/locations-hover.md). Enthält außerdem die bestehenden Theme-, Schrift- und Control-Anpassungen.
 
-[UI-Anpassungen und Prüfgrenzen](docs/ui-polish.md). Das Branding aus [0.1.3](docs/branding.md) bleibt erhalten: Das Tool Window heißt „Sillbeam“ und verwendet das originale Logo. Nach Installation PhpStorm neu starten.
+[UI-Anpassungen und Prüfgrenzen](docs/ui-polish.md). Das [Branding](docs/branding.md) bleibt erhalten: Das Tool Window heißt „Sillbeam“ und verwendet das originale Logo. Nach Installation PhpStorm neu starten.
 
-Aktuelle UI-Struktur, Core-Vergleich und Prüfgrenzen: [Zentrale lesbare Core-Ansicht](docs/readable-core-view.md). Frühere technische Umsetzung: [CLI-Diagnosen 0.1.1](docs/cli-diagnostics.md).
+Aktuelle UI-Struktur, Core-Vergleich und Prüfgrenzen: [Zentrale lesbare Core-Ansicht](docs/readable-core-view.md). Frühere technische Umsetzung: [CLI-Diagnosen](docs/cli-diagnostics.md).
 
 Lokales Kotlin-Plugin für **Sillbeam Core ab v0.3.0** (`websign-dev/sillbeam-core`, Namespace `Sillbeam\Core\`). Das Plugin installiert oder verändert Core nicht. Die Integrationstest-Fixture verwendet Core v0.3.0; neuere Versionen werden zugelassen, solange sie die verwendete CLI und JSON-Schema 1 bereitstellen. Status und Nachweise stehen in [docs/verification.md](docs/verification.md).
 
@@ -53,13 +53,13 @@ Optional kann statt des Downloads der Ziel-IDE eine lokal installierte **passend
 
 `localIde` ist eine Build-Option und kein fester benutzerspezifischer Pfad. Die Tests benötigen lokales PHP 8.4+ im PATH und die Composer-Fixture. Der normale Plugin-Betrieb verwendet bevorzugt den in PhpStorm gewählten **lokalen** PHP-Interpreter; ein absolutes Executable in Settings → Sillbeam überschreibt ihn ausdrücklich. Remote-/Docker-Interpreter werden nicht ausgeführt.
 
-Die ZIP entsteht unter `build/distributions/sillbeam-phpstorm-0.1.6.zip`. `runIde` startet eine separate Sandbox. Der Wrapper mit Unix- und Windows-Startskripten und Wrapper-JAR ist enthalten.
+Die ZIP entsteht unter `build/distributions/sillbeam-phpstorm-0.1.0.zip`. `runIde` startet eine separate Sandbox. Der Wrapper mit Unix- und Windows-Startskripten und Wrapper-JAR ist enthalten.
 
 ## Installation
 
 1. PhpStorm 2026.2 öffnen.
 2. **Settings → Plugins → Zahnrad → Install Plugin from Disk**.
-3. `build/distributions/sillbeam-phpstorm-0.1.6.zip` auswählen und gegebenenfalls IDE neu starten.
+3. `build/distributions/sillbeam-phpstorm-0.1.0.zip` auswählen und gegebenenfalls IDE neu starten.
 4. Ein lokales Symfony-Projekt mit installiertem Core v0.3.0 oder höher öffnen.
 5. Lokalen PHP-Interpreter konfigurieren oder in **Settings → Sillbeam** ein PHP-Executable angeben.
 6. **View → Tool Windows → Sillbeam** öffnen.

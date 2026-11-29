@@ -1,5 +1,7 @@
 # Native Core tools
 
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
+
 The functional reference is VS Code's `src/extension.ts`, `src/views/GraphView.ts` and `docs/reference/doctor-report.schema.json`. Core remains the only authority for checks, module output, graph layout and exit verdicts. Core and VS Code are unchanged.
 
 - Doctor runs `sillbeam:doctor --format=json`, validates the identical official `doctor-report.schema.json`, checks process/report exit agreement and displays every summary count, check, repeated check identity, multiline detail and error. Loading, error and cancellation are independent of Graph and inspection.
@@ -19,4 +21,4 @@ Regression coverage includes official Doctor schema/exit invariants and repeated
 
 Run `test buildPlugin` with the existing local PhpStorm 2026.2.3 SDK and JBR. Final logs are stored in `build/logs/tools-final.log`. Native popup placement, an installed status bar, live theme switching and monitor-specific HiDPI behavior still require an interactive IDE smoke test; headless tests do not establish those results.
 
-Validation on 2026-11-27: `test buildPlugin` succeeded, **119 tests**, zero failures/errors/skips. `git diff --check` passed. The plugin ZIP contains the native editor provider, status widget and official Doctor schema. A read-only review identified SVG dimension bypasses and a deferred document-ownership race; both were corrected before the successful final run. Artifact: `build/distributions/sillbeam-phpstorm-0.1.5.zip`. No commit or push.
+Validation on 2026-11-27: `test buildPlugin` succeeded, **119 tests**, zero failures/errors/skips. `git diff --check` passed. The plugin ZIP contains the native editor provider, status widget and official Doctor schema. A read-only review identified SVG dimension bypasses and a deferred document-ownership race; both were corrected before the successful final run. Artifact: `build/distributions/sillbeam-phpstorm-0.1.0.zip`. No commit or push.

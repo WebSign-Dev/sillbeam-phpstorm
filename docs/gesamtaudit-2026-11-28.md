@@ -1,10 +1,12 @@
 # Technisches Gesamtaudit zur Freigabe von PhpStorm v0.1.0
 
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
+
 **Entscheidung: NO-GO für die beantragte Freigabe.** Der tatsächliche Core-Release v0.4.0 konnte nicht beschafft und geprüft werden. Auch die vollständige Bedienung des installierten Plugins in einem geöffneten PhpStorm-Projekt ist nicht nachgewiesen. Die folgenden Ergebnisse sind für die geprüften Stände verwertbar.
 
 ## Vergleichsstände
 
-PhpStorm-Branch `prototyp`, Basis `703fb6f` plus lokale Auditkorrekturen, Plugin-Version weiterhin 0.1.5. Referenz ist das lokale VSIX v0.1.0 mit SHA-256 `ef4100b61815bd0ad59f9b26ce90f1c95f9651918565af3859364b547a9b2021`. Das enthaltene JavaScript stimmt bytegenau mit dem lokalen Build im Referenzcheckout auf `c090577` überein. Ein GitHub-Tag v0.1.0 ließ sich nicht auflösen. Zielplattform: Linux, PhpStorm 2026.2.3, PS-262.10968.76, JBR 25.
+PhpStorm-Branch `prototyp`, Basis `703fb6f` plus lokale Auditkorrekturen, Plugin-Version weiterhin 0.1.0. Referenz ist das lokale VSIX v0.1.0 mit SHA-256 `ef4100b61815bd0ad59f9b26ce90f1c95f9651918565af3859364b547a9b2021`. Das enthaltene JavaScript stimmt bytegenau mit dem lokalen Build im Referenzcheckout auf `c090577` überein. Ein GitHub-Tag v0.1.0 ließ sich nicht auflösen. Zielplattform: Linux, PhpStorm 2026.2.3, PS-262.10968.76, JBR 25.
 
 | Referenzfunktion | Ergebnis in PhpStorm und Prüfart |
 |---|---|
@@ -24,7 +26,7 @@ PhpStorm-Branch `prototyp`, Basis `703fb6f` plus lokale Auditkorrekturen, Plugin
 - 45 CLI-Aufrufe über gültige Architektur, fehlende Modulabhängigkeit und PHP-Syntaxfehler. Zusätzlich 24 Adapterprüfungen und sechs Prozesspipelines mit zusammen neun Architektur-/API-Aufrufen und sechs PHP-Versionsabfragen. Legacy verwendete einen Architekturaufruf, Live ausschließlich Capabilities und Export. Doctor meldete für die minimale Fixture sechs Prüfungen und Exit 2. Ein zusätzlicher realer Exit-3-Fall wurde anschließend erfolgreich geprüft, siehe Endergebnisse. Einzelprotokolle liegen in `build/reports/core-api-real-audit/`.
 - Sicherheitsprüfung über Codevergleich und defensive Regressionen: Trust-Gate vor Prozessstart, Argumentlisten ohne Shell, generationsgebundene Veröffentlichung, Ausgabegrenze 16 MiB, Pfad- und Symlinkprüfung sowie Aufräumen temporärer Dateien. Die native SVG-Darstellung erfordert explizite Maße und begrenzt Raster auf 16 Megapixel. Große oder relative SVG-Formate können deshalb von der VS-Code-Darstellung abweichen.
 - Folgeprüfungen des Fingerprints lesen identische Bytes und behalten keinen zweiten vollständigen PHP-Textbestand. Die Ausgangsaufnahme hält die PHP-Texte weiter für den Editor. Es liegt kein belastbarer Großprojekt- oder Dauerlastnachweis vor.
-- Das gepackte Plugin wurde aus einem separaten Profil auf einem virtuellen X-Display geladen. Das IDE-Log enthält `Loaded custom plugins: Sillbeam (0.1.5)`. Sichtbar nachgewiesen ist der Startbildschirm. Installationsdialog, Popup-Fokus, Bedienung eines kompletten Projekts und physischer Monitorwechsel bleiben offen. Der Plattformtest erzeugt und prüft den nativen Graph-Editor separat, da der Test-EditorManager nur Texteditoren öffnet. Windows und macOS wurden nicht ausgeführt.
+- Das gepackte Plugin wurde aus einem separaten Profil auf einem virtuellen X-Display geladen. Das IDE-Log enthält `Loaded custom plugins: Sillbeam (0.1.0)`. Sichtbar nachgewiesen ist der Startbildschirm. Installationsdialog, Popup-Fokus, Bedienung eines kompletten Projekts und physischer Monitorwechsel bleiben offen. Der Plattformtest erzeugt und prüft den nativen Graph-Editor separat, da der Test-EditorManager nur Texteditoren öffnet. Windows und macOS wurden nicht ausgeführt.
 
 ## Paket und Upgrade
 

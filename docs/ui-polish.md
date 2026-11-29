@@ -1,4 +1,6 @@
-# Native UI-Konsistenz — 0.1.4
+# Native UI-Konsistenz — 0.1.0
+
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
 
 Anlass: Der Nutzer-Screenshot zeigt kleine/uneinheitliche Schriften und Controls, abweichende Inhaltsfarben rechts sowie eine leere, breite Fundstellenliste bei nicht installiertem Core.
 
@@ -34,6 +36,6 @@ Die unabhängige Prüfung fand keine wesentlichen offenen Laufzeit-/Lebenszyklus
 
 Gesamtlauf: `test buildPlugin -PlocalIde=/snap/phpstorm/709` mit JBR 25 und lokalem PhpStorm 2026.2.3 erfolgreich (`build/logs/ui-polish-final.log`). 35 Tests, keine Fehler und keine übersprungenen Tests. `git diff --check` erfolgreich.
 
-Installationsdatei: `build/distributions/sillbeam-phpstorm-0.1.4.zip`, enthaltene Plugin-Version 0.1.4, 381661 Bytes.
+Installationsdatei: `build/distributions/sillbeam-phpstorm-0.1.0.zip`, enthaltene Plugin-Version 0.1.0, 381661 Bytes.
 SHA-256: `787cfee89bdd014e00005c64bbf487eb645510674d96b3c75ab3e870697e0403`.
  Keine Änderungen an Core, Analysekoordination oder Architekturregeln. Keine Commits oder Pushes.

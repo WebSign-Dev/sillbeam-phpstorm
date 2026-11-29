@@ -1,6 +1,8 @@
 # Sillbeam: korrigierte kompakte Oberfläche
 
-Stand: 30.10.2026. Dieser Stand ersetzt die erste UI-Überarbeitung. Branch `prototyp`, Plugin-Version 0.1.5 und Core-Mindestversion 0.3.0 bleiben unverändert.
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
+
+Stand: 30.10.2026. Dieser Stand ersetzt die erste UI-Überarbeitung. Branch `prototyp`, Plugin-Version 0.1.0 und Core-Mindestversion 0.3.0 bleiben unverändert.
 
 ## Ursache der bisherigen Flächenverschwendung
 

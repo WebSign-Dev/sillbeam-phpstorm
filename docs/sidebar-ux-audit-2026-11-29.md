@@ -1,5 +1,7 @@
 # Sidebar- und Editor-Audit vom 29.11.2026
 
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
+
 Gezielte Nachprüfung auf Branch `prototyp` mit tatsächlich geöffnetem PhpStorm PS-263.7307.352 und Sillbeam für VS Code 0.1.0. Bedienung und Screenshots erfolgten mit Java Robot auf einem isolierten X11-Display (1600×1000). Die Symfony-Testkopien verwenden den vorhandenen Core dev-v0.4.x und denselben echten `code.undeclared_dependency`-Verstoß zwischen zwei Modulen. Für die Koexistenzprüfung erhielt die PhpStorm-Kopie zusätzlich eine falsche PHP-Rückgabe; diese erzeugt ausschließlich einen nativen PHP-Hinweis. Core, VS Code und API-Verträge wurden nicht verändert.
 
 ## Vergleich und Korrekturen
@@ -28,7 +30,7 @@ Screenshots unter `build/sidebar-audit/`:
 - `31-locations-editor-hover.png`, `32-solution-navigation.png`: Navigation aus dem Editor von Fundstellen zur Core-Lösung.
 - `29-vscode-solution.png`, `30-vscode-resolution.png`: laufende VS-Code-Referenz mit demselben Core-Verstoß und Lösungstext.
 
-129 Tests, keine Fehler oder Skips; `test buildPlugin` erfolgreich. Protokoll: `build/logs/sidebar-editor-verified.log`. Der vorhandene Einstellungs-Suchindex wurde wiederverwendet (`-x buildSearchableOptions`); es wurden keine Einstellungen ergänzt. Paket: `build/distributions/sillbeam-phpstorm-0.1.5.zip`.
+129 Tests, keine Fehler oder Skips; `test buildPlugin` erfolgreich. Protokoll: `build/logs/sidebar-editor-verified.log`. Der vorhandene Einstellungs-Suchindex wurde wiederverwendet (`-x buildSearchableOptions`); es wurden keine Einstellungen ergänzt. Paket: `build/distributions/sillbeam-phpstorm-0.1.0.zip`.
 
 Plugin Verifier 1.411: **Compatible** für PS-262.10968.76 und PS-263.7307.352. Weiterhin 8/10 deprecated, jeweils 6 experimental und 2 internal API-Verwendungen. Protokoll: `build/logs/sidebar-ux-verifier.log`, Details: `build/reports/sidebar-ux-verifier/`.
 

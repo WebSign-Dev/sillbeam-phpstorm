@@ -1,5 +1,7 @@
 # Vertikale Sidebar
 
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
+
 Die tatsächliche VS-Code-Oberfläche mit Sillbeam 0.1.0 wurde am 29.11.2026 geöffnet und als Referenz verwendet: Status/Metriken und Aktionen vor den Core-Diagnosen, Fundstellen als eigener darunterliegender Bereich. Die PhpStorm-Umsetzung verwendet weiterhin native JetBrains-/Swing-Komponenten und die bestehenden Core-Präsentationsmodelle.
 
 Die tatsächliche Tool-Window-Position entscheidet über die Anordnung. Links/rechts bleiben Diagnosen und Reported Locations vertikal, auch bei 600 Pixeln Breite. Ein vertikaler nativer Splitter erlaubt die Flächenverteilung. Die Fundstellen sind unabhängig einklappbar; Überschrift und Core-Anzahl bleiben sichtbar. Auch ein leerer oder gerade invalidierter Snapshot behält diesen Bereich mit explizitem Leerzustand. Die bestehende horizontale Darstellung bei manueller Positionierung oben/unten bleibt erhalten.
@@ -23,7 +25,7 @@ Evidenz unter `build/vertical-sidebar-audit/`:
 
 130 Tests erfolgreich, keine Fehler oder Skips. Der neue Regressionstest schlug vor der Umsetzung bei 250 Pixeln fehl, weil Reported Locations nicht mehr mit dem Panel verbunden waren. Er prüft jetzt alle vier Breiten, vertikale Anordnung, sichtbare Aktionen, Ein-/Ausklappen, Doctor, Snapshot-Invalidierung und Wechsel zur horizontalen Darstellung und zurück. Die bestehenden Layout-, Theme-, HiDPI-, Sprach-, Editor- und Lifecycle-Tests liefen ebenfalls durch.
 
-Test/Build-Protokoll: `build/logs/vertical-sidebar-package.log`. Installationsdatei: `build/distributions/sillbeam-phpstorm-0.1.6.zip`. Der unveränderte Einstellungs-Suchindex wurde beim Build wiederverwendet (`-x buildSearchableOptions`).
+Test/Build-Protokoll: `build/logs/vertical-sidebar-package.log`. Installationsdatei: `build/distributions/sillbeam-phpstorm-0.1.0.zip`. Der unveränderte Einstellungs-Suchindex wurde beim Build wiederverwendet (`-x buildSearchableOptions`).
 
 Plugin Verifier 1.411 meldet für das endgültige Paket **Compatible** auf PS-262.10968.76 und PS-263.7307.352. Es bleiben 8/10 deprecated, jeweils 6 experimental und 2 internal API-Verwendungen. Protokoll: `build/logs/vertical-sidebar-package-verifier.log`.
 

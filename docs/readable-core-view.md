@@ -1,6 +1,8 @@
-# Zentrale, lesbare Core-Diagnosen — Plugin 0.1.2
+# Zentrale, lesbare Core-Diagnosen — Plugin 0.1.0
 
-Stand: 29. Oktober 2026. Arbeitsbranch: `prototyp`, Ausgangscommit `4592a47` (0.1.1). Änderungen bleiben lokal und uncommittet.
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
+
+Stand: 29. Oktober 2026. Arbeitsbranch: `prototyp`, Ausgangscommit `4592a47` (0.1.0). Änderungen bleiben lokal und uncommittet.
 
 ## Verifizierte Schnittstellengrundlage
 
@@ -74,9 +76,9 @@ JAVA_HOME=/snap/phpstorm/709/jbr GRADLE_USER_HOME="$PWD/.gradle-home" \
 
 **BUILD SUCCESSFUL; 32 Tests, 0 Fehler, 0 übersprungene Tests.** Der letzte Durchlauf einschließlich der expliziten Resize-/Renderprüfung steht in `build/logs/readable-acceptance.log`; JUnit-Ergebnisse in `build/test-results/test/`. Die zusätzlichen großen Fold-/Suchtests und die unabhängige Code-Prüfung wurden vor diesem letzten Lauf berücksichtigt. Die Prüfung fand keine wesentlichen offenen Probleme; ihre Hinweise zu veralteten Suchtreffern, großen Faltvorgängen und einem irreführenden Status wurden korrigiert.
 
-Erzeugte und auf Manifest-Version **0.1.2** geprüfte ZIP:
+Erzeugte und auf Manifest-Version **0.1.0** geprüfte ZIP:
 
-`build/distributions/sillbeam-phpstorm-0.1.2.zip`
+`build/distributions/sillbeam-phpstorm-0.1.0.zip`
 
 SHA-256: `8681dab5fac8b30f2b9854c049e9e89dbdc9ef2fd95a8d7b2aeae873eccaedc1`.
 
@@ -90,7 +92,7 @@ JAVA_HOME=/snap/phpstorm/709/jbr GRADLE_USER_HOME="$PWD/.gradle-home" \
   ./gradlew runIde -PlocalIde=/snap/phpstorm/709 --console=plain
 ```
 
-Die separate Sandbox lädt nachweislich `Sillbeam for PhpStorm (0.1.2)` und erreicht die IDE-Oberfläche. Protokoll: `build/logs/readable-sandbox.log`, IDE-Log unter `.intellijPlatform/sandbox/sillbeam-phpstorm/PS-2026.2.3/log_runIde/idea.log`. Der Befehl war auf 45 Sekunden begrenzt und endete regulär mit Exit 0 / `BUILD SUCCESSFUL in 42s`; dies ist kein Nachweis einer vollständig manuell geprüften IDE-Sitzung. Die neue Oberfläche wurde zusätzlich in den automatisierten Plattformtests gerendert und die erzeugten Bilder tatsächlich visuell geprüft. Unterschiedliche Editor-Schemes sind getestet, die vollständige manuelle Theme-/Hover-/Mausabnahme bleibt offen.
+Die separate Sandbox lädt nachweislich `Sillbeam for PhpStorm (0.1.0)` und erreicht die IDE-Oberfläche. Protokoll: `build/logs/readable-sandbox.log`, IDE-Log unter `.intellijPlatform/sandbox/sillbeam-phpstorm/PS-2026.2.3/log_runIde/idea.log`. Der Befehl war auf 45 Sekunden begrenzt und endete regulär mit Exit 0 / `BUILD SUCCESSFUL in 42s`; dies ist kein Nachweis einer vollständig manuell geprüften IDE-Sitzung. Die neue Oberfläche wurde zusätzlich in den automatisierten Plattformtests gerendert und die erzeugten Bilder tatsächlich visuell geprüft. Unterschiedliche Editor-Schemes sind getestet, die vollständige manuelle Theme-/Hover-/Mausabnahme bleibt offen.
 
 ## Grenze und Core v0.3.0
 

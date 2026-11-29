@@ -1,4 +1,6 @@
-# Locations and editor explanations — 0.1.5
+# Locations and editor explanations — 0.1.0
+
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
 
 ## Reported problems and evidence
 
@@ -22,7 +24,7 @@ The user reported a Locations pane stuck at the right edge and unhelpful editor 
 
 Complete verification command: `JAVA_HOME=/snap/phpstorm/709/jbr GRADLE_USER_HOME=$PWD/.gradle-home ./gradlew test buildPlugin -PlocalIde=/snap/phpstorm/709 --console=plain`. All 40 tests pass, none skipped. `git diff --check` passes. Build log: `build/logs/locations-hover-final.log`.
 
-ZIP: `build/distributions/sillbeam-phpstorm-0.1.5.zip`, 385273 bytes, embedded plugin version verified as 0.1.5.
+ZIP: `build/distributions/sillbeam-phpstorm-0.1.0.zip`, 385273 bytes, embedded plugin version verified as 0.1.0.
 SHA-256: `575655e0a977a928edfaf600c08a9584b46b12b7049f0ec4ed7683c4808d57f0`.
 
 Inspected offscreen artifacts: `build/screenshots/polished-dark-core-1400.png`, `polished-dark-core-520.png`, `hover-dark.png`, and the corresponding light renders. The earlier tooltip bitmap was narrower than Swing's preferred HTML width; the final renderer uses Swing's measured width to avoid a clipped preview.

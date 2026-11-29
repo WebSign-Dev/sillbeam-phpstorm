@@ -1,6 +1,8 @@
 # CLI-konforme Diagnosedarstellung — 29. Oktober 2026
 
-> Stand des Vorgänger-Builds 0.1.1. Die aktuelle erlaubte v0.2.0-Rückfalloberfläche in 0.1.2 ist in [readable-core-view.md](readable-core-view.md) beschrieben. Die Grenze einer semantischen nativen Gruppenzuordnung bleibt bestehen.
+> Plugin-Versionsangaben wurden auf 0.1.0 vereinheitlicht. Historische Prüfergebnisse, Größen, Hashes und Logauszüge beziehen sich weiterhin auf den damaligen Build, nicht auf das neu erzeugte Paket.
+
+> Stand des Vorgänger-Builds 0.1.0. Die aktuelle erlaubte v0.2.0-Rückfalloberfläche in 0.1.0 ist in [readable-core-view.md](readable-core-view.md) beschrieben. Die Grenze einer semantischen nativen Gruppenzuordnung bleibt bestehen.
 
 ## Umsetzung
 
