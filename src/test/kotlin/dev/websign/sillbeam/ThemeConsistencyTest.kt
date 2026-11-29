@@ -94,7 +94,8 @@ class ThemeConsistencyTest : BasePlatformTestCase() {
                         panel.dispatchEvent(java.awt.event.ComponentEvent(panel, java.awt.event.ComponentEvent.COMPONENT_RESIZED))
                         if (panel.locationsToggle.isSelected) panel.diagnosesToggle.doClick()
                         render(panel, "$name-core", width, height)
-                        assertTrue("Core must retain body height at ${width}x$height", panel.cliView.height >= height - JBUI.scale(100))
+                        val headerBudget = if (width < JBUI.scale(620) && height > width) 150 else 100
+                        assertTrue("Core must retain body height at ${width}x$height", panel.cliView.height >= height - JBUI.scale(headerBudget))
                         if (height <= JBUI.scale(300) || width < JBUI.scale(1000)) assertNull(panel.split.secondComponent)
                     }
                 }

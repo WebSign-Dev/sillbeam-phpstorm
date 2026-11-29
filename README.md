@@ -1,8 +1,10 @@
-# Sillbeam for PhpStorm 0.1.5
+# Sillbeam for PhpStorm 0.1.6
+
+Standardposition ist die linke Sidebar. Bereits gespeicherte Fensterpositionen bleiben erhalten. Schmale Sidebars verwenden einen mehrzeiligen Kopf; breite horizontale Fenster behalten ihre kompakte Anordnung.
 
 Aktueller lokaler UI-Stand: [Kompaktes adaptives Tool Window](docs/compact-tool-window.md) mit kompakter Navigation „Diagnosen | Fundstellen“, visuell umfließendem Originaltext, expliziter Detailansicht sowie deutscher/englischer Bedienoberfläche. Core-Diagnosetext bleibt unverändert.
 
-**0.1.5: Reparierte Locations-Trennkante und lesbare Fehlererklärung in Editor-Hover und Fundstellenauswahl.**
+**0.1.6: Linke Standard-Sidebar, adaptives schmales Layout und abgesicherte Editor-Integration.**
 [Locations und Hover: Änderungen und Prüfung](docs/locations-hover.md). Enthält außerdem die Theme-/Schrift-/Control-Anpassungen aus 0.1.4.
 
 [UI-Anpassungen und Prüfgrenzen](docs/ui-polish.md). Das Branding aus [0.1.3](docs/branding.md) bleibt erhalten: Das Tool Window heißt „Sillbeam“ und verwendet das originale Logo. Nach Installation PhpStorm neu starten.
@@ -51,13 +53,13 @@ Optional kann statt des Downloads der Ziel-IDE eine lokal installierte **passend
 
 `localIde` ist eine Build-Option und kein fester benutzerspezifischer Pfad. Die Tests benötigen lokales PHP 8.4+ im PATH und die Composer-Fixture. Der normale Plugin-Betrieb verwendet bevorzugt den in PhpStorm gewählten **lokalen** PHP-Interpreter; ein absolutes Executable in Settings → Sillbeam überschreibt ihn ausdrücklich. Remote-/Docker-Interpreter werden nicht ausgeführt.
 
-Die ZIP entsteht unter `build/distributions/sillbeam-phpstorm-0.1.5.zip`. `runIde` startet eine separate Sandbox. Der Wrapper mit Unix- und Windows-Startskripten und Wrapper-JAR ist enthalten.
+Die ZIP entsteht unter `build/distributions/sillbeam-phpstorm-0.1.6.zip`. `runIde` startet eine separate Sandbox. Der Wrapper mit Unix- und Windows-Startskripten und Wrapper-JAR ist enthalten.
 
 ## Installation
 
 1. PhpStorm 2026.2 öffnen.
 2. **Settings → Plugins → Zahnrad → Install Plugin from Disk**.
-3. `build/distributions/sillbeam-phpstorm-0.1.5.zip` auswählen und gegebenenfalls IDE neu starten.
+3. `build/distributions/sillbeam-phpstorm-0.1.6.zip` auswählen und gegebenenfalls IDE neu starten.
 4. Ein lokales Symfony-Projekt mit installiertem Core v0.3.0 oder höher öffnen.
 5. Lokalen PHP-Interpreter konfigurieren oder in **Settings → Sillbeam** ein PHP-Executable angeben.
 6. **View → Tool Windows → Sillbeam** öffnen.

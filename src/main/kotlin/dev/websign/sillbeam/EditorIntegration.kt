@@ -36,6 +36,11 @@ class SillbeamStartup : ProjectActivity {
 data class EditorInput(val path: Path, val text: String, val snapshot: Snapshot, val root: Path)
 data class EditorResult(val text: String, val findings: List<Finding>, val snapshot: Snapshot)
 class SillbeamAnnotator : ExternalAnnotator<EditorInput, EditorResult>() {
+    // The default overload suppresses annotators when the IDE already found errors.
+    // These findings are already verified by Core against the saved snapshot.
+    override fun collectInformation(file: PsiFile, editor: com.intellij.openapi.editor.Editor, hasErrors: Boolean): EditorInput? =
+        collectInformation(file)
+
     override fun collectInformation(file: PsiFile): EditorInput? {
         val virtual = file.virtualFile ?: return null
         if (!virtual.extension.equals("php", true)) return null

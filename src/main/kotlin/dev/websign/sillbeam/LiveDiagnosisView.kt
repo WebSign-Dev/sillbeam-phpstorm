@@ -115,7 +115,11 @@ class LiveDiagnosisView(
     }
     private fun fileRow(snapshot: Snapshot, parent: JPanel, path: String) {
         val row = JPanel(BorderLayout(JBUI.scale(8), 0)).apply { isOpaque = false; border = JBUI.Borders.empty(1, 0) }
-        val button = JButton(path, AllIcons.Actions.EditSource).apply {
+        val displayPath = path.replace('\\', '/')
+        val name = displayPath.substringAfterLast('/')
+        val parentPath = displayPath.substringBeforeLast('/', "")
+        val label = if (parentPath.isEmpty()) name else "$name — $parentPath"
+        val button = JButton(label, AllIcons.Actions.EditSource).apply {
             putClientProperty("html.disable", true)
             toolTipText = path; accessibleContext.accessibleName = text("live.open.named", path)
             isEnabled = false; SillbeamUi.control(this)

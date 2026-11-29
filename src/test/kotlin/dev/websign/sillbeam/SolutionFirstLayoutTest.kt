@@ -109,4 +109,29 @@ class SolutionFirstLayoutTest : BasePlatformTestCase() {
             assertTrue(title.width <= 520)
         }
     }
+    fun testSidebarControlsStayReachableAndWideLayoutRestores() {
+        val panel = ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, {}, {})
+        Disposer.register(testRootDisposable, panel)
+        val app = CoreApplication(Path.of("/workspace/billing"), "0.4.0", Path.of("/workspace/billing/vendor"))
+        val snapshot = Snapshot(report(), emptyMap(), 175)
+        panel.updateTools(project.getService(CoreToolsService::class.java), true, snapshot)
+        panel.updateApplications(listOf(app), app, true)
+        panel.update("", snapshot, OriginalView())
+        for (width in listOf(280, 320, 420, 520)) {
+            render(panel, "sidebar", width, 800)
+            assertTrue(panel.applicationBox.isVisible)
+            assertNull(panel.split.secondComponent)
+            for (control in listOf(panel.applicationBox, panel.reloadButton, panel.runButton, panel.overflowButton, panel.doctorToggle)) {
+                val point = SwingUtilities.convertPoint(control.parent, control.location, panel)
+                assertTrue("Control outside sidebar: $control at $point", point.x >= 0 && point.x + control.width <= width)
+                assertTrue(control.height > 0)
+            }
+            assertTrue(panel.liveView.height > 500)
+        }
+        render(panel, "sidebar-back-to-wide", 1600, 600)
+        assertNotNull(panel.split.secondComponent)
+        assertTrue(panel.applicationBox.isVisible)
+        assertTrue(panel.liveView.width > 500)
+    }
+
 }

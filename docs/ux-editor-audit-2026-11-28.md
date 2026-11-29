@@ -1,5 +1,7 @@
 # Praktischer UX- und Editor-Audit
 
+Nachprüfung mit linker Standardposition, schmaler Sidebar und erneutem praktischem Editorvergleich: [Sidebar- und Editor-Audit vom 29.11.2026](sidebar-ux-audit-2026-11-29.md).
+
 Geprüft am 28.11.2026 in tatsächlich geöffneten IDEs auf einem separaten grafischen X11-Display mit Java Robot. PhpStorm 2026.3.0.1 / PS-263.7307.352 und VS Code mit dem lokalen Sillbeam-VSIX 0.1.0 verwendeten dieselbe isolierte Symfony-Anwendung. Core dev-v0.4.x stammt aus der bereits installierten Anwendung. Die Testkopie enthält einen echten undeclared_dependency-Verstoß in Consumer.php. Core- und VS-Code-Quellen wurden lesend verwendet. Ausgangs- und Nachprüfungsbilder liegen unter build/ux-audit/.
 
 ## Beobachtete Schritte

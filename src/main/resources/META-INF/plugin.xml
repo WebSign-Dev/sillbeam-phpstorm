@@ -13,7 +13,7 @@
         <postStartupActivity implementation="dev.websign.sillbeam.SillbeamStartup"/>
         <externalAnnotator language="PHP" implementationClass="dev.websign.sillbeam.SillbeamAnnotator"/>
         <projectConfigurable instance="dev.websign.sillbeam.SillbeamConfigurable" displayName="Sillbeam" id="dev.websign.sillbeam.settings"/>
-        <toolWindow id="Sillbeam Problems" icon="/icons/toolWindowSillbeam.svg" anchor="bottom" factoryClass="dev.websign.sillbeam.ProblemsWindow"/>
+        <toolWindow id="Sillbeam Problems" icon="/icons/toolWindowSillbeam.svg" anchor="left" factoryClass="dev.websign.sillbeam.ProblemsWindow"/>
     </extensions>
     <actions>
         <action id="Sillbeam.RunArchitecture" class="dev.websign.sillbeam.RunArchitectureAction" icon="/icons/sillbeam.svg" text="Run Sillbeam Architecture Check" description="Run a full Core architecture analysis">

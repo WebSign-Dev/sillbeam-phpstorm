@@ -14,7 +14,7 @@ class DoctorPanel(run: () -> Unit, cancel: () -> Unit) : JPanel(BorderLayout()) 
     private val results = DiagnosisColumn()
     private var rendered: ToolState<DoctorReport>? = null
     init {
-        add(JPanel(FlowLayout(FlowLayout.LEADING)).apply { add(runButton); add(cancelButton); add(stateLabel) }, BorderLayout.NORTH)
+        add(JPanel(com.intellij.util.ui.WrapLayout(FlowLayout.LEADING)).apply { add(runButton); add(cancelButton); add(stateLabel) }, BorderLayout.NORTH)
         add(JBScrollPane(results).apply { border = JBUI.Borders.empty() }, BorderLayout.CENTER)
         update(ToolState(), false)
     }

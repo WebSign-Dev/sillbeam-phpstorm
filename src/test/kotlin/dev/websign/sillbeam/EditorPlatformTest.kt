@@ -20,7 +20,9 @@ class EditorPlatformTest : BasePlatformTestCase() {
         val report = ReportParser.parse(real.replace("__PROJECT__/src/Module/A/Consumer.php", psi.virtualFile.path).replace("__PROJECT__", root.toString()), 1)
         val token = service.snapshots.invalidate()
         service.snapshots.publish(token, report, mapOf(Path.of(psi.virtualFile.path) to text), application = CoreApplication(Path.of(psi.virtualFile.path).parent.parent.parent.parent, "0.3.0", Path.of("/unused/vendor")))
-        val input = SillbeamAnnotator().collectInformation(psi)
+        val annotator = SillbeamAnnotator()
+        assertNotNull("Existing IDE errors must not hide saved Core evidence", annotator.collectInformation(psi, myFixture.editor, true))
+        val input = annotator.collectInformation(psi)
         assertNotNull("Editor snapshot must match physical PHP contents; base=${project.basePath}", input)
         val mapped = SillbeamAnnotator().doAnnotate(input!!)
         assertEquals("Mapping: path=${input.path}, root=${input.root}, fs=${psi.virtualFile.fileSystem}, disk=${java.nio.file.Files.exists(input.path)}, findings=${report.findings}", 1, mapped.findings.size)
@@ -38,6 +40,7 @@ class EditorPlatformTest : BasePlatformTestCase() {
         com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction(project) { myFixture.editor.document.insertString(0, " ") }
         com.intellij.psi.PsiDocumentManager.getInstance(project).commitAllDocuments()
         assertNull(SillbeamAnnotator().collectInformation(psi))
+        assertNull(SillbeamAnnotator().collectInformation(psi, myFixture.editor, true))
     }
     fun testCoreSolutionNavigationIsBoundToTheCurrentSavedSnapshot() {
         val psi = myFixture.addFileToProject("src/Example.php", "<?php\n")

@@ -114,8 +114,10 @@ class ProblemsPanel(
     private val main = JPanel(BorderLayout())
     private val header = JPanel(BorderLayout(JBUI.scale(12), 0))
     private val titleRow = JPanel(BorderLayout(JBUI.scale(12), 0))
+    private var stackedHeader = false
+    private val applicationControls = JPanel(BorderLayout(JBUI.scale(4), 0)).apply { isOpaque = false }
     private val actions = JPanel(FlowLayout(FlowLayout.TRAILING, JBUI.scale(4), 0))
-    val navigation = JPanel(FlowLayout(FlowLayout.LEADING, JBUI.scale(4), 0))
+    val navigation = JPanel(com.intellij.util.ui.WrapLayout(FlowLayout.LEADING, JBUI.scale(4), 0))
     private val body = JPanel(BorderLayout())
     private val locationsBody = JPanel(BorderLayout())
     private val locationsFooter = JPanel(com.intellij.util.ui.WrapLayout(FlowLayout.LEADING, JBUI.scale(4), 0))
@@ -413,13 +415,38 @@ class ProblemsPanel(
         val hasFindings = !findingsModel.isEmpty
         if (!hasFindings) { locationsToggle.isSelected = false; diagnosesToggle.isSelected = !doctorToggle.isSelected; detailsToggle.isSelected = false }
         navigation.isVisible = hasFindings || toolsAvailable
+        val narrow = width < JBUI.scale(420) || width < JBUI.scale(620) && height > width
+        if (narrow != stackedHeader) {
+            stackedHeader = narrow
+            header.removeAll()
+            actions.removeAll()
+            applicationControls.removeAll()
+            titleRow.remove(summary)
+            if (narrow) {
+                applicationControls.add(applicationBox, BorderLayout.CENTER)
+                applicationControls.add(reloadButton, BorderLayout.EAST)
+                listOf(runButton, cancelButton, overflowButton).forEach(actions::add)
+                (actions.layout as FlowLayout).alignment = FlowLayout.LEADING
+                titleRow.add(summary, BorderLayout.SOUTH)
+                header.add(titleRow, BorderLayout.NORTH)
+                header.add(applicationControls, BorderLayout.CENTER)
+                header.add(actions, BorderLayout.SOUTH)
+            } else {
+                listOf(applicationBox, reloadButton, runButton, cancelButton, overflowButton).forEach(actions::add)
+                (actions.layout as FlowLayout).alignment = FlowLayout.TRAILING
+                titleRow.add(summary, BorderLayout.EAST)
+                header.add(titleRow, BorderLayout.CENTER)
+                header.add(actions, BorderLayout.EAST)
+            }
+        }
+        applicationControls.isVisible = applicationContext
         val lineHeight = getFontMetrics(SillbeamUi.font()).height
-        main.minimumSize = Dimension(JBUI.scale(520), lineHeight * 14)
+        main.minimumSize = Dimension(if (narrow) 0 else JBUI.scale(520), lineHeight * 14)
         val locationMinHeight = lineHeight * 13 + locationsHeader.preferredSize.height + locationsFooter.preferredSize.height + JBUI.scale(18)
-        locationsPane.minimumSize = Dimension(JBUI.scale(420), locationMinHeight)
+        locationsPane.minimumSize = Dimension(if (narrow) 0 else JBUI.scale(420), locationMinHeight)
         val chromeHeight = header.preferredSize.height + if (navigation.isVisible) navigation.preferredSize.height else 0
         val availableHeight = (height - chromeHeight).coerceAtLeast(0)
-        val canSplit = hasFindings && width >= main.minimumSize.width + locationsPane.minimumSize.width + split.dividerWidth &&
+        val canSplit = !narrow && hasFindings && width >= main.minimumSize.width + locationsPane.minimumSize.width + split.dividerWidth &&
             availableHeight >= maxOf(main.minimumSize.height, locationsPane.minimumSize.height)
         sidePaneToggle.isEnabled = canSplit
         val sideBySide = canSplit && sidePaneToggle.isSelected && !doctorToggle.isSelected
@@ -453,7 +480,7 @@ class ProblemsPanel(
         technicalToggle.isVisible = inlineDetails || detailsToggle.isSelected
         reloadButton.text = if (width >= JBUI.scale(900)) text("live.reload.short") else ""
         if (reloadButton.text.isNullOrEmpty()) SillbeamUi.compactControl(reloadButton) else SillbeamUi.control(reloadButton)
-        applicationBox.isVisible = applicationContext && applicationChoices.isNotEmpty() && width >= JBUI.scale(900)
+        applicationBox.isVisible = applicationContext && applicationChoices.isNotEmpty() && (narrow || width >= JBUI.scale(900))
         applicationBox.preferredSize = Dimension(JBUI.scale(190), maxOf(JBUI.scale(24), runButton.preferredSize.height))
         val compact = width < JBUI.scale(620)
         runButton.text = text(if (compact) "run.compact" else "run")
@@ -465,7 +492,7 @@ class ProblemsPanel(
         locationsToggle.accessibleContext.accessibleName = locationsToggle.text
         summary.text = lastSnapshot?.let(DiagnosticsPresentation::metrics) ?: ""
         val minimumTitle = minOf(statusTitle.preferredSize.width, JBUI.scale(300))
-        val availableMetrics = width - minimumTitle - actions.preferredSize.width - JBUI.scale(52)
+        val availableMetrics = if (narrow) width - JBUI.scale(32) else width - minimumTitle - actions.preferredSize.width - JBUI.scale(52)
         summary.isVisible = lastSnapshot != null && summary.preferredSize.width <= availableMetrics
         if (!summary.isVisible && lastSnapshot != null) {
             summary.text = text("finding.count", findingsModel.size())
