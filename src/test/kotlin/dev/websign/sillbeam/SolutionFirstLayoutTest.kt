@@ -134,4 +134,52 @@ class SolutionFirstLayoutTest : BasePlatformTestCase() {
         assertTrue(panel.liveView.width > 500)
     }
 
+    fun testReportedLocationsRemainAlongsideDiagnosesInNarrowSidebar() {
+        val panel = ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, {}, {})
+        Disposer.register(testRootDisposable, panel)
+        panel.setSidebarLayout(true)
+        panel.updateTools(project.getService(CoreToolsService::class.java), true)
+        panel.update("", Snapshot(report(), emptyMap(), 175), OriginalView())
+        for (width in listOf(250, 300, 400, 600)) {
+            render(panel, "vertical-locations", width, 800)
+            assertTrue("Reported Locations must remain attached at $width px", SwingUtilities.isDescendingFrom(panel.findingsList, panel))
+            assertTrue("Diagnoses remain attached", SwingUtilities.isDescendingFrom(panel.liveView, panel))
+            assertTrue(panel.sidebarSplit.isVertical)
+            assertNull(panel.split.secondComponent)
+            assertTrue(panel.findingsList.height > 0)
+            assertTrue(panel.liveView.height > 250)
+            val locations = SwingUtilities.convertPoint(panel.locationsDisclosure.parent, panel.locationsDisclosure.location, panel)
+            val diagnosis = SwingUtilities.convertPoint(panel.liveView.parent, panel.liveView.location, panel)
+            assertTrue("Locations below diagnoses", locations.y > diagnosis.y)
+            assertTrue(panel.graphButton.isVisible)
+            for (control in listOf(panel.runButton, panel.graphButton, panel.overflowButton, panel.doctorToggle)) {
+                val point = SwingUtilities.convertPoint(control.parent, control.location, panel)
+                assertTrue("Action outside $width px sidebar", point.x >= 0 && point.x + control.width <= width)
+                assertTrue(control.height > 0)
+            }
+            panel.locationsDisclosure.doClick()
+            render(panel, "collapsed-locations", width, 800)
+            assertFalse(SwingUtilities.isDescendingFrom(panel.findingsList, panel))
+            assertTrue(SwingUtilities.isDescendingFrom(panel.locationsDisclosure, panel))
+            panel.locationsDisclosure.doClick()
+            render(panel, "reopened-locations", width, 800)
+            assertTrue(SwingUtilities.isDescendingFrom(panel.findingsList, panel))
+        }
+        panel.setSidebarLayout(false)
+        render(panel, "manual-bottom", 1600, 600)
+        assertNotNull(panel.split.secondComponent)
+        assertFalse(panel.split.isVertical)
+        panel.setSidebarLayout(true)
+        render(panel, "back-to-left", 600, 800)
+        assertTrue(panel.sidebarSplit.isVertical)
+        assertTrue(SwingUtilities.isDescendingFrom(panel.findingsList, panel))
+        panel.doctorToggle.doClick()
+        render(panel, "sidebar-doctor", 300, 800)
+        assertTrue(SwingUtilities.isDescendingFrom(panel.findingsList, panel))
+        panel.update("Ready", null, OriginalView())
+        render(panel, "sidebar-stale", 250, 800)
+        assertEquals(0, panel.findingsModel.size())
+        assertTrue(SwingUtilities.isDescendingFrom(panel.locationsDisclosure, panel))
+    }
+
 }

@@ -60,6 +60,12 @@ class ProblemsPanel(
         addActionListener { reloadApplications() }
     }
     val liveView = LiveDiagnosisView({ owner, finding -> if (lastSnapshot === owner) navigate(finding) }, { owner, file -> if (lastSnapshot === owner) openDiagnosisFile(owner, file) })
+    private var sidebar = false
+    private var graphAction: () -> Unit = {}
+    val graphButton = JButton(text("tools.graph.short"), AllIcons.Toolwindows.ToolWindowHierarchy).apply {
+        isVisible = false
+        addActionListener { graphAction() }
+    }
     private var toolsAvailable = false
     private var toolsBusy = false
     private var runDoctor: () -> Unit = {}
@@ -69,6 +75,7 @@ class ProblemsPanel(
         isSelected = true; locationsToggle.isSelected = false; diagnosesToggle.isSelected = false; updateLocationsLayout(); showMainCard()
     } }
     private val toolsMenu = JMenu()
+    private var statusText = ""
     val statusTitle = JLabel()
     val summary = wrappedText(text("counts", 0, 0)).apply { rows = 1; lineWrap = false }
     val cliView = NativeCliView(project)
@@ -109,13 +116,25 @@ class ProblemsPanel(
     val emptySurface = JPanel(BorderLayout(0, JBUI.scale(8)))
     val emptyTitle = JLabel()
     val emptyMessage = wrappedText(text("state.ready")).apply { rows = 2 }
-    val overflowButton = JButton("⋯").apply { toolTipText = text("more"); accessibleContext.accessibleName = text("more") }
+    val overflowButton = JButton(AllIcons.Actions.MoreHorizontal).apply { toolTipText = text("more"); accessibleContext.accessibleName = text("more") }
     private val contentDeck = JPanel(CardLayout())
     private val main = JPanel(BorderLayout())
+    val locationsDisclosure = JToggleButton("", true).apply {
+        horizontalAlignment = SwingConstants.LEFT
+        isContentAreaFilled = false
+        icon = AllIcons.General.ArrowRight
+        selectedIcon = AllIcons.General.ArrowDown
+        addActionListener { updateLocationsLayout() }
+    }
+    private val sidebarLocations = JPanel(BorderLayout())
+    private val sidebarBody = JPanel(BorderLayout())
+    val sidebarSplit = JBSplitter(true, 0.72f).apply { dividerWidth = JBUI.scale(4) }
+
     private val header = JPanel(BorderLayout(JBUI.scale(12), 0))
     private val titleRow = JPanel(BorderLayout(JBUI.scale(12), 0))
     private var stackedHeader = false
     private val applicationControls = JPanel(BorderLayout(JBUI.scale(4), 0)).apply { isOpaque = false }
+    private val applicationTools = JPanel(FlowLayout(FlowLayout.TRAILING, 0, 0)).apply { isOpaque = false }
     private val actions = JPanel(FlowLayout(FlowLayout.TRAILING, JBUI.scale(4), 0))
     val navigation = JPanel(com.intellij.util.ui.WrapLayout(FlowLayout.LEADING, JBUI.scale(4), 0))
     private val body = JPanel(BorderLayout())
@@ -187,7 +206,7 @@ class ProblemsPanel(
         add(header, BorderLayout.NORTH)
         navigation.isOpaque = false
         navigation.border = JBUI.Borders.empty(0, 8, 3, 8)
-        navigation.add(diagnosesToggle); navigation.add(locationsToggle); navigation.add(doctorToggle)
+        navigation.add(diagnosesToggle); navigation.add(locationsToggle); navigation.add(doctorToggle); navigation.add(graphButton)
         doctorToggle.isVisible = false
         body.add(navigation, BorderLayout.NORTH)
         body.add(split, BorderLayout.CENTER)
@@ -268,6 +287,9 @@ class ProblemsPanel(
         split.divider.toolTipText = text("divider")
         split.accessibleContext.accessibleName = text("divider")
         split.firstComponent = main
+        sidebarLocations.add(locationsDisclosure, BorderLayout.NORTH)
+        sidebarBody.add(sidebarSplit, BorderLayout.CENTER)
+        findingsList.emptyText.text = text("locations.empty")
         findingsList.selectionMode = ListSelectionModel.SINGLE_SELECTION
         findingsList.accessibleContext.accessibleName = text("locations.accessible")
         findingsList.cellRenderer = object : JPanel(BorderLayout()), ListCellRenderer<Finding> {
@@ -280,6 +302,7 @@ class ProblemsPanel(
                 heading.isVisible = groupStart
                 heading.text = text("group", DiagnosticsPresentation.fileName(value.file), fileCounts[value.file] ?: 0)
                 heading.toolTipText = DiagnosticsPresentation.fileLabel(root, value.file)
+                heading.icon = com.intellij.openapi.fileTypes.FileTypeManager.getInstance().getFileTypeByFileName(DiagnosticsPresentation.fileName(value.file)).icon
                 heading.font = SillbeamUi.font().deriveFont(Font.BOLD)
                 heading.foreground = SillbeamUi.contentForeground
                 heading.border = JBUI.Borders.empty(7, 8, 3, 8)
@@ -366,7 +389,10 @@ class ProblemsPanel(
         originalStatus.foreground = UIUtil.getContextHelpForeground()
         emptyMessage.foreground = SillbeamUi.contentForeground
         search.font = SillbeamUi.font()
-        listOf(runButton, cancelButton, loadButton, referenceToggle, diagnosesToggle, doctorToggle, locationsToggle, detailsToggle, technicalToggle, openButton).forEach(SillbeamUi::control)
+        listOf(runButton, cancelButton, loadButton, referenceToggle, diagnosesToggle, doctorToggle, graphButton, locationsToggle, detailsToggle, technicalToggle, openButton, locationsDisclosure).forEach(SillbeamUi::control)
+        locationsDisclosure.border = JBUI.Borders.empty(6, 10)
+        locationsDisclosure.font = SillbeamUi.font().deriveFont(Font.BOLD)
+        listOf(sidebarLocations, sidebarBody).forEach(SillbeamUi::surface)
         listOf(overflowButton, previousButton, nextButton, closeSearch, closeLocations).forEach {
             SillbeamUi.compactControl(it)
             it.accessibleContext.accessibleName = it.toolTipText
@@ -411,11 +437,24 @@ class ProblemsPanel(
             demandedSnapshot = snapshot; loadOriginal()
         }
     }
+    fun setSidebarLayout(value: Boolean) {
+        if (sidebar == value) return
+        sidebar = value
+        locationsToggle.isSelected = false
+        updateLocationsLayout()
+    }
     private fun updateLocationsLayout() {
         val hasFindings = !findingsModel.isEmpty
         if (!hasFindings) { locationsToggle.isSelected = false; diagnosesToggle.isSelected = !doctorToggle.isSelected; detailsToggle.isSelected = false }
         navigation.isVisible = hasFindings || toolsAvailable
-        val narrow = width < JBUI.scale(420) || width < JBUI.scale(620) && height > width
+        val narrow = sidebar || width < JBUI.scale(420) || width < JBUI.scale(620) && height > width
+        locationsToggle.isVisible = hasFindings && !sidebar
+        sidePaneToggle.isVisible = !sidebar
+        locationsDisclosure.text = text("reported", findingsModel.size())
+        locationsDisclosure.accessibleContext.accessibleName = locationsDisclosure.text
+        graphButton.isVisible = toolsAvailable
+        statusTitle.font = if (sidebar) SillbeamUi.titleFont() else SillbeamUi.font().deriveFont(Font.BOLD)
+        statusTitle.text = if (sidebar) "<html><body style='width: ${maxOf(80, width - JBUI.scale(48))}px'>${com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(statusText)}</body></html>" else statusText
         if (narrow != stackedHeader) {
             stackedHeader = narrow
             header.removeAll()
@@ -426,43 +465,85 @@ class ProblemsPanel(
                 applicationControls.add(applicationBox, BorderLayout.CENTER)
                 applicationControls.add(reloadButton, BorderLayout.EAST)
                 listOf(runButton, cancelButton, overflowButton).forEach(actions::add)
-                (actions.layout as FlowLayout).alignment = FlowLayout.LEADING
+                actions.layout = com.intellij.util.ui.WrapLayout(FlowLayout.LEADING, JBUI.scale(4), 0)
                 titleRow.add(summary, BorderLayout.SOUTH)
                 header.add(titleRow, BorderLayout.NORTH)
                 header.add(applicationControls, BorderLayout.CENTER)
                 header.add(actions, BorderLayout.SOUTH)
             } else {
                 listOf(applicationBox, reloadButton, runButton, cancelButton, overflowButton).forEach(actions::add)
-                (actions.layout as FlowLayout).alignment = FlowLayout.TRAILING
+                actions.layout = FlowLayout(FlowLayout.TRAILING, JBUI.scale(4), 0)
                 titleRow.add(summary, BorderLayout.EAST)
                 header.add(titleRow, BorderLayout.CENTER)
                 header.add(actions, BorderLayout.EAST)
             }
         }
-        applicationControls.isVisible = applicationContext
+        if (sidebar) {
+            if (graphButton.parent !== actions) actions.add(graphButton, 1)
+            if (reloadButton.parent !== applicationTools) {
+                applicationTools.add(reloadButton)
+                applicationTools.add(overflowButton)
+                applicationControls.add(applicationTools, BorderLayout.EAST)
+            }
+        } else {
+            if (graphButton.parent !== navigation) navigation.add(graphButton)
+            if (overflowButton.parent !== actions) actions.add(overflowButton)
+            if (narrow && reloadButton.parent !== applicationControls) applicationControls.add(reloadButton, BorderLayout.EAST)
+        }
+        applicationControls.isVisible = applicationContext || sidebar
         val lineHeight = getFontMetrics(SillbeamUi.font()).height
         main.minimumSize = Dimension(if (narrow) 0 else JBUI.scale(520), lineHeight * 14)
         val locationMinHeight = lineHeight * 13 + locationsHeader.preferredSize.height + locationsFooter.preferredSize.height + JBUI.scale(18)
         locationsPane.minimumSize = Dimension(if (narrow) 0 else JBUI.scale(420), locationMinHeight)
         val chromeHeight = header.preferredSize.height + if (navigation.isVisible) navigation.preferredSize.height else 0
         val availableHeight = (height - chromeHeight).coerceAtLeast(0)
-        val canSplit = !narrow && hasFindings && width >= main.minimumSize.width + locationsPane.minimumSize.width + split.dividerWidth &&
+        val canSplit = !sidebar && !narrow && hasFindings && width >= main.minimumSize.width + locationsPane.minimumSize.width + split.dividerWidth &&
             availableHeight >= maxOf(main.minimumSize.height, locationsPane.minimumSize.height)
         sidePaneToggle.isEnabled = canSplit
         val sideBySide = canSplit && sidePaneToggle.isSelected && !doctorToggle.isSelected
-        val showOnlyLocations = hasFindings && locationsToggle.isSelected
-        val expectedFirst = if (showOnlyLocations) locationsPane else main
-        val expectedSecond = if (sideBySide && !showOnlyLocations) locationsPane else null
-        if (split.firstComponent !== expectedFirst || split.secondComponent !== expectedSecond) {
+        val showOnlyLocations = !sidebar && hasFindings && locationsToggle.isSelected
+        if (sidebar) {
             if (split.secondComponent != null) wideProportion = split.proportion
-            split.secondComponent = null
-            split.firstComponent = null
-            split.setOrientation(!sideBySide)
-            split.firstComponent = expectedFirst
-            split.secondComponent = expectedSecond
-            if (expectedSecond != null) split.proportion = wideProportion
-        } else if (split.isVertical == sideBySide) split.setOrientation(!sideBySide)
-        val inlineDetails = hasFindings && availableHeight >= locationMinHeight
+            split.secondComponent = null; split.firstComponent = null
+            if (sidebarBody.parent !== body) {
+                body.remove(split)
+                body.add(sidebarBody, BorderLayout.CENTER)
+            }
+            sidebarSplit.firstComponent = main
+            val expanded = locationsDisclosure.isSelected
+            if (expanded) {
+                if (locationsDisclosure.parent !== sidebarLocations) {
+                    sidebarBody.remove(locationsDisclosure)
+                    sidebarLocations.add(locationsDisclosure, BorderLayout.NORTH)
+                }
+                sidebarLocations.add(locationsPane, BorderLayout.CENTER)
+                sidebarSplit.secondComponent = sidebarLocations
+            } else {
+                sidebarSplit.secondComponent = null
+                sidebarLocations.remove(locationsPane)
+                sidebarBody.add(locationsDisclosure, BorderLayout.SOUTH)
+            }
+            main.minimumSize = JBUI.size(0, 90)
+            sidebarLocations.minimumSize = JBUI.size(0, 110)
+            locationsPane.minimumSize = JBUI.size(0, 65)
+        } else {
+            sidebarSplit.firstComponent = null; sidebarSplit.secondComponent = null
+            sidebarLocations.remove(locationsPane)
+            if (split.parent !== body) {
+                body.remove(sidebarBody)
+                body.add(split, BorderLayout.CENTER)
+            }
+            val expectedFirst = if (showOnlyLocations) locationsPane else main
+            val expectedSecond = if (sideBySide && !showOnlyLocations) locationsPane else null
+            if (split.firstComponent !== expectedFirst || split.secondComponent !== expectedSecond) {
+                if (split.secondComponent != null) wideProportion = split.proportion
+                split.secondComponent = null; split.firstComponent = null
+                split.setOrientation(!sideBySide)
+                split.firstComponent = expectedFirst; split.secondComponent = expectedSecond
+                if (expectedSecond != null) split.proportion = wideProportion
+            } else if (split.isVertical == sideBySide) split.setOrientation(!sideBySide)
+        }
+        val inlineDetails = !sidebar && hasFindings && availableHeight >= locationMinHeight
         val locationView = if (inlineDetails) locationsContent else if (detailsToggle.isSelected) technicalPane else locationsScroll
         if (locationsBody.componentCount == 0 || locationsBody.getComponent(0) !== locationView) {
             locationsBody.removeAll()
@@ -493,7 +574,9 @@ class ProblemsPanel(
         summary.text = lastSnapshot?.let(DiagnosticsPresentation::metrics) ?: ""
         val minimumTitle = minOf(statusTitle.preferredSize.width, JBUI.scale(300))
         val availableMetrics = if (narrow) width - JBUI.scale(32) else width - minimumTitle - actions.preferredSize.width - JBUI.scale(52)
-        summary.isVisible = lastSnapshot != null && summary.preferredSize.width <= availableMetrics
+        summary.lineWrap = sidebar
+        summary.wrapStyleWord = true
+        summary.isVisible = lastSnapshot != null && (sidebar || summary.preferredSize.width <= availableMetrics)
         if (!summary.isVisible && lastSnapshot != null) {
             summary.text = text("finding.count", findingsModel.size())
             summary.isVisible = summary.preferredSize.width <= availableMetrics
@@ -521,6 +604,9 @@ class ProblemsPanel(
     }
     fun updateTools(tools: CoreToolsService, canRun: Boolean, snapshot: Snapshot? = lastSnapshot) {
         toolsAvailable = true; toolsBusy = tools.busy
+        graphButton.isEnabled = canRun && tools.graph.phase != ToolPhase.LOADING || tools.graph.value != null
+        graphButton.toolTipText = text(if (tools.graph.value != null) "tools.graph.open" else "tools.graph.generate")
+        graphAction = { CoreToolActions.safely(project) { if (tools.graph.value != null) tools.openGraph() else tools.generateGraph() } }
         doctorToggle.isVisible = true; doctorToggle.isEnabled = canRun || tools.doctor.phase != ToolPhase.IDLE
         runDoctor = { CoreToolActions.safely(project) { tools.runDoctor() } }; cancelDoctor = { tools.cancelDoctor() }
         doctorView.update(tools.doctor, canRun)
@@ -561,6 +647,7 @@ class ProblemsPanel(
         snapshot?.application?.root?.let { root = it }
         if (disposed) return
         val state = ArchitecturePresentation.from(status, snapshot)
+        statusText = state.title
         statusTitle.text = state.title
         statusTitle.icon = when (state.phase) {
             ArchitecturePhase.VALID -> AllIcons.General.InspectionsOK
@@ -590,7 +677,7 @@ class ProblemsPanel(
         locationsHeading.text = text("reported", findingsModel.size())
         SillbeamUi.control(locationsToggle)
         locationsToggle.isEnabled = !findingsModel.isEmpty
-        locationsToggle.isVisible = !findingsModel.isEmpty
+        locationsToggle.isVisible = !sidebar && !findingsModel.isEmpty
         updateLocationsLayout()
         val live = snapshot?.report?.coreData != null
         liveView.showSnapshot(snapshot.takeIf { live })
@@ -705,9 +792,10 @@ class ProblemsWindow : ToolWindowFactory {
                 panel.liveView.focusDiagnosis(owner, id)
             }
         })
-        update(); panel.setActive(toolWindow.isVisible)
+        fun updatePlacement() { panel.setSidebarLayout(toolWindow.anchor == com.intellij.openapi.wm.ToolWindowAnchor.LEFT || toolWindow.anchor == com.intellij.openapi.wm.ToolWindowAnchor.RIGHT) }
+        updatePlacement(); update(); panel.setActive(toolWindow.isVisible)
         project.messageBus.connect(panel).subscribe(ToolWindowManagerListener.TOPIC, object : ToolWindowManagerListener {
-            override fun stateChanged(toolWindowManager: ToolWindowManager) { panel.setActive(toolWindow.isVisible) }
+            override fun stateChanged(toolWindowManager: ToolWindowManager) { updatePlacement(); panel.setActive(toolWindow.isVisible) }
         })
         val content = ContentFactory.getInstance().createContent(panel, "", false)
         content.setPreferredFocusableComponent(panel.runButton)

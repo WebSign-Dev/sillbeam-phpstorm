@@ -1,6 +1,6 @@
 # Sillbeam for PhpStorm 0.1.6
 
-Standardposition ist die linke Sidebar. Bereits gespeicherte Fensterpositionen bleiben erhalten. Schmale Sidebars verwenden einen mehrzeiligen Kopf; breite horizontale Fenster behalten ihre kompakte Anordnung.
+Standardposition ist die linke Sidebar. Bereits gespeicherte Fensterpositionen bleiben erhalten. Status, Metriken, Aktionen, Diagnosen und einklappbare „Reported Locations“ stehen dort untereinander, auch bei 250 Pixeln Breite. Graph ist direkt erreichbar. Manuell nach unten verschobene Fenster behalten ihre horizontale Darstellung. Siehe [Sidebar-Prüfung](docs/vertical-sidebar-layout.md).
 
 Aktueller lokaler UI-Stand: [Kompaktes adaptives Tool Window](docs/compact-tool-window.md) mit kompakter Navigation „Diagnosen | Fundstellen“, visuell umfließendem Originaltext, expliziter Detailansicht sowie deutscher/englischer Bedienoberfläche. Core-Diagnosetext bleibt unverändert.
 

@@ -119,7 +119,7 @@ class LiveDiagnosisView(
         val name = displayPath.substringAfterLast('/')
         val parentPath = displayPath.substringBeforeLast('/', "")
         val label = if (parentPath.isEmpty()) name else "$name — $parentPath"
-        val button = JButton(label, AllIcons.Actions.EditSource).apply {
+        val button = JButton(label, com.intellij.openapi.fileTypes.FileTypeManager.getInstance().getFileTypeByFileName(name).icon).apply {
             putClientProperty("html.disable", true)
             toolTipText = path; accessibleContext.accessibleName = text("live.open.named", path)
             isEnabled = false; SillbeamUi.control(this)
