@@ -128,7 +128,16 @@ class ProblemsPanel(
     }
     private val sidebarLocations = JPanel(BorderLayout())
     private val sidebarBody = JPanel(BorderLayout())
-    val sidebarSplit = JBSplitter(true, 0.72f).apply { dividerWidth = JBUI.scale(4) }
+    internal val sidebarSplit = ContentSizedSplitter({ width ->
+        if (lastSnapshot?.report?.coreData != null && !doctorToggle.isSelected)
+            liveView.preferredContentHeight(width) + if (searchBar.isVisible) searchBar.preferredSize.height else 0
+        else main.preferredSize.height
+    }, {
+        maxOf(sidebarLocations.minimumSize.height,
+            locationsDisclosure.preferredSize.height + locationsFooter.preferredSize.height +
+                locationsPane.insets.top + locationsPane.insets.bottom +
+                maxOf(JBUI.scale(120), getFontMetrics(SillbeamUi.font()).height * 6))
+    }).apply { dividerWidth = JBUI.scale(4) }
 
     private val header = JPanel(BorderLayout(JBUI.scale(12), 0))
     private val titleRow = JPanel(BorderLayout(JBUI.scale(12), 0))
@@ -194,7 +203,8 @@ class ProblemsPanel(
     init {
         Disposer.register(this, cliView)
         Disposer.register(this, liveView)
-        header.border = JBUI.Borders.empty(3, 10)
+        liveView.onContentSizeChanged = { sidebarSplit.revalidate() }
+        header.border = JBUI.Borders.empty(4, 12)
         statusTitle.minimumSize = JBUI.size(0, 24)
         titleRow.isOpaque = false
         titleRow.add(statusTitle, BorderLayout.CENTER)
@@ -205,7 +215,7 @@ class ProblemsPanel(
         header.add(actions, BorderLayout.EAST)
         add(header, BorderLayout.NORTH)
         navigation.isOpaque = false
-        navigation.border = JBUI.Borders.empty(0, 8, 3, 8)
+        navigation.border = JBUI.Borders.empty(0, 12, 4, 12)
         navigation.add(diagnosesToggle); navigation.add(locationsToggle); navigation.add(doctorToggle); navigation.add(graphButton)
         doctorToggle.isVisible = false
         body.add(navigation, BorderLayout.NORTH)
@@ -305,9 +315,9 @@ class ProblemsPanel(
                 heading.icon = com.intellij.openapi.fileTypes.FileTypeManager.getInstance().getFileTypeByFileName(DiagnosticsPresentation.fileName(value.file)).icon
                 heading.font = SillbeamUi.font().deriveFont(Font.BOLD)
                 heading.foreground = SillbeamUi.contentForeground
-                heading.border = JBUI.Borders.empty(7, 8, 3, 8)
+                heading.border = JBUI.Borders.empty(6, 0, 2, 0)
                 body.getListCellRendererComponent(list, DiagnosticsPresentation.locationRow(value), index, selected, focus)
-                body.font = SillbeamUi.font(); body.border = JBUI.Borders.empty(4, 16)
+                body.font = SillbeamUi.font(); body.border = JBUI.Borders.empty(4, 12)
                 if (!selected) { body.background = SillbeamUi.contentBackground; body.foreground = SillbeamUi.contentForeground }
                 val fullPath = value.file?.let { "<p><small>" + com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(DiagnosticsPresentation.fileLabel(root, it)) + "</small></p>" }.orEmpty()
                 toolTipText = DiagnosticsPresentation.tooltip(value).replace("</div></body></html>", "$fullPath</div></body></html>")
@@ -335,7 +345,7 @@ class ProblemsPanel(
             override fun actionPerformed(event: java.awt.event.ActionEvent?) { openSelection() }
         })
         openButton.isEnabled = false
-        locationsPane.border = JBUI.Borders.empty(6, 10)
+        locationsPane.border = JBUI.Borders.empty(4, 12)
         locationsHeader.isOpaque = false
         locationsHeader.add(locationsHeading, BorderLayout.CENTER)
         locationsHeader.add(closeLocations, BorderLayout.EAST)
@@ -390,7 +400,7 @@ class ProblemsPanel(
         emptyMessage.foreground = SillbeamUi.contentForeground
         search.font = SillbeamUi.font()
         listOf(runButton, cancelButton, loadButton, referenceToggle, diagnosesToggle, doctorToggle, graphButton, locationsToggle, detailsToggle, technicalToggle, openButton, locationsDisclosure).forEach(SillbeamUi::control)
-        locationsDisclosure.border = JBUI.Borders.empty(6, 10)
+        locationsDisclosure.border = JBUI.Borders.empty(6, 12)
         locationsDisclosure.font = SillbeamUi.font().deriveFont(Font.BOLD)
         listOf(sidebarLocations, sidebarBody).forEach(SillbeamUi::surface)
         listOf(overflowButton, previousButton, nextButton, closeSearch, closeLocations).forEach {

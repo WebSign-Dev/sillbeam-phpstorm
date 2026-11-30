@@ -182,4 +182,48 @@ class SolutionFirstLayoutTest : BasePlatformTestCase() {
         assertTrue(SwingUtilities.isDescendingFrom(panel.locationsDisclosure, panel))
     }
 
+    fun testShortDiagnosisLeavesRemainingHeightForLocations() {
+        val panel = ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, {}, {})
+        Disposer.register(testRootDisposable, panel)
+        panel.setSidebarLayout(true)
+        panel.update("", Snapshot(report(), emptyMap(), 175), OriginalView())
+        for (width in listOf(250, 300, 400, 600)) {
+            render(panel, "content-fit", width, 1000)
+            val contentHeight = panel.liveView.scroll.viewport.view.preferredSize.height
+            assertTrue("Locations follow the diagnosis at $width px without a blank area", panel.liveView.height <= contentHeight + 8)
+            assertTrue("Remaining height belongs to locations", panel.findingsList.parent.height > 250)
+        }
+        val collapsedHeight = panel.liveView.height
+        panel.liveView.cards.single().backgroundToggle.doClick()
+        render(panel, "content-fit-expanded", 600, 1000)
+        assertTrue("Expanded context receives content-dependent height", panel.liveView.height > collapsedHeight)
+    }
+
+    fun testManyDiagnosesReserveLocationsAndManualSplitterChoiceWins() {
+        val panel = ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, {}, {})
+        Disposer.register(testRootDisposable, panel)
+        panel.setSidebarLayout(true)
+        val original = report()
+        val data = original.coreData!!
+        val many = original.copy(coreData = data.copy(diagnostics = data.diagnostics.copy(
+            diagnoses = (1..20).map { data.diagnostics.diagnoses.single().copy(id = "layout-diagnosis-$it") })))
+        panel.update("", Snapshot(many, emptyMap(), 175), OriginalView())
+        for (width in listOf(250, 600)) {
+            render(panel, "many-diagnoses", width, 900)
+            assertEquals(20, panel.liveView.cards.size)
+            assertTrue("Many diagnoses scroll", panel.liveView.height < panel.liveView.scroll.viewport.view.preferredSize.height)
+            assertTrue("Locations retain usable space", panel.findingsList.parent.height > 100)
+            assertNull(panel.split.secondComponent)
+        }
+        panel.sidebarSplit.proportion = 0.4f
+        render(panel, "manual-content-split", 600, 1000)
+        assertEquals(0.4f, panel.sidebarSplit.proportion, 0.001f)
+        panel.update("", Snapshot(original, emptyMap(), 175), OriginalView())
+        render(panel, "manual-content-after-update", 300, 1100)
+        assertEquals("Manual ratio survives content and width changes", 0.4f, panel.sidebarSplit.proportion, 0.001f)
+        panel.locationsDisclosure.doClick(); panel.locationsDisclosure.doClick()
+        render(panel, "manual-content-reopened", 600, 1000)
+        assertEquals(0.4f, panel.sidebarSplit.proportion, 0.001f)
+    }
+
 }

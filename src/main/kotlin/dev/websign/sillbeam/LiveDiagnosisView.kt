@@ -40,7 +40,7 @@ internal class DiagnosisColumn(private val textColumns: Int? = null) : JPanel(),
     override fun getScrollableUnitIncrement(r: Rectangle, orientation: Int, direction: Int) = getFontMetrics(SillbeamUi.font()).height
     override fun getScrollableBlockIncrement(r: Rectangle, orientation: Int, direction: Int) = maxOf(1, r.height - getScrollableUnitIncrement(r, orientation, direction))
 }
-internal class DiagnosisText(value: String, val emphasis: Boolean = false, val secondary: Boolean = false) : JBTextArea(value) {
+internal class DiagnosisText(value: String, val emphasis: Boolean = false, val secondary: Boolean = false, private val title: Boolean = false) : JBTextArea(value) {
     init {
         isEditable = false; isOpaque = false; lineWrap = true; wrapStyleWord = true; isFocusable = true
         // Read-only paragraphs must not each scroll their own caret into the viewport on layout.
@@ -49,7 +49,7 @@ internal class DiagnosisText(value: String, val emphasis: Boolean = false, val s
         }.apply { updatePolicy = javax.swing.text.DefaultCaret.NEVER_UPDATE }
         getAccessibleContext().accessibleName = value; refreshTheme()
     }
-    fun refreshTheme() { font = if (emphasis) SillbeamUi.titleFont() else SillbeamUi.font(); foreground = if (secondary) UIUtil.getContextHelpForeground() else SillbeamUi.contentForeground }
+    fun refreshTheme() { font = if (title) SillbeamUi.titleFont() else if (emphasis) SillbeamUi.font().deriveFont(Font.BOLD) else SillbeamUi.font(); foreground = if (secondary) UIUtil.getContextHelpForeground() else SillbeamUi.contentForeground }
     override fun getPreferredSize(): Dimension {
         val w = maxOf(1, width.takeIf { it > 0 } ?: parent?.width ?: JBUI.scale(600))
         setSize(w, Short.MAX_VALUE.toInt())
@@ -66,7 +66,7 @@ class DiagnosisCard internal constructor(val group: PresentedDiagnosis, label: (
     internal val body = DiagnosisColumn(100)
     init {
         isOpaque = false
-        border = javax.swing.BorderFactory.createCompoundBorder(JBUI.Borders.customLine(com.intellij.ui.JBColor.border(), 0, 0, 1, 0), JBUI.Borders.empty(10, 14, 12, 14))
+        border = javax.swing.BorderFactory.createCompoundBorder(JBUI.Borders.customLine(com.intellij.ui.JBColor.border(), 0, 0, 1, 0), JBUI.Borders.empty(8, 12, 8, 12))
         add(body, BorderLayout.CENTER)
     }
 }
@@ -77,7 +77,12 @@ class LiveDiagnosisView(
     private val openFile: (Snapshot, String) -> Unit,
     private val label: (String, Array<out Any>) -> String = { key, args -> SillbeamBundle.message(key, *args) },
 ) : JPanel(BorderLayout()), Disposable {
+    var onContentSizeChanged: () -> Unit = {}
     private val column = DiagnosisColumn()
+    internal fun preferredContentHeight(availableWidth: Int): Int {
+        column.setSize(maxOf(1, availableWidth - scroll.insets.left - scroll.insets.right), column.height)
+        return column.preferredSize.height + scroll.insets.top + scroll.insets.bottom + 2
+    }
     val scroll = JBScrollPane(column).apply { border = JBUI.Borders.empty(); horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER }
     private val mutableCards = mutableListOf<DiagnosisCard>()
     val cards: List<DiagnosisCard> get() = mutableCards.toList()
@@ -86,9 +91,9 @@ class LiveDiagnosisView(
     private val fileButtons = mutableListOf<Pair<String, JButton>>()
     private fun text(key: String, vararg args: Any) = label(key, args)
     init { add(scroll, BorderLayout.CENTER); applyTheme() }
-    private fun paragraph(parent: JPanel, value: String?, bold: Boolean = false, secondary: Boolean = false) {
+    private fun paragraph(parent: JPanel, value: String?, bold: Boolean = false, secondary: Boolean = false, title: Boolean = false) {
         if (value.isNullOrEmpty()) return
-        parent.add(DiagnosisText(value, bold, secondary).apply { border = JBUI.Borders.empty(2, 0, 4, 0) })
+        parent.add(DiagnosisText(value, bold, secondary, title).apply { border = JBUI.Borders.empty(2, 0, 4, 0) })
     }
     private fun section(parent: JPanel, title: String, value: String?) {
         if (value.isNullOrEmpty()) return
@@ -110,7 +115,7 @@ class LiveDiagnosisView(
         toggle.accessibleContext.accessibleName = toggle.text
         SillbeamUi.control(toggle)
         content.isVisible = false
-        toggle.addActionListener { content.isVisible = toggle.isSelected; column.revalidate(); revalidate(); repaint() }
+        toggle.addActionListener { content.isVisible = toggle.isSelected; column.revalidate(); revalidate(); onContentSizeChanged(); repaint() }
         parent.add(toggle); parent.add(content)
     }
     private fun fileRow(snapshot: Snapshot, parent: JPanel, path: String) {
@@ -150,7 +155,7 @@ class LiveDiagnosisView(
             groups.forEach { group ->
                 val card = DiagnosisCard(group, label)
                 mutableCards.add(card)
-                paragraph(card.body, group.title, true)
+                paragraph(card.body, group.title, bold = true, title = true)
                 val metadata = listOf(group.category?.takeIf { it.isNotEmpty() } ?: text("live.basis.${group.basis}"), text("live.severity.${group.severity}")) +
                     listOfNotNull(group.modules.takeIf { it.isNotEmpty() }?.let { text("live.modules") + ": " + it.joinToString(", ") })
                 paragraph(card.body, metadata.joinToString(" · "), secondary = true)
@@ -234,7 +239,7 @@ class LiveDiagnosisView(
             }
             if (component is Container) component.components.forEach(::apply)
         }
-        apply(column); column.revalidate(); repaint()
+        apply(column); column.revalidate(); onContentSizeChanged(); repaint()
     }
     override fun dispose() { disposed = true; owner = null; column.removeAll(); mutableCards.clear(); fileButtons.clear() }
 }
