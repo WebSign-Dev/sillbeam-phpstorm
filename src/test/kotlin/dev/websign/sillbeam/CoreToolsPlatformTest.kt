@@ -1,11 +1,10 @@
 package dev.websign.sillbeam
 
-import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.TempDirTestFixture
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
-import com.intellij.util.ui.UIUtil
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -27,9 +26,13 @@ class CoreToolsPlatformTest : BasePlatformTestCase() {
         } finally { super.tearDown() }
     }
     private fun await(label: String, condition: () -> Boolean) {
-        val until = System.nanoTime() + 30_000_000_000L
-        while (!condition() && System.nanoTime() < until) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(15) }
-        assertTrue(label + ": " + project.getService(AnalysisService::class.java).status, condition())
+        PlatformTestUtil.waitWithEventsDispatching(
+            { "$label: ${project.getService(AnalysisService::class.java).status}" }, { condition() }, 30, {})
+    }
+    private fun runningProxy(root: Path, command: String): List<ProcessHandle> {
+        val pidFile = root.resolve("var/pid-$command")
+        await("$command process started") { Files.exists(pidFile) && Files.readString(pidFile).toLongOrNull() != null }
+        return TestProcesses.runningProxy(Files.readString(pidFile).toLong())
     }
     private fun app(name: String): Path {
         val root = Path.of(project.basePath!!).resolve(name); created.add(root)
@@ -72,10 +75,10 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         analysis.request(); await("Architecture") { analysis.snapshots.current != null }
         val owner = analysis.snapshots.current!!
         Files.writeString(root.resolve("var/hold-sillbeam-doctor"), "hold")
-        tools.runDoctor(); await("Doctor started") { Files.exists(root.resolve("var/pid-sillbeam-doctor")) }
-        val pid = Files.readString(root.resolve("var/pid-sillbeam-doctor")).toLong()
+        tools.runDoctor()
+        val doctorProcesses = runningProxy(root, "sillbeam-doctor")
         tools.cancelDoctor()
-        await("Doctor process stopped") { !ProcessHandle.of(pid).map { it.isAlive }.orElse(false) }
+        await("Doctor process and launcher stopped") { doctorProcesses.none { it.isAlive } }
         assertEquals(ToolPhase.CANCELLED, tools.doctor.phase); assertSame(owner, analysis.snapshots.current)
         Files.delete(root.resolve("var/hold-sillbeam-doctor"))
         tools.runDoctor(); await("Doctor complete") { tools.doctor.phase == ToolPhase.READY }
@@ -123,17 +126,19 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         Files.writeString(a.resolve("var/hold-sillbeam-graph"), "hold")
         Files.writeString(a.resolve("var/hold-sillbeam-doctor"), "hold")
         tools.generateGraph(); tools.runDoctor()
-        await("Concurrent tools started") { Files.exists(a.resolve("var/pid-sillbeam-graph")) && Files.exists(a.resolve("var/pid-sillbeam-doctor")) }
+        val graphProcesses = runningProxy(a, "sillbeam-graph")
+        val doctorProcesses = runningProxy(a, "sillbeam-doctor")
         val calls = Files.readAllLines(a.resolve("var/calls.log")).map { com.google.gson.JsonParser.parseString(it).asJsonArray.map { value -> value.asString } }
         val output = Path.of(calls.single { it.first() == "sillbeam:graph" }.single { it.startsWith("--output=") }.substringAfter('='))
         assertTrue(Files.isDirectory(output.parent))
         tools.cancelDoctor()
         assertEquals(ToolPhase.CANCELLED, tools.doctor.phase)
         assertEquals("Doctor cancellation does not cancel Graph", ToolPhase.LOADING, tools.graph.phase)
-        val pid = Files.readString(a.resolve("var/pid-sillbeam-graph")).toLong()
         analysis.selectApplication(b)
         assertEquals(ToolPhase.IDLE, tools.graph.phase)
-        await("Old graph process and temp directory removed") { !ProcessHandle.of(pid).map { it.isAlive }.orElse(false) && !Files.exists(output.parent) }
+        await("Both cancelled tools and their launchers stopped, graph directory removed") {
+            graphProcesses.none { it.isAlive } && doctorProcesses.none { it.isAlive } && !Files.exists(output.parent)
+        }
         await("B selected") { analysis.activeApplication?.root == b }
         assertNull(tools.graph.value); assertNull(tools.doctor.value)
     }

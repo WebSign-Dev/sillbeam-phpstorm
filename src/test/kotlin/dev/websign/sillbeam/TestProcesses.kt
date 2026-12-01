@@ -9,6 +9,12 @@ object TestProcesses {
     fun php(): Path = System.getenv("PATH").split(java.io.File.pathSeparator)
         .map { Path.of(it).resolve(if (windows) "php.exe" else "php") }.first(Files::isExecutable)
 
+    /** Capture the Windows launcher before cancellation can detach it from its Python child. */
+    fun runningProxy(pid: Long): List<ProcessHandle> {
+        val proxy = ProcessHandle.of(pid).orElseThrow()
+        return if (windows) listOf(proxy, proxy.parent().orElseThrow()) else listOf(proxy)
+    }
+
     fun executable(script: Path): Path {
         if (!windows) {
             check(script.toFile().setExecutable(true)) { "Cannot make test proxy executable: $script" }

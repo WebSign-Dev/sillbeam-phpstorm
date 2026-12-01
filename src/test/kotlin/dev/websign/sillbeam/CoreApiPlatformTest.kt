@@ -1,10 +1,10 @@
 package dev.websign.sillbeam
 
 import com.google.gson.JsonPrimitive
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.TempDirTestFixture
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
-import com.intellij.util.ui.UIUtil
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -27,6 +27,10 @@ class CoreApiPlatformTest : BasePlatformTestCase() {
             previousSettings?.let { project.getService(SillbeamSettings::class.java).loadState(it) }
             service.reloadApplications(detectionOnly = true)
         } finally { super.tearDown() }
+    }
+
+    private fun await(label: String, service: AnalysisService, condition: () -> Boolean) {
+        PlatformTestUtil.waitWithEventsDispatching({ "$label: ${service.status}" }, { condition() }, 30, {})
     }
 
     fun testLiveDiagnosesNeverStartAdditionalCliAndInvalidApiNeverFallsBack() {
@@ -60,17 +64,15 @@ sys.exit(99)
         settings.applicationRoot = "live-api"
         settings.automatic = false; settings.phpExecutable = TestProcesses.executable(proxy).toString(); settings.language = "de"
         val service = project.getService(AnalysisService::class.java)
-        fun await(label: String, condition: () -> Boolean) {
-            val deadline = System.nanoTime() + 30_000_000_000L
-            while (!condition() && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(20) }
-            assertTrue("$label: ${service.status}", condition())
-        }
+        val applicationRoot = root.toRealPath()
+        service.reloadApplications(detectionOnly = true)
+        await("Live application discovered", service) { service.activeApplication?.root == applicationRoot }
         service.request()
-        await("Live snapshot") { service.snapshots.current != null }
+        await("Live snapshot", service) { service.snapshots.current != null }
         val owner = service.snapshots.current!!
         assertEquals("D1", owner.report.findings.single().diagnosisId)
         repeat(5) { service.requestOriginalDiagnostics() }
-        await("Snapshot diagnoses") { service.originalDiagnostics.view.phase == OriginalPhase.READY }
+        await("Snapshot diagnoses", service) { service.originalDiagnostics.view.phase == OriginalPhase.READY }
         assertTrue(service.originalDiagnostics.view.text.contains("Nicht deklarierte Modulabhängigkeit"))
         assertTrue(service.originalDiagnostics.view.text.contains("Prüfe die benötigte Abhängigkeitsrichtung."))
         assertSame(owner, service.snapshots.current)
@@ -79,7 +81,7 @@ sys.exit(99)
         assertSame(owner, service.snapshots.current)
         write("var/capabilities.json", "{}")
         service.request()
-        await("Malformed capabilities stop analysis") { service.status.startsWith("Execution error") }
+        await("Malformed capabilities stop analysis", service) { service.status.startsWith("Execution error") }
         assertNull(service.snapshots.current)
         assertEquals(OriginalPhase.NOT_LOADED, service.originalDiagnostics.view.phase)
         assertEquals(3, Files.readAllLines(root.resolve("var/calls.log")).size)
