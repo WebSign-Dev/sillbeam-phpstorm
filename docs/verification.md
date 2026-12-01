@@ -1,5 +1,22 @@
 # Prüfstatus und Freigabegrenzen
 
+## Actionlint-Downloadkorrektur vom 01.12.2026
+
+Der [dev-Lauf für b53ef50](https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/runs/46630594649)
+scheiterte nach bestandenen Node-/Python-Tests beim Actionlint-Download mit
+`HTTP 618: jwt:expired`. Die Plugin-Jobs wurden deshalb übersprungen; Dev CI
+meldete den vorgelagerten Fehler korrekt weiter. Das war kein Plugin-Testfehler.
+
+Der Download fordert jetzt pro Versuch eine frische Release-Weiterleitung an
+und wiederholt ausschließlich HTTP 618 höchstens zweimal. SHA-256-Prüfung und
+Fehlerweitergabe bleiben unverändert. Drei neue Regressionstests prüfen einen
+abgelaufenen Redirect mit anschließender Prüfsummenablehnung, das Versuchslimit
+und die unmittelbare Ablehnung von HTTP 403. Vor der Korrektur scheiterten die
+beiden Retry-Tests; danach bestehen alle sechs Python-Tests und beide Node-
+Testdateien. Auch der echte Download mit Prüfsummenprüfung und Actionlint 1.7.7
+gegen den Workflow war lokal erfolgreich. Ein neuer GitHub-Lauf der Korrektur
+ist damit noch nicht nachgewiesen; der separate Graph-Verifier-Blocker bleibt.
+
 ## Repository-Bereinigung vom 01.12.2026
 
 Die Bereinigung betrifft README, Dokumentation und Ignore-Regeln. Produktquellen,

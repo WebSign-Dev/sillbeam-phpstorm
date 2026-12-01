@@ -18,6 +18,10 @@ PHP 8.5 und Composer 2.11.2. Node 22.23.5 führt die Referenzpolicy aus;
 Python 3.13 die Fixture-/Paketprüfungen. Action-Revisionen und Actionlint 1.7.7
 sind über Commit bzw. SHA-256 fixiert. Plugin Verifier ist auf 1.411 fixiert. Der Wrapper prüft auch den Distributionshash.
 
+Der Actionlint-Download fordert für jeden Versuch eine frische GitHub-Release-
+Weiterleitung an. Bei `HTTP 618: jwt:expired` folgen höchstens zwei Wiederholungen;
+andere HTTP-Fehler und eine falsche SHA-256 lassen die Prüfung weiterhin scheitern.
+
 `ci/fixture-template` ist die unveränderte minimale Symfony-Anwendung.
 `ci/fixtures/{legacy,live}/composer.lock` fixieren alle Composer-Abhängigkeiten:
 

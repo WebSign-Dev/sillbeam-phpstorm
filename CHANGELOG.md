@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Refresh GitHub release download redirects and retry expired JWT responses when installing the pinned Actionlint binary, while retaining checksum verification.
 - Align the English and German READMEs with Sillbeam for VS Code, using the original logo and a JetBrains Marketplace placeholder.
 - Consolidate user/developer documentation and retain current compatibility, security and verification limits.
 - Remove superseded implementation plans, incremental audits and generated timing output from the repository.
