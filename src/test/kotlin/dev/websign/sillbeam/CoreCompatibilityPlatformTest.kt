@@ -1,9 +1,9 @@
 package dev.websign.sillbeam
 
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
-import com.intellij.util.ui.UIUtil
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -37,13 +37,14 @@ class CoreCompatibilityPlatformTest : BasePlatformTestCase() {
         val previous = SillbeamSettings().also { it.loadState(settings) }
         val service = project.getService(AnalysisService::class.java)
         fun await(label: String, predicate: () -> Boolean) {
-            val deadline = System.nanoTime() + 40_000_000_000L
-            while (!predicate() && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(25) }
-            assertTrue("$label: ${service.status}", predicate())
+            PlatformTestUtil.waitWithEventsDispatching(
+                { "$label: ${service.status}" }, { predicate() }, 40, {})
         }
         try {
             settings.automatic = false; settings.phpExecutable = TestProcesses.php().toString(); settings.language = "en"
             settings.applicationRoot = root.fileName.toString()
+            service.reloadApplications(detectionOnly = true)
+            await("Real Core application discovered") { service.activeApplication?.root == root.toRealPath() }
             service.request()
             await("Real Core valid application") { service.snapshots.current?.report?.valid == true }
             val consumer = root.resolve("src/Module/A/Consumer.php")
