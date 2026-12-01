@@ -18,12 +18,12 @@ class ApplicationFilesTest {
         return root
     }
     @Test fun discoversNestedApplicationsAcrossOverlappingRootsAndSkipsCustomVendorsAndSymlinks() {
-        val root = Files.createTempDirectory("sillbeam-monorepo")
+        val root = Files.createTempDirectory("sillbeam-monorepo").toRealPath()
         val a = app(Files.createDirectories(root.resolve("apps/a")), "lib/deps")
         val b = app(Files.createDirectories(root.resolve("apps/b")))
         app(Files.createDirectories(a.resolve("lib/deps/example")))
         app(Files.createDirectories(root.resolve("node_modules/hidden")))
-        val outside = app(Files.createTempDirectory("sillbeam-outside"))
+        val outside = app(Files.createTempDirectory("sillbeam-outside").toRealPath())
         Files.createSymbolicLink(root.resolve("linked"), outside)
         val found = CoreDetector.discover(listOf(root, a))
         assertEquals(setOf(a.toRealPath(), b.toRealPath()), found.applications.map { it.root }.toSet())
@@ -33,7 +33,7 @@ class ApplicationFilesTest {
         assertThrows(CancellationException::class.java) { CoreDetector.discover(listOf(root)) { true } }
     }
     @Test fun discoveryIsDepthBoundedButAnExplicitDeepRootWorks() {
-        val root = Files.createTempDirectory("sillbeam-depth")
+        val root = Files.createTempDirectory("sillbeam-depth").toRealPath()
         var deep = root
         repeat(9) { deep = Files.createDirectory(deep.resolve("level")) }
         app(deep)
@@ -41,7 +41,7 @@ class ApplicationFilesTest {
         assertEquals(deep.toRealPath(), CoreDetector.application(deep)!!.root)
     }
     @Test fun savedContentFingerprintSharesWatchPolicyAndNeverRetainsEnvironmentValues() {
-        val root = app(Files.createTempDirectory("sillbeam-evidence"), "deps")
+        val root = app(Files.createTempDirectory("sillbeam-evidence").toRealPath(), "deps")
         val application = CoreDetector.application(root)!!
         val empty = Fingerprint.capture(application)
         fun write(name: String, value: String) {
@@ -76,7 +76,7 @@ class ApplicationFilesTest {
     }
 
     @Test fun hashOnlyFollowupCapturesKeepIdenticalEvidenceWithoutRetainingPhpText() {
-        val root = app(Files.createTempDirectory("sillbeam-hash-only"))
+        val root = app(Files.createTempDirectory("sillbeam-hash-only").toRealPath())
         Files.createDirectories(root.resolve("src"))
         Files.writeString(root.resolve("src/Example.php"), "<?php\r\n// saved editor evidence\r\n")
         Files.writeString(root.resolve(".env.local.php"), "PRIVATE_TEST_VALUE=not-editor-text")

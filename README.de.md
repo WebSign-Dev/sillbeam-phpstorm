@@ -48,7 +48,7 @@ Das Plugin nach der [Entwicklungsanleitung](docs/development.md) bauen und ansch
 2. `build/distributions/sillbeam-phpstorm-0.1.0.zip` auswählen.
 3. PhpStorm bei Aufforderung neu starten.
 
-Die aktuellen Freigabeprüfungen enthalten einen bekannten Plugin-Verifier-Fehler. Vor der Weitergabe eines Builds den [Prüfstatus und die Freigabegrenzen](docs/verification.md) beachten.
+Der lokale Build besteht die strenge Plugin-Verifier-Prüfung gegen die Compile-Basis. Die ausstehende native CI-Bestätigung steht im [Prüfstatus und den Freigabegrenzen](docs/verification.md).
 
 ### Voraussetzungen
 
@@ -95,7 +95,7 @@ Das Plugin sendet keine Telemetrie, stellt keine Netzwerkanfragen und lädt kein
 - Nicht vertrauenswürdige Projekte dürfen Core nicht ausführen. Remote-PHP-Interpreter werden abgelehnt.
 - Die Anwendungssuche reicht bis Tiefe 8 und höchstens 5.000 Verzeichnisse. Für tiefere Anwendungen die Suchwurzel setzen.
 - Lokale Prüfungen decken Linux ab. Windows-/macOS-CI ist konfiguriert; native Abnahme auf diesen Systemen und Tests an physischen HiDPI-Monitoren stehen aus.
-- Der strenge Plugin-Verifier-Gate scheitert derzeit an zwei internen API-Verwendungen im Graph-Editor. Marketplace-Eintrag und Freigabe stehen noch aus.
+- Die Windows-/macOS-CI-Korrekturen sind lokal unter Linux geprüft; ein neuer nativer Runner-Nachweis steht aus. Marketplace-Eintrag und Freigabe stehen ebenfalls aus.
 
 ## Dokumentation und Support
 

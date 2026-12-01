@@ -60,6 +60,7 @@ if 'sillbeam:architecture' in sys.argv:
         sys.stdout.buffer.write(result.stdout)
         sys.stderr.buffer.write(result.stderr)
         sys.exit(result.returncode)
+if os.name == 'nt': sys.exit(subprocess.run([php] + sys.argv[1:]).returncode)
 os.execv(php, [php] + sys.argv[1:])
 """)
         val settings = project.getService(SillbeamSettings::class.java)

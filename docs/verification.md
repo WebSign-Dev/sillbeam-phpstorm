@@ -1,5 +1,43 @@
 # Prüfstatus und Freigabegrenzen
 
+## Plattformkorrekturen und Graph-Verifier vom 01.12.2026
+
+Der [Main-Lauf für cac90d0](https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/runs/46633990656)
+bestand Tooling und Linux, scheiterte aber an sechs Windows- und elf macOS-Tests.
+Die lokalen Korrekturen beheben folgende Ursachen, ohne Tests auszuschließen:
+
+- Temporäre Testpfade werden vor Vergleichen mit kanonischen Anwendungspfaden
+  kanonisiert (macOS `/var`/`/private/var`, Windows-Schreibweise).
+- Wiederverwendete Light-Testprojekte erhalten ihre eigene temporäre Wurzel zurück;
+  ausschließlich deren kanonischer Pfad wird für den Test im VFS freigegeben.
+- Windows-Python-Proxies geben PHP-Argumente über `subprocess.run` weiter;
+  exakte Text-Fixtures deaktivieren Windows-Zeilenumwandlung auf stdout.
+- Zwei UI-Tests warten mit der JetBrains-Ereignisschleife, die den Write-Intent-Lock
+  zwischenzeitlich freigibt. Die macOS-Berichte zeigten zuvor blockierte Hintergrund-
+  Schreibaktionen; es wurden keine Timeouts verlängert oder Assertions entfernt.
+- Graph lädt validiertes SVG über den öffentlichen, ungecachten `IconLoader`,
+  erzeugt daraus ein Raster und entfernt die temporäre Datei in `finally`.
+  Die internen `SVGLoader`-Aufrufe sind entfernt. Die explizite Identitätsskalierung
+  erhält das bisherige Pixelbudget auch bei HiDPI. Der neue Test
+  `testGraphRasterKeepsValidatedPixelDimensionsAtDoubleUiScale` schlug vor der
+  Korrektur mit 40 statt 20 Pixeln fehl und besteht danach in der vollständigen Suite.
+
+Frisch lokal geprüft: **137 Tests, keine Fehler/Skips**, Plugin-ZIP gebaut und
+**Plugin Verifier 1.411 erfolgreich** gegen PS-262.10968.76. Der Verifier meldet
+`Compatible`, acht Deprecated- und sechs Experimental-Verwendungen, keine internen
+API-Verwendungen. Failure-Level und Prüfregeln bleiben unverändert.
+
+ZIP-SHA-256: `fcbd0217e574440eb2e3098cba4d6fd98204aac87ec6e561932a8ae1506216f2`.
+Zusätzlich besteht die Strukturprüfung des endgültigen ZIPs und dessen Installation
+im separaten PhpStorm-Testhost mit **3 Tests ohne Fehler/Skips**. Alle Prüfungen
+verwenden dieselbe oben genannte ZIP-Identität.
+
+Protokolle: `build/cross-platform-final.log`, `build/cross-platform-structure.log`,
+`build/cross-platform-installed.log` (ignorierte lokale Ausgaben).
+Ein nativer Windows-/macOS-Lauf dieses korrigierten Standes ist noch **nicht**
+nachgewiesen. Die unten aufgeführten älteren Graph-Verifier-Fehler beschreiben
+historische Builds und sind durch diesen lokalen Prüflauf abgelöst.
+
 ## Actionlint-Downloadkorrektur vom 01.12.2026
 
 Der [dev-Lauf für b53ef50](https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/runs/46630594649)

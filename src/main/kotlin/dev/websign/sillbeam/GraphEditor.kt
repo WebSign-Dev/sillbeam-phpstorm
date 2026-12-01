@@ -7,7 +7,7 @@ import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.fileTypes.PlainTextFileType
 import com.intellij.testFramework.LightVirtualFile
 import com.intellij.ui.components.JBScrollPane
-import com.intellij.util.SVGLoader
+import com.intellij.openapi.util.IconLoader
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.util.ui.JBUI
@@ -66,7 +66,18 @@ class SillbeamGraphEditor(private val file: SillbeamGraphFile) : UserDataHolderB
         AppExecutorUtil.getAppExecutorService().execute {
             try {
                 GraphSvg.validate(file.graph.svg)
-                val loaded = SVGLoader.load(file.graph.svg.byteInputStream(Charsets.UTF_8), 1f)
+                // Use the public icon API; SVGLoader is an internal SDK class.
+                // The validated, bounded SVG is materialized only for this load.
+                val temporary = java.nio.file.Files.createTempFile("sillbeam-graph-", ".svg")
+                val loaded = try {
+                    java.nio.file.Files.writeString(temporary, file.graph.svg, Charsets.UTF_8)
+                    val icon = checkNotNull(IconLoader.findIcon(temporary.toUri().toURL(), false))
+                    // Resolve before any default-scale size/paint access so HiDPI
+                    // cannot multiply GraphSvg's validated native pixel budget.
+                    checkNotNull(IconLoader.toImage(icon, com.intellij.ui.scale.ScaleContext.createIdentity()))
+                } finally {
+                    java.nio.file.Files.deleteIfExists(temporary)
+                }
                 ApplicationManager.getApplication().invokeLater {
                     if (!disposed) {
                         image = loaded

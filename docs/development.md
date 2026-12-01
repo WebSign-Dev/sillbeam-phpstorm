@@ -46,7 +46,7 @@ python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.0
   -PliveIntegrationRoot="$PWD/build/ci-fixtures/live"
 ```
 
-`ci/installed` is a separate host with no plugin sources. It installs the candidate ZIP and checks class origins, exact JAR bytes and real services against both Core baselines. All consumers verify the same ZIP; do not rebuild between verification and distribution. The strict Plugin Verifier currently has a [known internal-API failure](verification.md); successful compilation or tests alone do not mean release approval.
+`ci/installed` is a separate host with no plugin sources. It installs the candidate ZIP and checks class origins, exact JAR bytes and real services against both Core baselines. All consumers verify the same ZIP; do not rebuild between verification and distribution. The strict Plugin Verifier passes locally against the compile baseline after replacing the internal SVG renderer. [Native CI confirmation remains pending](verification.md); successful local checks alone do not mean release approval.
 
 ## Local IDE and interactive development
 

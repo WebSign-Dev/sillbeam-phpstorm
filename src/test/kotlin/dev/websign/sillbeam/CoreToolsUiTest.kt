@@ -24,6 +24,29 @@ class CoreToolsUiTest : BasePlatformTestCase() {
         panel.update(ToolState(ToolPhase.CANCELLED), true)
         assertFalse(panel.cancelButton.isVisible); assertTrue(panel.runButton.isEnabled)
     }
+    private fun awaitGraph(editor: SillbeamGraphEditor) {
+        // Yield the test write-intent lock while asynchronous IDE work completes (notably on macOS).
+        com.intellij.testFramework.PlatformTestUtil.waitWithEventsDispatching(
+            { "Graph renderer did not finish" }, { !editor.status.text.contains("Loading") }, 10, {})
+    }
+    fun testGraphRasterKeepsValidatedPixelDimensionsAtDoubleUiScale() {
+        val oldScale = com.intellij.ui.scale.JBUIScale.scale(1f)
+        try {
+            com.intellij.ui.scale.JBUIScale.setUserScaleFactorForTest(2f)
+            val graph = CoreGraph("""<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff4b0b"/></svg>""",
+                CoreApplication(Path.of("/app"), "0.4.0", Path.of("/app/vendor")), 0, null)
+            val editor = SillbeamGraphEditor(SillbeamGraphFile(graph))
+            Disposer.register(testRootDisposable, editor)
+            awaitGraph(editor)
+            assertEquals("Loaded", editor.status.text)
+            val field = SillbeamGraphEditor::class.java.getDeclaredField("image").apply { isAccessible = true }
+            val raster = field.get(editor) as java.awt.Image
+            assertEquals("Native allocation must respect validated SVG width", 20, raster.getWidth(null))
+            assertEquals("Native allocation must respect validated SVG height", 10, raster.getHeight(null))
+        } finally {
+            com.intellij.ui.scale.JBUIScale.setUserScaleFactorForTest(oldScale)
+        }
+    }
     fun testGraphEditorUsesNativeSvgImageWithZoomAndScrollableCanvas() {
         val graph = CoreGraph(javaClass.getResource("/auxiliary/core-architecture.svg")!!.readText(), CoreApplication(Path.of("/app"), "0.4.0", Path.of("/app/vendor")), 1, null)
         val file = SillbeamGraphFile(graph)
@@ -32,8 +55,7 @@ class CoreToolsUiTest : BasePlatformTestCase() {
         assertTrue(provider.accept(project, file))
         val editor = provider.createEditor(project, file) as SillbeamGraphEditor
         Disposer.register(testRootDisposable, editor)
-        val until = System.nanoTime() + 10_000_000_000L
-        while (editor.status.text.contains("Loading") && System.nanoTime() < until) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(15) }
+        awaitGraph(editor)
         assertEquals("Architecture violations", editor.status.text)
         editor.component.setSize(800, 600); editor.component.doLayout(); editor.scroll.setSize(800, 550); editor.scroll.doLayout()
         editor.zoom.selectedIndex = 1

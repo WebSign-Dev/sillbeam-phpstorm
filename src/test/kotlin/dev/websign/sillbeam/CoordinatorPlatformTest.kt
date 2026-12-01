@@ -15,6 +15,11 @@ import java.nio.file.Path
 /** Actual events, actual worker, actual PHP/Core, actual PHP editor. */
 class CoordinatorPlatformTest : BasePlatformTestCase() {
     override fun createTempDirTestFixture(): TempDirTestFixture = TempDirTestFixtureImpl()
+    override fun setUp() {
+        super.setUp()
+        // A cached light project can outlive its temp fixture; restore only its own canonical root.
+        com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess.allowRootAccess(testRootDisposable, Files.createDirectories(Path.of(project.basePath!!)).toRealPath().toString())
+    }
     private fun awaitCondition(label: String, condition: () -> Boolean) {
         val deadline = System.nanoTime() + 30_000_000_000L
         while (!condition() && System.nanoTime() < deadline) {
@@ -48,10 +53,11 @@ class CoordinatorPlatformTest : BasePlatformTestCase() {
         val proxy = root.resolve("php-proxy")
         val calls = root.resolve("calls.txt")
         Files.writeString(proxy, """#!/usr/bin/env python3
-import os, sys, time
+import os, sys, time, subprocess
 if 'sillbeam:architecture' in sys.argv:
     with open(${JsonPrimitive(calls.toString())}, 'a') as log: log.write('check\n')
     if os.path.exists(${JsonPrimitive(root.resolve("slow.txt").toString())}): time.sleep(1)
+if os.name == 'nt': sys.exit(subprocess.run([${JsonPrimitive(php.toString())}] + sys.argv[1:]).returncode)
 os.execv(${JsonPrimitive(php.toString())}, [${JsonPrimitive(php.toString())}] + sys.argv[1:])
 """)
         val settings = project.getService(SillbeamSettings::class.java)

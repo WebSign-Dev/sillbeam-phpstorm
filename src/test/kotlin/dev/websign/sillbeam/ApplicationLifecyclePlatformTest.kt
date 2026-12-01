@@ -17,6 +17,8 @@ class ApplicationLifecyclePlatformTest : BasePlatformTestCase() {
     private var previousSettings: SillbeamSettings? = null
     override fun setUp() {
         super.setUp()
+        // A cached light project can outlive its temp fixture; restore only its own canonical root.
+        com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess.allowRootAccess(testRootDisposable, Files.createDirectories(Path.of(project.basePath!!)).toRealPath().toString())
         previousSettings = SillbeamSettings().also { it.loadState(project.getService(SillbeamSettings::class.java)) }
     }
     override fun tearDown() {
@@ -153,7 +155,7 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         service.sourceChanged(a.resolve("src"), deleted = true)
         assertNull(service.snapshots.current)
         // A disjoint content root must be searched even though it is outside basePath.
-        val other = Files.createTempDirectory("sillbeam-content-root")
+        val other = Files.createTempDirectory("sillbeam-content-root").toRealPath()
         val external = app("external", other)
         settings.applicationRoot = ""
         com.intellij.testFramework.PsiTestUtil.addContentRoot(module, com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(other)!!)
@@ -242,7 +244,7 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
 
     fun testExplicitRootWatchesCanonicalVendorMetadataOutsideContentRoots() {
         val a = app("symlink/app"); configureProxy()
-        val outside = Files.createTempDirectory("sillbeam-vendor")
+        val outside = Files.createTempDirectory("sillbeam-vendor").toRealPath()
         created.add(outside)
         Files.move(a.resolve("vendor"), outside.resolve("vendor"))
         Files.createSymbolicLink(a.resolve("vendor"), outside.resolve("vendor"))

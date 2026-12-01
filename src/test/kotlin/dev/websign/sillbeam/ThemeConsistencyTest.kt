@@ -19,8 +19,9 @@ class ThemeConsistencyTest : BasePlatformTestCase() {
     companion object { private val DESCRIPTOR = object : com.intellij.testFramework.LightProjectDescriptor() {} }
     override fun getProjectDescriptor() = DESCRIPTOR
     private fun awaitView(panel: ProblemsPanel) {
-        val deadline = System.nanoTime() + 10_000_000_000L
-        while (!panel.cliView.isReady && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(10) }
+        // Yield the test write-intent lock while asynchronous IDE work completes (notably on macOS).
+        com.intellij.testFramework.PlatformTestUtil.waitWithEventsDispatching(
+            { "Native CLI view did not finish" }, { panel.cliView.isReady }, 10, {})
         assertTrue(panel.cliView.isReady)
     }
     private fun render(panel: ProblemsPanel, name: String, width: Int, height: Int = 650) {

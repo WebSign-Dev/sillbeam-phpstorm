@@ -11,6 +11,6 @@ The plugin sends no telemetry, makes no network requests and uploads no source c
 - Navigation checks application containment, current snapshot and actual file/line evidence. Stale results are revoked when sources, settings, applications or trust change.
 - Graph output uses an owned system-cache directory, is bounded and validated against active/external XML content, and is cleaned up without following symlinks. Open graph/inspection views are read-only and invalidated with their application evidence.
 
-See [architecture](docs/architecture.md) for implementation boundaries and [verification status](docs/verification.md) for known limits. Windows/macOS native acceptance remains outstanding, and the Graph renderer currently fails the strict internal-API verifier gate.
+See [architecture](docs/architecture.md) for implementation boundaries and [verification status](docs/verification.md) for known limits. Windows/macOS native acceptance remains outstanding, while the Graph renderer now passes the strict verifier gate locally using a public SDK API.
 
 Report ordinary bugs through [GitHub issues](https://github.com/WebSign-Dev/sillbeam-phpstorm/issues). Do not put exploitable security details, secrets or proprietary source in a public issue; use the repository's private vulnerability-reporting option if it is enabled. No dedicated private contact or response-time commitment is currently documented.

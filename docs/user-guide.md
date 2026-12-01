@@ -73,6 +73,6 @@ Keep the application's Kernel and bootstrap. Make this change manually after con
 
 ## Support and verification limits
 
-See [verification status](verification.md) for the existing Graph internal-API blocker, local Linux evidence and unverified Windows/macOS/manual-installation cases. See [security and data handling](../SECURITY.md) for execution boundaries.
+See [verification status](verification.md) for the resolved local Graph internal-API check, Linux evidence and outstanding Windows/macOS/manual-installation confirmation. See [security and data handling](../SECURITY.md) for execution boundaries.
 
 For reproducible functional problems, [open an issue](https://github.com/WebSign-Dev/sillbeam-phpstorm/issues) with IDE/plugin/Core/PHP versions, settings, reproduction steps and redacted relevant output. Do not include application secrets or complete proprietary reports.

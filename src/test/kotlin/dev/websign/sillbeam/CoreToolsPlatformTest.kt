@@ -42,6 +42,7 @@ class CoreToolsPlatformTest : BasePlatformTestCase() {
         write("php-proxy", """#!/usr/bin/env python3
 import sys, os, pathlib, time, json
 root = pathlib.Path.cwd()
+if os.name == 'nt': sys.stdout.reconfigure(newline='\n')
 if '-r' in sys.argv: print('80400', end=''); sys.exit(0)
 command = sys.argv[2]
 with (root / 'var/calls.log').open('a') as f: f.write(json.dumps(sys.argv[2:])+'\n')
