@@ -1,0 +1,8 @@
+<idea-plugin>
+    <id>dev.websign.sillbeam.ci.acceptance</id>
+    <name>Sillbeam CI acceptance harness</name>
+    <vendor>WebSign</vendor>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.jetbrains.php</depends>
+    <depends>dev.websign.sillbeam</depends>
+</idea-plugin>

@@ -147,3 +147,5 @@ Für 0.2.0: weitere IDE-Buildlinien mit Plugin Verifier testen, weitere Composer
 ## Native Live-Diagnoseansicht
 
 Core Live v1 wird als native Solution-first-Diagnosekarten dargestellt; Core 0.3.x behält den vorhandenen CLI-Viewer. Anwendungsauswahl, Reload, Fundstellen und Editor-Hover verwenden den bestehenden anwendungsgebundenen Lifecycle. Details und Prüfnachweise: [Native Solution-first-Oberfläche](docs/native-solution-first.md).
+
+CI-Prüfstufen, Paketidentität und erforderlicher Branchschutz: [CI](docs/ci.md).

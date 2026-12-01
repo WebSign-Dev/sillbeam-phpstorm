@@ -42,7 +42,7 @@ class DiagnosticsCancellationPlatformTest : BasePlatformTestCase() {
         val holdOriginal = gates.resolve("hold-original")
         val holdOutput = gates.resolve("hold-output")
         val holdJson = gates.resolve("hold-json")
-        val php = System.getenv("PATH").split(java.io.File.pathSeparator).map { Path.of(it).resolve("php") }.first(Files::isExecutable)
+        val php = TestProcesses.php()
         val proxy = root.resolve("php-proxy")
         Files.writeString(proxy, """#!/usr/bin/env python3
 import os, sys, time, pathlib, subprocess
@@ -62,9 +62,8 @@ if 'sillbeam:architecture' in sys.argv:
         sys.exit(result.returncode)
 os.execv(php, [php] + sys.argv[1:])
 """)
-        assertTrue(proxy.toFile().setExecutable(true))
         val settings = project.getService(SillbeamSettings::class.java)
-        settings.automatic = false; settings.phpExecutable = proxy.toString()
+        settings.automatic = false; settings.phpExecutable = TestProcesses.executable(proxy).toString()
         val consumer = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve("src/Module/A/Consumer.php"))!!
         myFixture.configureFromExistingVirtualFile(consumer)
         val service = project.getService(AnalysisService::class.java)

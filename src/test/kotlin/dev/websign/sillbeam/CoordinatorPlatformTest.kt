@@ -44,7 +44,7 @@ class CoordinatorPlatformTest : BasePlatformTestCase() {
         val consumer = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve("src/Module/A/Consumer.php"))!!
         assertTrue("Test source must belong to actual project root", Path.of(consumer.path).startsWith(root))
         Files.createSymbolicLink(root.resolve("vendor"), source.resolve("vendor"))
-        val php = System.getenv("PATH").split(java.io.File.pathSeparator).map { Path.of(it).resolve("php") }.first(Files::isExecutable)
+        val php = TestProcesses.php()
         val proxy = root.resolve("php-proxy")
         val calls = root.resolve("calls.txt")
         Files.writeString(proxy, """#!/usr/bin/env python3
@@ -54,9 +54,8 @@ if 'sillbeam:architecture' in sys.argv:
     if os.path.exists(${JsonPrimitive(root.resolve("slow.txt").toString())}): time.sleep(1)
 os.execv(${JsonPrimitive(php.toString())}, [${JsonPrimitive(php.toString())}] + sys.argv[1:])
 """)
-        assertTrue(proxy.toFile().setExecutable(true))
         val settings = project.getService(SillbeamSettings::class.java)
-        settings.phpExecutable = proxy.toString(); settings.debounceMs = 800
+        settings.phpExecutable = TestProcesses.executable(proxy).toString(); settings.debounceMs = 800
         myFixture.configureFromExistingVirtualFile(consumer)
         val service = project.getService(AnalysisService::class.java)
         runBlocking { SillbeamStartup().execute(project) }

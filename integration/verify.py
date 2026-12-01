@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """Real Core 0.3.0 CLI round trip. Never changes the external package."""
+import argparse
 import json
 import pathlib
 import subprocess
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent
-APP = ROOT / 'app'
-REPORTS = ROOT.parent / 'src/test/resources/reports'
-CLI = ROOT.parent / 'src/test/resources/cli'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--app', type=pathlib.Path, default=ROOT / 'app')
+parser.add_argument('--output', type=pathlib.Path, help='Write generated evidence outside tracked test resources')
+args = parser.parse_args()
+APP = args.app.resolve()
+REPORTS = args.output.resolve() / 'reports' if args.output else ROOT.parent / 'src/test/resources/reports'
+CLI = args.output.resolve() / 'cli' if args.output else ROOT.parent / 'src/test/resources/cli'
+MEASUREMENTS = args.output.resolve() / 'measurements.json' if args.output else ROOT / 'measurements.json'
 A = APP / 'src/Module/A/AModule.php'
 B = APP / 'src/Module/B/BModule.php'
 CONSUMER = APP / 'src/Module/A/Consumer.php'
@@ -104,4 +110,4 @@ finally:
             p.unlink(missing_ok=True)
         else:
             p.write_text(original)
-(ROOT / 'measurements.json').write_text(json.dumps(measurements, indent=2) + '\n')
+MEASUREMENTS.write_text(json.dumps(measurements, indent=2) + '\n')

@@ -42,7 +42,8 @@ class LocalProcessTest {
         val start = System.nanoTime()
         try {
             assertThrows(CancellationException::class.java) {
-                LocalProcess.run(listOf("sh", "-c", "sleep 20 & echo $! > child.pid; sleep 0.3"), root, 10) {
+                LocalProcess.run(listOf(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3", "-c",
+                    "import subprocess,sys,time,pathlib; child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(20)']); pathlib.Path('child.pid').write_text(str(child.pid)); time.sleep(0.3)"), root, 10) {
                     Files.exists(pidFile) && System.nanoTime() - start > 600_000_000L
                 }
             }

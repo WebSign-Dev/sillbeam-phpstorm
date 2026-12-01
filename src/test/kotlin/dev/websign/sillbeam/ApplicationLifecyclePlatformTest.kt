@@ -47,7 +47,7 @@ class ApplicationLifecyclePlatformTest : BasePlatformTestCase() {
         write("vendor/composer/installed.json", """[{"name":"websign-dev/sillbeam-core","version":"v0.3.0"}]""")
         write("vendor/websign-dev/sillbeam-core/composer.json", """{"name":"websign-dev/sillbeam-core"}""")
         write("src/Foo.php", "<?php\n// $name\n")
-        write("var/report.json", javaClass.getResource("/reports/violations.json")!!.readText().replace("__PROJECT__", root.toString()))
+        write("var/report.json", javaClass.getResource("/reports/violations.json")!!.readText().replace("__PROJECT__", root.toString().replace('\\', '/')))
         return root.toRealPath()
     }
     private fun configureProxy() {
@@ -65,8 +65,7 @@ while (root / ('var/hold-' + kind)).exists(): time.sleep(0.01)
 if kind == 'original': print('CORE DIAGNOSES ' + root.name); sys.exit(1)
 print((root / 'var/report.json').read_text()); sys.exit(1)
 """)
-        assertTrue(proxy.toFile().setExecutable(true))
-        project.getService(SillbeamSettings::class.java).apply { automatic = false; phpExecutable = proxy.toString() }
+        project.getService(SillbeamSettings::class.java).apply { automatic = false; phpExecutable = TestProcesses.executable(proxy).toString() }
     }
     private fun exited(pid: Long) = !ProcessHandle.of(pid).map { it.isAlive }.orElse(false)
     fun testSwitchCancelsProcessesClearsEverySnapshotAndRestoresSelection() {

@@ -7,7 +7,7 @@ class AnnotatorTest {
         val root = java.nio.file.Path.of(System.getProperty("sillbeam.integration.root"))
         val file = root.resolve("src/Module/A/Consumer.php").toRealPath()
         val text = "<?php\nnamespace App\\Module\\A;\nfinal class Consumer {\n    public function make(): \\App\\Module\\B\\Target { return new \\App\\Module\\B\\Target(); }\n}\n"
-        val json = javaClass.getResource("/reports/violations.json")!!.readText().replace("__PROJECT__", root.toString())
+        val json = javaClass.getResource("/reports/violations.json")!!.readText().replace("__PROJECT__", root.toString().replace('\\', '/'))
         val snapshot = Snapshot(ReportParser.parse(json, 1), mapOf(file to text))
         val result = SillbeamAnnotator().doAnnotate(EditorInput(file, text, snapshot, root))
         assertEquals(1, result.findings.size)

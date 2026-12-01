@@ -56,10 +56,9 @@ if 'sillbeam:api' in sys.argv:
     print((root / 'var/live.json').read_text()); sys.exit(1)
 sys.exit(99)
 """)
-        assertTrue(proxy.toFile().setExecutable(true))
         val settings = project.getService(SillbeamSettings::class.java)
         settings.applicationRoot = "live-api"
-        settings.automatic = false; settings.phpExecutable = proxy.toString(); settings.language = "de"
+        settings.automatic = false; settings.phpExecutable = TestProcesses.executable(proxy).toString(); settings.language = "de"
         val service = project.getService(AnalysisService::class.java)
         fun await(label: String, condition: () -> Boolean) {
             val deadline = System.nanoTime() + 30_000_000_000L

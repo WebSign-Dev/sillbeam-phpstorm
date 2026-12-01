@@ -1,0 +1,19 @@
+{
+  "name": "sillbeam/phpstorm-fixture",
+  "require": {
+    "php": "^8.4",
+    "websign-dev/sillbeam-core": "dev-dev-v0.4.x",
+    "symfony/framework-bundle": "^7.4",
+    "symfony/console": "^7.4",
+    "symfony/yaml": "^7.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "config": {
+    "allow-plugins": false
+  },
+  "license": "proprietary"
+}

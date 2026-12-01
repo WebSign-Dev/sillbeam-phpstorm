@@ -1,0 +1,3 @@
+# The Kotlin/PHP test fixtures compare exact saved text on every CI platform.
+* text=auto eol=lf
+gradlew.bat text eol=crlf

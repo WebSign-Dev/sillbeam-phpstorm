@@ -37,7 +37,7 @@ class CoreToolsPlatformTest : BasePlatformTestCase() {
         write("composer.json", "{}"); write("bin/console", "<?php")
         write("vendor/composer/installed.json", """[{"name":"websign-dev/sillbeam-core","version":"v0.3.0"}]""")
         write("vendor/websign-dev/sillbeam-core/composer.json", """{"name":"websign-dev/sillbeam-core"}""")
-        write("var/report.json", javaClass.getResource("/reports/violations.json")!!.readText().replace("__PROJECT__", root.toString()))
+        write("var/report.json", javaClass.getResource("/reports/violations.json")!!.readText().replace("__PROJECT__", root.toString().replace('\\', '/')))
         write("var/core.svg", javaClass.getResource("/auxiliary/core-architecture.svg")!!.readText())
         write("php-proxy", """#!/usr/bin/env python3
 import sys, os, pathlib, time, json
@@ -57,11 +57,10 @@ if command == 'sillbeam:graph':
 if command == 'sillbeam:inspect:module': print('Core module text '+sys.argv[3]+(' verbose' if '-v' in sys.argv else '')); sys.exit(2)
 print((root / 'var/report.json').read_text()); sys.exit(1)
 """)
-        assertTrue(root.resolve("php-proxy").toFile().setExecutable(true))
         return root
     }
     private fun select(root: Path) {
-        project.getService(SillbeamSettings::class.java).apply { automatic = false; phpExecutable = root.resolve("php-proxy").toString() }
+        project.getService(SillbeamSettings::class.java).apply { automatic = false; phpExecutable = TestProcesses.executable(root.resolve("php-proxy")).toString() }
         val analysis = project.getService(AnalysisService::class.java)
         analysis.selectApplication(root)
         await("Application selected") { analysis.activeApplication?.root == root }

@@ -7,3 +7,8 @@ integration/app/vendor/
 integration/app/var/
 .intellijPlatform/
 .kotlin/
+ci/installed/build/
+ci/installed/.gradle/
+ci/installed/.intellijPlatform/
+ci/installed/.kotlin/
+__pycache__/

@@ -1,0 +1,242 @@
+name: Release checks
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+
+jobs:
+  tooling:
+    name: CI policy and tooling
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: node --test scripts/ci/test/*.test.mjs
+      - run: python -m unittest discover -s scripts/ci/test -p 'test_*.py'
+      - run: python scripts/ci/check-workflow.py
+
+  plugin:
+    name: Plugin checks (${{ matrix.os }})
+    needs: tooling
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.base_ref == 'main') && '["ubuntu-24.04", "windows-2025", "macos-15"]' || '["ubuntu-24.04"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          fixtures: 'true'
+      - name: Run every legacy Core CLI round-trip scenario in an isolated application
+        run: python integration/verify.py --app build/ci-fixtures/legacy --output build/core-roundtrip
+      - name: Compile, validate configuration and run the complete suite with real Core
+        shell: bash
+        run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}./gradlew
+          compileKotlin compileTestKotlin verifyPluginProjectConfiguration test
+          "-PintegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/legacy"
+          "-PliveIntegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/live"
+          --no-daemon --console=plain
+      - name: Require executed tests without skips
+        run: python scripts/ci/package.py reports build/test-results/test
+      - name: Retain diagnostics and layout screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugin-reports-${{ matrix.os }}
+          path: |
+            build/reports/
+            build/test-results/
+            build/screenshots/
+            build/core-roundtrip/
+          if-no-files-found: error
+          retention-days: 7
+
+  dev_gate:
+    name: Dev CI
+    if: always()
+    needs: [tooling, plugin]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require successful Linux integration gate
+        env:
+          TOOLING: ${{ needs.tooling.result }}
+          PLUGIN: ${{ needs.plugin.result }}
+        run: test "$TOOLING" = success && test "$PLUGIN" = success
+
+  package:
+    name: Build shared ZIP
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    needs: dev_gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.digest.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build the only candidate ZIP
+        run: xvfb-run -a ./gradlew buildPlugin --no-daemon --console=plain
+      - name: Validate package and record identity
+        id: digest
+        run: python scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.0.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-zip
+          path: |
+            build/distributions/*.zip
+            build/distributions/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  verifier:
+    name: Plugin Verifier and package structure
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-zip
+          path: build/distributions
+      - name: Check candidate identity
+        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.0.zip
+        env:
+          EXPECTED_ZIP_SHA256: ${{ needs.package.outputs.sha256 }}
+      - name: Verify the shared ZIP without rebuilding
+        run: >-
+          ./gradlew verifyPlugin verifyPluginStructure
+          "-PcandidateZip=$GITHUB_WORKSPACE/build/distributions/sillbeam-phpstorm-0.1.0.zip"
+          --no-daemon --console=plain
+      - name: Retain verifier reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verifier-reports
+          path: build/reports/
+          if-no-files-found: error
+          retention-days: 7
+
+  installed:
+    name: Shared ZIP acceptance (${{ matrix.os }})
+    needs: package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          fixtures: 'true'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-zip
+          path: build/distributions
+      - name: Verify exact candidate before installation
+        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.0.zip
+        env:
+          EXPECTED_ZIP_SHA256: ${{ needs.package.outputs.sha256 }}
+      - name: Install candidate in isolated PhpStorm host and exercise both real Core versions
+        shell: bash
+        run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}./gradlew -p ci/installed test
+          "-PcandidateZip=$GITHUB_WORKSPACE/build/distributions/sillbeam-phpstorm-0.1.0.zip"
+          "-PintegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/legacy"
+          "-PliveIntegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/live"
+          --no-daemon --console=plain
+      - run: python scripts/ci/package.py reports ci/installed/build/test-results/test
+      - name: Confirm unchanged candidate after host tests
+        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.0.zip
+        env:
+          EXPECTED_ZIP_SHA256: ${{ needs.package.outputs.sha256 }}
+      - name: Retain installed host reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installed-reports-${{ matrix.os }}
+          path: ci/installed/build/reports/
+          if-no-files-found: error
+          retention-days: 7
+
+  main_gate:
+    name: Main CI
+    if: always() && (github.ref == 'refs/heads/main' || github.base_ref == 'main')
+    needs: [dev_gate, package, verifier, installed]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          DEV: ${{ needs.dev_gate.result }}
+          PACKAGE: ${{ needs.package.result }}
+          VERIFIER: ${{ needs.verifier.result }}
+          INSTALLED: ${{ needs.installed.result }}
+        run: test "$DEV" = success && test "$PACKAGE" = success && test "$VERIFIER" = success && test "$INSTALLED" = success
+
+  release_artifact:
+    name: Preserve verified main artifact
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [main_gate, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: sillbeam-main-artifact
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.5'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-zip
+          path: build/distributions
+      - name: Recheck tested ZIP without rebuilding
+        run: python3 scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.0.zip
+        env:
+          EXPECTED_ZIP_SHA256: ${{ needs.package.outputs.sha256 }}
+      - name: Require successful dev push CI for the adopted commit
+        run: node scripts/check-release-evidence.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Retain successfully tested main artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: main-zip-${{ github.sha }}
+          path: |
+            build/distributions/*.zip
+            build/distributions/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 90

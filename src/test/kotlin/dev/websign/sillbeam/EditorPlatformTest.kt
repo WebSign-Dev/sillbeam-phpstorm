@@ -17,7 +17,7 @@ class EditorPlatformTest : BasePlatformTestCase() {
         val service = project.getService(AnalysisService::class.java)
         val root = Path.of(System.getProperty("sillbeam.integration.root"))
         val real = javaClass.getResource("/reports/violations.json")!!.readText()
-        val report = ReportParser.parse(real.replace("__PROJECT__/src/Module/A/Consumer.php", psi.virtualFile.path).replace("__PROJECT__", root.toString()), 1)
+        val report = ReportParser.parse(real.replace("__PROJECT__/src/Module/A/Consumer.php", psi.virtualFile.path).replace("__PROJECT__", root.toString().replace('\\', '/')), 1)
         val token = service.snapshots.invalidate()
         service.snapshots.publish(token, report, mapOf(Path.of(psi.virtualFile.path) to text), application = CoreApplication(Path.of(psi.virtualFile.path).parent.parent.parent.parent, "0.3.0", Path.of("/unused/vendor")))
         val annotator = SillbeamAnnotator()

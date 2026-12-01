@@ -31,7 +31,7 @@ class DiagnosticsPresentationTest {
         val root = java.nio.file.Path.of("/project")
         val f = Finding("future.rule", "error", "Original exact message", "/project/src/A.php", 9, null,
             linkedMapOf("module" to "A", "target" to "B", "class" to "App\\Target", "future_field" to "preserved"))
-        assertEquals("src/A.php:9", DiagnosticsPresentation.location(root, f))
+        assertEquals(java.nio.file.Path.of("src/A.php").toString() + ":9", DiagnosticsPresentation.location(root, f))
         val text = DiagnosticsPresentation.detail(f)
         for (part in listOf("Original exact message", "future.rule", "/project/src/A.php", "Line: 9", "module: A", "target: B", "future_field: preserved")) assertTrue(text.contains(part))
         assertEquals("General architecture finding", DiagnosticsPresentation.location(root, f.copy(file = null, line = null)))
@@ -106,10 +106,11 @@ class DiagnosticsPresentationTest {
     }
 
     @Test fun liveEditorMessageRemovesOnlyTheMatchingCanonicalLocationPrefix() {
-        val finding = Finding("core.rule", "error", "/app/src/Test.php:4: Original Core message", "src/Test.php", 4, null)
-        assertEquals("Original Core message", DiagnosticsPresentation.message(finding, java.nio.file.Path.of("/app")))
+        val root = java.nio.file.Files.createTempDirectory("sillbeam-location-prefix")
+        val finding = Finding("core.rule", "error", "${root.resolve("src/Test.php")}:4: Original Core message", "src/Test.php", 4, null)
+        assertEquals("Original Core message", DiagnosticsPresentation.message(finding, root))
         assertEquals(finding.message, DiagnosticsPresentation.message(finding, java.nio.file.Path.of("/other")))
-        assertEquals(finding.message, DiagnosticsPresentation.message(finding.copy(line = 5), java.nio.file.Path.of("/app")))
+        assertEquals(finding.message, DiagnosticsPresentation.message(finding.copy(line = 5), root))
     }
 
 }
