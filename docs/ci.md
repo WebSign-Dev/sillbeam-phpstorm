@@ -80,10 +80,9 @@ Remote-Branches oder Veröffentlichungen; Berechtigungen bleiben lesend.
 - **Preserve verified main artifact** ist ein zusätzlicher Push-Gate nach der
   Übernahme, kein PR-Statuscheck. Ohne dev-Nachweis entsteht kein 90-Tage-Artefakt.
 
-Diese Regeln sind dokumentiert, nicht per API aktiviert. Die Implementierung
-liegt lokal auf v0.1.x; die Workflow-Trigger gelten bewusst nur für dev/main.
-Ein echter erfolgreicher GitHub-dev-Lauf kann erst nach einer ausdrücklich
-beauftragten Übernahme/Veröffentlichung dieses Standes entstehen.
+Diese Regeln sind dokumentiert, nicht per API aktiviert. Die Workflow-Trigger
+gelten bewusst nur für dev/main. Ein lokaler Testlauf ersetzt keinen
+erfolgreichen GitHub-dev-Lauf für den konkreten Commit.
 
 ## Lokale Prüfung
 
@@ -107,4 +106,4 @@ python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.0
 
 Für Linux ohne Display die IDE-/Testbefehle mit `xvfb-run -a` starten;
 für Windows vor der vollständigen Suite `scripts/ci/windows-launcher.ps1` ausführen.
-Lokale Ergebnisse und bekannte Abnahmegrenzen: [CI-Verifikation](ci-verification.md).
+Lokale Ergebnisse und bekannte Abnahmegrenzen: [Prüfstatus und Freigabegrenzen](verification.md).

@@ -1,14 +1,28 @@
+# Gradle, Kotlin and IntelliJ Platform output (including ci/installed)
 .gradle/
-build/
-.idea/
-*.iml
 .gradle-home/
-integration/app/vendor/
-integration/app/var/
+build/
 .intellijPlatform/
 .kotlin/
-ci/installed/build/
-ci/installed/.gradle/
-ci/installed/.intellijPlatform/
-ci/installed/.kotlin/
+
+# Local editor and operating-system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*~
+
+# Installed fixture dependencies, runtime state and generated timings
+/integration/app/vendor/
+/integration/app/var/
+/integration/measurements.json
+
+# Python caches
 __pycache__/
+*.py[cod]
+
+# Local environment files
+.env
+.env.*
+!.env.example

@@ -1,101 +1,95 @@
-# Verifikation — 28.–29. Oktober 2026
+# Prüfstatus und Freigabegrenzen
 
-> Historischer Nachweis des ursprünglichen Prototyps. Der aktuelle Diagnosedarstellungs-Build, seine 26 Tests und sein neuer ZIP-Hash stehen in [CLI-konforme Diagnosedarstellung](cli-diagnostics.md).
+## Repository-Bereinigung vom 01.12.2026
 
-## Umgebung und Referenz
+Die Bereinigung betrifft README, Dokumentation und Ignore-Regeln. Produktquellen,
+Tests, Gradle-Konfiguration, CI-Skripte, Wrapper, Schemas und Composer-Fixtures
+bleiben unverändert. Entfernt wurden 12 alte Arbeitspläne, 16 zusammengefasste
+Audit-/Umsetzungstexte und eine generierte Messdatei. Wesentliche Verträge und
+Abnahmegrenzen stehen jetzt in Benutzerhandbuch, Architektur, Core-Referenz und
+diesem Prüfstatus. Der Marketplace-Link ist ein lokaler Platzhalter in beiden
+READMEs; eine veröffentlichte Plugin-ID oder Installationszahl wird nicht erfunden.
 
-PhpStorm 2026.2.3, Build 262.10968.76, lokaler JBR 25.0.4; PHP 8.5.4; Symfony FrameworkBundle 7.4 (exakte Version im Fixture-Lockfile); Core v0.2.0, Commit `cf2f4102ad7c15db30ad5c5af21852bc2aaec99a`. Core wurde unverändert als externe Abhängigkeit verwendet. Kein Commit, Push, Tag oder Release wurde erstellt.
+Aktuell ausgeführte Prüfungen:
 
-Vor Umsetzung gelesen: `ArchitectureReport.php`, `Console/Application.php`, CLI-Referenz, Schema und Architektur-Referenz sowie Core-Reporting-Unit-/Integrationstests. Die JSON-Fixtures wurden mit echtem Core erzeugt, nicht manuell erfunden. Nur die absolute Fixture-Wurzel wurde durch `__PROJECT__` ersetzt.
+- 14 Markdown-Dateien geparst; 108 lokale Links, Anker und Bildverweise gültig.
+- Originales README-Logo bytegleich zur VS-Code-Vorlage; fünf Runtime-Schemas und
+  beide Core-Data-Beispiele bytegleich zur festgelegten Live-Core-Fixture.
+- `node --test scripts/ci/test/*.test.mjs`: 2 Testdateien erfolgreich, keine Skips.
+- `python3 -m unittest discover -s scripts/ci/test -p 'test_*.py'`: 3 Tests erfolgreich.
+- `./gradlew test buildPlugin --offline --console=plain` mit beiden isolierten
+  Core-Fixtures: `BUILD SUCCESSFUL`; Test- und Paket-Tasks waren `UP-TO-DATE`.
+  Vorhandene JUnit-Berichte enthalten 136 Tests ohne Fehler/Skips. Das ist kein
+  erneut erzwungener Lauf dieser 136 Tests.
+- Erzeugtes bzw. wiederverwendetes ZIP mit `scripts/ci/package.py validate` geprüft;
+  `git diff --check` erfolgreich.
 
-Build: Kotlin 2.3.20, Gradle Wrapper 9.1.0, IntelliJ Platform Gradle Plugin 2.19.0, JDK 25, Ziel Buildlinie `262.*`. Java 25 erklärt die Wahl von Gradle 9.1.0. `com.jetbrains.php` ist als Build- und Runtime-Abhängigkeit deklariert.
+Der erste Gradle-Start scheiterte in der Sandbox an der lokalen IP-/Lock-Initialisierung.
+Der freigegebene Lauf außerhalb der Sandbox war erfolgreich. Eine lokale
+`file://`-Browser-Vorschau wurde von der Browser-Richtlinie blockiert; geprüft
+wurden Markdown-Struktur, Verweise und das Logo, keine Browser-Sichtprüfung.
+Plugin Verifier, separater Installationstesthost und interaktive IDE-Abnahme
+wurden für diese reine Dokumentationsänderung nicht erneut ausgeführt.
 
-## Tatsächlich ausgeführte Befehle
+## Aufgezeichnete CI-Prüfung vom 01.12.2026
 
-```bash
-composer install --working-dir=integration/app --no-interaction --prefer-dist
-python3 integration/verify.py
-./gradlew test buildPlugin tasks --all -PlocalIde=/snap/phpstorm/709 --console=plain
-./gradlew test buildPlugin -PlocalIde=/snap/phpstorm/709 --console=plain
-```
+Dieser Abschnitt übernimmt die Ergebnisse des vorangegangenen CI-Patches. Er ist kein neuer Testlauf der Dokumentationsbereinigung.
 
-In dieser Umgebung wurde `JAVA_HOME=/snap/phpstorm/709/jbr` und ein projektlokales, ignoriertes `GRADLE_USER_HOME` gesetzt. Der feste lokale Snap-Pfad ist nur ein Protokoll des Testsystems, keine Projektvorgabe. Ein Build ohne `localIde` bezieht die fest konfigurierte PhpStorm-Zielversion über Gradle.
+Lokale Umgebung: JBR 25.0.4.1, PHP 8.5.4, Composer 2.9.5, Python 3.14.4,
+Node 22.22.1; CI setzt die in [CI-Dokumentation](ci.md) genannten Versionen ein.
 
-Der erste Lauf meldete einen fehlerhaften Test: Der reale Zyklus besitzt eine Deskriptordatei, aber keine Zeile. Der Test für allgemeine Probleme verwendet inzwischen einen realen Konfigurationsfehler ohne Datei. Der erste Editor-Plattformtest verwendete ein virtuelles Dateisystem und wurde auf echte lokale Testdateien umgestellt. Eine weitere Test-Fixture-Korrektur verwendete `WriteCommandAction` für Dokumentänderungen. Diese fehlgeschlagenen Zwischenläufe sind keine Produktnachweise.
+Die Änderung wurde lokal auf `v0.1.x` geprüft. Keine Remote-Aktion, kein Push, Merge, Branch, Tag oder Release wurde erzeugt. Vorhandene Änderungen an
+`integration/app` blieben erhalten. Plugin-Produktionsquellen wurden nicht geändert.
 
-Die Gradle-Tasks `test`, `buildPlugin` und `runIde` wurden durch `tasks --all` tatsächlich aufgelistet. Ergebnisse des abschließenden Laufs werden unten festgehalten.
+| Prüfung | Tatsächliches Ergebnis |
+| --- | --- |
+| Beide Composer-Fixtures | `validate --strict`, Installation aus Lock und Plattformanforderungen erfolgreich; exakte Core-Versionen und Commits bestätigt |
+| Legacy-Core-CLI-Roundtrip | 11 Szenarien erfolgreich, einschließlich Korrektur, inaktiver/privater Grenze, Konfigurationsfehler, Zyklus und Syntaxfehler; JSON und Originaltext geprüft |
+| Referenzpolicy und Eintrittsbedingungen | 3 Node-Tests erfolgreich; falscher Branch/Event/Commit/Repository und fehlende bzw. fremde dev-Evidence werden abgelehnt |
+| Paket-/Report-Gates | 3 Python-Tests erfolgreich; manipulierte ZIP-/Sidecar-Identität, unsichere Paketinhalte, fehlende/fehlgeschlagene/übersprungene Tests werden abgelehnt |
+| Actionlint 1.7.7 | Workflow erfolgreich validiert |
+| Kompilierung, Projektkonfiguration, vollständige Tests | `BUILD SUCCESSFUL`; **136 Tests**, 0 Fehler, 0 übersprungene Tests |
+| ZIP-Bau und Paketvalidierung | erfolgreich; ZIP-Deskriptor und SHA-256 geprüft |
+| Kandidaten-Strukturprüfung | `verifyPluginStructure`: erfolgreich; ausschließlich `unpackCandidate` und Strukturprüfung ausgeführt |
+| Installation in separatem PhpStorm-Testhost | `BUILD SUCCESSFUL`; **3 Tests**, 0 Fehler/Skips: JAR-Herkunft/Byteidentität und echte Service-Integration mit beiden Core-Ständen |
+| Plugin Verifier 1.411 gegen PS-262.10968.76 | **fehlgeschlagen** wegen zwei bestehenden internen API-Verwendungen |
 
-## Echte Core-Szenarien
+Kandidat: `build/distributions/sillbeam-phpstorm-0.1.0.zip`.
+SHA-256: `691482f6bee6fdd2a4e6762db33b037358c8cbd4e8ca7e4ab340afab2fb5ff0b`.
+Alle Installationstests und Verifier-Prüfungen verwendeten diese ZIP-Identität.
 
-`python3 integration/verify.py` führt neun isolierte CLI-Szenarien aus und stellt die Anwendung wieder her:
+Der Verifier meldet `Compatible`, aber zusätzlich 8 Deprecated-, 6 Experimental-
+und 2 Internal-API-Verwendungen. Das voreingestellte harte Gate
+`INTERNAL_API_USAGES` schlägt für `SillbeamGraphEditor` fehl:
+`com.intellij.util.SVGLoader` und `SVGLoader.load(InputStream, float)`.
+Keine Ignorierliste, kein abgeschwächtes Failure-Level, keine Fehlerunterdrückung.
+Die Behebung benötigt eine gesonderte Produktcode-Änderung und war nicht Teil
+des damaligen CI-Patches. **Main ist deshalb aktuell nicht freigabefähig.**
 
-| Szenario | Exit | Tatsächliches Finding | Dauer des aufgezeichneten Laufs |
-|---|---:|---|---:|
-| Gültige Struktur | 0 | keines | 193,1 ms |
-| Nicht deklarierte echte Klassenreferenz | 1 | `code.undeclared_dependency` | 172,4 ms |
-| Korrekte Dependency deklariert | 0 | keines | 171,3 ms |
-| Inaktives Ziel | 1 | `code.inactive` | 192,9 ms |
-| Private Modulgrenze | 1 | `code.private` | 183,5 ms |
-| Ungültige Konfiguration | 2 | `report.execution`, ohne Dateizuordnung | 136,7 ms |
-| Unbekannte Anwendungsklasse | 1 | `code.unknown_class` | 182,0 ms |
-| Dependency-Zyklus | 1 | `dependency.cycle` | 179,3 ms |
-| Ungültige PHP-Syntax | 2 | `source.parse` | 167,3 ms |
+Lokale Protokolle (ignorierte Build-Ausgaben):
+`build/ci-dev-local.log`, `build/ci-installed-local.log`,
+`build/ci-verifier-local.log`, `build/ci-structure-local.log`;
+JUnit unter `build/test-results/test` und `ci/installed/build/test-results/test`.
+Verifier-Details unter `build/reports/pluginVerifier/PS-262.10968.76`.
+Der zunächst isolierte Offline-Lauf verwendete die bereits vorhandene
+PhpStorm-2026.2.3-Distribution über `-PlocalIde`. Anschließend wurde auch die
+reguläre Gradle-IDE-Auflösung ohne lokalen Pfad erfolgreich geprüft; sie
+verwendet dieselbe feste IDE-Version und dieselben Testeingaben.
 
-Das sind einzelne lokale CLI-Messungen, keine allgemeine Performancegarantie. Dateiscan, IDE-Debounce und Highlighting-Latenz sind darin nicht enthalten. Aktuelle maschinenlesbare Messwerte: `integration/measurements.json`.
+Noch nicht nachgewiesen: Ausführung auf echten GitHub-Windows-/macOS-Runnern,
+manuelle GUI-Installation und ein erfolgreicher GitHub-dev-Lauf dieses neuen
+Standes. Ohne Push darf kein solcher Nachweis behauptet werden. Die CI erzwingt
+den dev-Nachweis vor der 90-Tage-Aufbewahrung auf main. Branchschutz ist dokumentiert,
+aber wurde nicht am Repository verändert.
 
-## Automatisierte Prüfungen
+## Frühere gezielte UI-Prüfungen
 
-- `PipelineTest`: echte Reports/Exit-Codes, JSON-/Schemafehler, unterstützte tatsächliche Core-Installation, Pfade und Zeilen, Generationen und Ersetzen korrigierter Findings.
-- `LocalProcessTest`: echter PHP-Prozess, Exit 1 mit getrenntem stdout/stderr, Startfehler, Timeout, Cancellation, echte Symfony/Core-Analyse und Erkennung.
-- `AnnotatorTest`: Zuordnung des echten Core-Findings zur gemeldeten Zeile und leeres Ergebnis nach Korrektur; allgemeine Probleme ohne erfundene Editorposition.
-- `EditorPlatformTest`: registrierter External Annotator durch den tatsächlichen PhpStorm-Highlighting-Daemon, Unterstreichungsbereich, Entfernen nach Korrektur und Ablehnung veränderter Dokumentinhalte.
-- `CoordinatorPlatformTest`: echte lokale Symfony-Projektwurzel, tatsächliche IDE-Dokument-/Save-Ereignisse, echte PHP/Core-Prozesse, zehn schnelle Saves, Fehleranzeige, Dependency-Korrektur, Schreibpausen-Speicherung und Inaktivität ohne Core.
+Die folgenden Ergebnisse stammen aus den inzwischen zusammengefassten Sidebar-/Editor-Audits vom 28.–30.11.2026; sie sind historische Nachweise und keine erneute Abnahme dieses Standes:
 
-Die reinen Annotator-Tests verwenden echte Core-Reports mit auf die temporäre Testdatei abgebildetem Pfad. Der Koordinator-Test führt dagegen die CLI in seiner tatsächlichen temporären Symfony-Projektwurzel aus; dort ist keine Report-Pfadumschreibung erforderlich.
+- Geöffnete PhpStorm-Sandbox PS-263.7307.352 auf einem isolierten Linux-X11-Display, dunkles Theme und englische Plugin-Oberfläche, mit echtem Core-dev-v0.4.x-Verstoß. Keine Bedienung der persönlichen IDE-Sitzung.
+- Standardposition links bei neuen Projekten, gespeicherte untere Position bei bestehenden Projekten; echte Sidebar-Breiten 250/300/400/600 Pixel und Rückwechsel zur horizontalen Darstellung.
+- Core-Lösungstext, aufklappbarer Kontext, unabhängige Fundstellen, Dateilinks, Graph-Aktion und manuelle Splitterquote über Breitenänderungen hinweg geprüft.
+- Editor-Markierung und Hover, Fundstellennavigation zur Core-Lösung sowie ein Core-Finding neben nativen PHP-Inspektionen in Problems → File beobachtet.
+- Die damaligen Verifier-Läufe meldeten für PS-262.10968.76 und PS-263.7307.352 „Compatible“, aber weiterhin zwei interne API-Verwendungen. Das ist keine bestandene strenge Freigabeprüfung.
 
-## Abschlussstatus
-
-Am 29. Oktober erneut vollständig ausgeführt:
-
-```bash
-JAVA_HOME=/snap/phpstorm/709/jbr GRADLE_USER_HOME="$PWD/.gradle-home" \
-  ./gradlew test buildPlugin -PlocalIde=/snap/phpstorm/709 --rerun-tasks --console=plain
-```
-
-**Ergebnis: BUILD SUCCESSFUL, 19 Tasks tatsächlich ausgeführt, 15 Tests, 0 Fehler, 0 übersprungene Tests.** Protokoll: `build/logs/resume-verification.log`; JUnit-Ergebnisse: `build/test-results/test/`.
-
-Der vollständige Koordinator-Test bestätigt echte CLI-Ausführung, Datei und Editorzeile, Entfernen der Markierung nach Dependency-Korrektur, beide Betriebsarten, Cancellation bei Änderungen während eines laufenden Prozesses sowie Inaktivität ohne Core. Zehn aufeinanderfolgende IDE-Saves benötigten **530 ms** und wurden mit **800 ms Debounce zu genau einem Core-Architekturaufruf** zusammengefasst. Die Prozessaufrufe zählt ein lokaler Test-Proxy, der anschließend das echte PHP ausführt. Es werden keine Analyseergebnisse simuliert.
-
-Die unabhängige Code-Prüfung fand einen Konflikt zwischen ausstehendem Autosave und manueller Prüfung. Der Regressionstest schlug zunächst reproduzierbar fehl; nach Trennung der Speicher- und Analysetimer besteht er. Der Test umfasst zwei geänderte Dateien, manuellen Save und manuellen Analyseaufruf während eines ausstehenden Autosaves. Auch die Symlink-Zuordnung wurde mit einem zunächst fehlschlagenden Test korrigiert. Ein während der Analyse geänderter Dateibestand erhält jetzt einen ausdrücklichen Verwerfungsstatus statt eines dauerhaft laufenden Status.
-
-Erzeugtes Artefakt:
-
-`build/distributions/sillbeam-phpstorm-0.1.0.zip`
-
-SHA-256: `d976ea9cc03e36ee87f02957d7baf5c0063f1a6dbc5eeb8f4f67e5940edfccf5`
-
-Zusätzlich ausgeführt:
-
-```bash
-JAVA_HOME=/snap/phpstorm/709/jbr GRADLE_USER_HOME="$PWD/.gradle-home" \
-  timeout --signal=TERM --kill-after=10s 45s \
-  ./gradlew runIde -PlocalIde=/snap/phpstorm/709 --console=plain
-```
-
-Die separate Sandbox erreicht den PhpStorm-Willkommensbildschirm. Ihr Protokoll bestätigt `Loaded custom plugins: Sillbeam for PhpStorm (0.1.0)`. Der Starttest ist auf 45 Sekunden begrenzt; Exit 124 durch `timeout` ist keine abgeschlossene normale IDE-Sitzung. Startprotokoll: `build/logs/runIde.log`; IDE-Protokoll: `.intellijPlatform/sandbox/sillbeam-phpstorm/PS-2026.2.3/log_runIde/idea.log`. Im grafischen Startprotokoll steht eine Wayland-Fokusmeldung des JBR (`Unexpected focus owner ... FlatWelcomeFrame`) sowie Warnungen mitgelieferter JetBrains-Komponenten. Daraus wird keine fehlerfreie interaktive GUI-Sitzung abgeleitet.
-
-**Abnahmegrenze:** Der Kernablauf ist mit realem Core und dem realen PhpStorm-Highlighting-Daemon automatisiert nachgewiesen. Installation und vollständige manuelle Bedienung über „Install Plugin from Disk“, Hover, Tool-Window-Navigation und sichtbare Editorinteraktion wurden in dieser Sitzung nicht interaktiv geprüft. Die native IDE-Oberfläche steht den verfügbaren Browser-Automatisierungswerkzeugen nicht zur Bedienung offen. Deshalb bleibt die vollständige grafische Abnahme ausdrücklich **nicht vollständig verifiziert**. Anleitung zur Nachprüfung: README.
-
-Weitere Grenzen: keine verifizierte IDE-Buildlinie außerhalb `262.*`, keine Windows-/macOS-Laufzeitprüfung, kein Remote-PHP, keine Monorepo-Erkennung. Die lokale Composer-Integration und die Plattformtests wurden auf Linux mit PHP 8.5/Symfony 7.4 durchgeführt. Offene Produktfunktionen für eine spätere Version stehen in README; es wurden keine zusätzlichen Funktionen außerhalb des Scopes implementiert.
-
-## Core-Mindestversion 0.3.0 (30.10.2026)
-
-Die Installationserkennung akzeptiert jetzt Core ab 0.3.0 statt ausschließlich 0.2.0.
-Der Vergleich erfolgt numerisch; `v`-Präfixe und Build-Metadaten sind zulässig.
-0.2.x, Vorabversionen von 0.3.0 und unbekannte Versionsangaben werden abgelehnt.
-Die Integrationstest-Fixture ist über Composer auf v0.3.0 fixiert (Anforderung `>=0.3.0`).
-Neuere Core-Versionen müssen weiterhin die verwendete CLI und JSON-Schema 1 bereitstellen.
-
-Der Regressionstest schlug zunächst mit der bisherigen Erkennung für v0.3.0 fehl.
-Nach der Änderung: 40 Tests, keine Fehler und keine übersprungenen Tests,
-mit echter Core-v0.3.0-Installation in der Fixture.
+Die zugehörigen lokalen, ignorierten Ausgaben lagen unter `build/sidebar-audit/`, `build/vertical-sidebar-audit/`, `build/sidebar-spacing-audit/` und `build/logs/`. Solche Dateien sind keine dauerhaft verfügbaren Repository-Artefakte. Automatisierte Layout-/Theme-/Sprachtests ersetzen keine manuelle Prüfung auf physischen Monitoren. Eine vollständige manuelle Installation über „Install Plugin from Disk“ und native Windows-/macOS-Abnahme bleiben offen.

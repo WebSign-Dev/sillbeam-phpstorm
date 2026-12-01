@@ -25,8 +25,8 @@ Branding: supplied original Sillbeam mark; tool-window name Sillbeam, internal I
 
 ## Verification
 
-Native layout matrix: 1280×180/240, 1600×300/450, 1920×600; additional narrow/long/state and 150% cases. Use both the identical official Core Live fixture and the real 21-finding Portrait/Statistics Core 0.3.0 fixture. Inspect rendered native PNGs as well as tests. Full IDE theme/monitor/popup acceptance remains manual when only headless rendering is available; never claim it was performed. See docs/compact-tool-window.md for actual evidence and limits.
+Native layout matrix: 1280×180/240, 1600×300/450, 1920×600; additional narrow/long/state and 150% cases. Use both the identical official Core Live fixture and the real 21-finding Portrait/Statistics Core 0.3.0 fixture. Inspect rendered native PNGs as well as tests. Full IDE theme/monitor/popup acceptance remains manual when only headless rendering is available; never claim it was performed. See [verification status](docs/verification.md) for actual evidence and limits.
 
-## Requested contract evolution
+## Core presentation and tools
 
-The solution-first task replaces the previous text-first main surface for Live v1 only. The subsequent Core-tools task adds Doctor, Graph, module inspection and the native status widget, following VS Code command and lifecycle semantics. Native theme tokens, compact layout thresholds, legacy text behavior, source ownership and cancellation remain canonical. UI labels follow the IDE language; Core prose follows its separately selected exported locale. See docs/core-tools.md for ownership, safety and verification.
+Live v1 uses the solution-first main surface; Core 0.3.x retains the original text view. Doctor, Graph, module inspection and the native status widget follow the VS Code command and lifecycle semantics. Native theme tokens, compact layout thresholds, legacy text behavior, source ownership and cancellation remain canonical. UI labels follow the IDE language; Core prose follows its separately selected exported locale. See [architecture](docs/architecture.md) and [Core integration](docs/reference/core-integration.md) for ownership, safety and verification.
