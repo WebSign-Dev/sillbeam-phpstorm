@@ -1,6 +1,7 @@
 package dev.websign.sillbeam
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.openapi.util.Disposer
 import com.intellij.util.ui.UIUtil
 import java.nio.file.Path
@@ -11,9 +12,8 @@ class ProblemsPanelTest : BasePlatformTestCase() {
     private fun panel(load: () -> Unit = {}, navigate: (Finding) -> Unit = {}): ProblemsPanel =
         ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, load, navigate).also { Disposer.register(testRootDisposable, it) }
     private fun awaitView(panel: ProblemsPanel) {
-        val deadline = System.nanoTime() + 10_000_000_000L
-        while (!panel.cliView.isReady && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(10) }
-        assertTrue("Native Core document must finish background preparation", panel.cliView.isReady)
+        PlatformTestUtil.waitWithEventsDispatching(
+            { "Native Core document did not finish background preparation" }, { panel.cliView.isReady }, 10, {})
     }
     fun testDoctorParticipatesInViewKeyboardNavigationWithoutFindings() {
         val panel = panel()

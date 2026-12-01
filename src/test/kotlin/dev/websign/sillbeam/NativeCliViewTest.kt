@@ -3,6 +3,7 @@ package dev.websign.sillbeam
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.util.Disposer
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.util.ui.UIUtil
 import java.awt.image.BufferedImage
@@ -14,9 +15,9 @@ class NativeCliViewTest : BasePlatformTestCase() {
     companion object { private val DESCRIPTOR = object : com.intellij.testFramework.LightProjectDescriptor() {} }
     override fun getProjectDescriptor() = DESCRIPTOR
     private fun awaitView(view: NativeCliView) {
-        val deadline = System.nanoTime() + 10_000_000_000L
-        while (!view.isReady && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(10) }
-        assertTrue(view.isReady)
+        // Let queued IDE work acquire the write-intent lock while the test waits.
+        PlatformTestUtil.waitWithEventsDispatching(
+            { "Native CLI view did not finish" }, { view.isReady }, 10, {})
     }
     fun testRapidPresentationReplacementAndDisposalCannotRestoreStaleDocument() {
         val view = NativeCliView(project)
