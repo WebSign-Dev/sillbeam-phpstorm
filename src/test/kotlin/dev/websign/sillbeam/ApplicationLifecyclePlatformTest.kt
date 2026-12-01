@@ -246,6 +246,8 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         val a = app("symlink/app"); configureProxy()
         val outside = Files.createTempDirectory("sillbeam-vendor").toRealPath()
         created.add(outside)
+        // The VFS test guard also needs the canonical root of this external fixture on macOS.
+        com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess.allowRootAccess(testRootDisposable, outside.toString())
         Files.move(a.resolve("vendor"), outside.resolve("vendor"))
         Files.createSymbolicLink(a.resolve("vendor"), outside.resolve("vendor"))
         val parent = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(outside.resolve("vendor/composer"))!!
