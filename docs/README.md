@@ -1,4 +1,4 @@
-# Documentation — v0.1.0
+# Documentation — v0.1.1
 
 [Sillbeam](https://www.sillbeam.dev/) · [Core documentation](https://docs.sillbeam.dev/) · [Marketplace status](../README.md#jetbrains-marketplace)
 

@@ -8,6 +8,6 @@ Read the [development guide](docs/development.md), [architecture](docs/architect
 - Keep changes focused. Retain the Gradle wrapper, pinned Composer fixtures, tests, schemas and required icon variants. Generated output belongs in ignored build directories.
 - Run the existing checks appropriate to the change, review `git diff --check`, and state which platforms/manual cases remain unverified. For product behavior changes, add a meaningful regression test.
 
-The [CI policy](docs/ci.md) distinguishes dev and main checks. Passing tests alone is not release approval: consult [known verification blockers](docs/verification.md). The repository currently has no project `LICENSE` file; the Core schema license in [third-party notices](THIRD_PARTY_NOTICES.md) is not a license grant for the entire plugin.
+The [CI policy](docs/ci.md) distinguishes dev and main checks. Passing tests alone is not release approval: consult [known verification blockers](docs/verification.md). WebSign distributes the plugin under the [MIT License](LICENSE). The copied Core schemas carry their own [copyright notice](THIRD_PARTY_NOTICES.md).
 
 For bug reports, include reproducible steps, IDE/plugin/Core/PHP versions and redacted relevant output. Do not publish credentials or private application data. See [security and data handling](SECURITY.md).

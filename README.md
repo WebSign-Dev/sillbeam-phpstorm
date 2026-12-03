@@ -36,16 +36,14 @@ Core supplies the architecture rules and explanations. The plugin presents them 
 
 ### JetBrains Marketplace
 
-The Marketplace listing is coming soon. This section is the placeholder for the future plugin link; no Marketplace installation is available through this README yet.
-
-<!-- TODO: Replace marketplace-url below with the published JetBrains plugin URL and update the badge and installation text in both READMEs. -->
+The [Sillbeam Marketplace listing][marketplace-url] is awaiting approval. To try the candidate locally, install the ZIP as described below.
 
 ### From a local ZIP
 
 Build the plugin using the [development guide](docs/development.md), then:
 
 1. Open **Settings → Plugins → ⚙ → Install Plugin from Disk…**.
-2. Select `build/distributions/sillbeam-phpstorm-0.1.0.zip`.
+2. Select `build/distributions/sillbeam-phpstorm-0.1.1.zip`.
 3. Restart PhpStorm if prompted.
 
 The local build passes the strict Plugin Verifier check against the compile baseline. See [verification status and release limits](docs/verification.md) for the outstanding native CI confirmation.
@@ -94,8 +92,7 @@ The plugin sends no telemetry, makes no network requests and uploads no source c
 - Unsaved buffers are not analyzed. Findings without verified files and lines remain in Reported Locations.
 - Untrusted projects cannot run Core. Remote PHP interpreters are rejected.
 - Discovery is bounded at depth 8 and 5,000 directories. Use the application search root for deeper applications.
-- Local checks cover Linux. Windows/macOS CI is configured; native acceptance on those systems and physical HiDPI monitor testing remain outstanding.
-- Windows/macOS CI corrections are verified locally on Linux; a new native runner result is still required. Marketplace publication and release approval are pending.
+- The 0.1.1 candidate has been tested locally on Linux. Native Windows and macOS results for this candidate and testing on physical HiDPI monitors are pending.
 
 ## Documentation and support
 
@@ -108,14 +105,17 @@ The plugin sends no telemetry, makes no network requests and uploads no source c
 
 ---
 
+## License
+
+WebSign distributes Sillbeam for PhpStorm under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for the bundled Core schemas.
+
 <div align="center">
 
 [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Report an issue][issues-url] · [Back to top](#readme-top)
 
 </div>
 
-<!-- Navigation: replace marketplace-url once the listing exists. -->
-[marketplace-url]: #jetbrains-marketplace
+[marketplace-url]: https://plugins.jetbrains.com/plugin/36639-sillbeam
 [issues-url]: https://github.com/WebSign-Dev/sillbeam-phpstorm/issues
 [ci-url]: https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/workflows/release-check.yml
 

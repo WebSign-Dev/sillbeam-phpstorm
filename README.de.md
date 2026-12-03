@@ -36,16 +36,14 @@ Core liefert die Architekturregeln und Erklärungen. Das Plugin stellt sie mit n
 
 ### JetBrains Marketplace
 
-Der Marketplace-Eintrag folgt. Dieser Abschnitt ist der Platzhalter für den späteren Plugin-Link; eine Marketplace-Installation ist über diese README noch nicht verfügbar.
-
-<!-- TODO: marketplace-url unten durch die veröffentlichte JetBrains-Plugin-URL ersetzen und Badge sowie Installationstext in beiden READMEs aktualisieren. -->
+Die Freigabe für den [Marketplace-Eintrag von Sillbeam][marketplace-url] steht aus. Der Kandidat lässt sich wie unten beschrieben lokal aus der ZIP installieren.
 
 ### Aus einer lokalen ZIP
 
 Das Plugin nach der [Entwicklungsanleitung](docs/development.md) bauen und anschließend:
 
 1. **Settings → Plugins → ⚙ → Install Plugin from Disk…** öffnen.
-2. `build/distributions/sillbeam-phpstorm-0.1.0.zip` auswählen.
+2. `build/distributions/sillbeam-phpstorm-0.1.1.zip` auswählen.
 3. PhpStorm bei Aufforderung neu starten.
 
 Der lokale Build besteht die strenge Plugin-Verifier-Prüfung gegen die Compile-Basis. Die ausstehende native CI-Bestätigung steht im [Prüfstatus und den Freigabegrenzen](docs/verification.md).
@@ -94,8 +92,7 @@ Das Plugin sendet keine Telemetrie, stellt keine Netzwerkanfragen und lädt kein
 - Ungespeicherte Puffer werden nicht analysiert. Findings ohne verifizierte Datei und Zeile bleiben unter Fundstellen sichtbar.
 - Nicht vertrauenswürdige Projekte dürfen Core nicht ausführen. Remote-PHP-Interpreter werden abgelehnt.
 - Die Anwendungssuche reicht bis Tiefe 8 und höchstens 5.000 Verzeichnisse. Für tiefere Anwendungen die Suchwurzel setzen.
-- Lokale Prüfungen decken Linux ab. Windows-/macOS-CI ist konfiguriert; native Abnahme auf diesen Systemen und Tests an physischen HiDPI-Monitoren stehen aus.
-- Die Windows-/macOS-CI-Korrekturen sind lokal unter Linux geprüft; ein neuer nativer Runner-Nachweis steht aus. Marketplace-Eintrag und Freigabe stehen ebenfalls aus.
+- Der Kandidat 0.1.1 wurde lokal unter Linux geprüft. Native Windows- und macOS-Ergebnisse für diesen Kandidaten sowie Tests an physischen HiDPI-Monitoren stehen aus.
 
 ## Dokumentation und Support
 
@@ -110,14 +107,17 @@ Benutzerhandbuch, Entwicklungsanleitung und technische Referenz sind auf Englisc
 
 ---
 
+## Lizenz
+
+WebSign stellt Sillbeam für PhpStorm unter der [MIT-Lizenz](LICENSE) bereit. Für die mitgelieferten Core-Schemas gelten die [Lizenzhinweise zu Drittanbietern](THIRD_PARTY_NOTICES.md).
+
 <div align="center">
 
 [Dokumentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Fehler melden][issues-url] · [Nach oben](#readme-top)
 
 </div>
 
-<!-- Navigation: marketplace-url ersetzen, sobald der Eintrag existiert. -->
-[marketplace-url]: #jetbrains-marketplace
+[marketplace-url]: https://plugins.jetbrains.com/plugin/36639-sillbeam
 [issues-url]: https://github.com/WebSign-Dev/sillbeam-phpstorm/issues
 [ci-url]: https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/workflows/release-check.yml
 
