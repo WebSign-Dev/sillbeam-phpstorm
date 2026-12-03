@@ -1,5 +1,20 @@
 # Prüfstatus und Freigabegrenzen
 
+## Marketplace-Kandidat 0.1.1 vom 03.12.2026
+
+Das bei [JetBrains eingereichte Update 0.1.0](https://plugins.jetbrains.com/plugin/36639-sillbeam/update/1230697) enthält im Graph-Editor noch `SVGLoader.load`. Der Verifier zählt die interne Klasse und ihre Methode als zwei Verwendungen. Der [spätere Main-Prüflauf](https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/runs/46704713541) für den Quellstand mit öffentlichem `IconLoader` war erfolgreich.
+
+Der lokale Nachfolgekandidat `sillbeam-phpstorm-0.1.1.zip` hat SHA-256 `25ea6386a50ebaeca9cdc36248d768512dbf242d87f511d446f1295cead434df`. Plugin Verifier 1.411 prüfte dieselben ZIP-Bytes auf beiden Installationen.
+
+| PhpStorm | Ergebnis | Interne API | Veraltete API | Experimentelle API |
+| --- | --- | ---: | ---: | ---: |
+| 2026.2.3 / PS-262.10968.76 | Compatible | 0 | 8 | 6 |
+| 2026.3.0.1 / PS-263.7307.352 | Compatible | 0 | 10 | 6 |
+
+Die Hinweise betreffen `ReadAction.compute`, Statusleiste und Toolfenster. Auf der 263er-Linie kommen der Konstruktor von `DynamicBundle` und `FileEditorManager.openFile` hinzu. Die experimentellen Verwendungen gehören zum `ToolWindowFactory`-Vertrag.
+
+Unter Linux bestanden 137 Plugin-Tests, die Paket- und Strukturprüfung sowie drei Installationstests im separaten PhpStorm-Testhost mit den beiden Core-Fixtures. Kein Test wurde übersprungen. Die Prüfung im JAR bestätigte die Marketplace-Beschreibung, beide Lizenztexte und den öffentlichen Renderer. Für diesen Kandidaten stehen die nativen Windows-/macOS-Läufe und eine neue Prüfung durch JetBrains aus.
+
 ## Plattformkorrekturen und Graph-Verifier vom 01.12.2026
 
 Der [Main-Lauf für cac90d0](https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/runs/46633990656)

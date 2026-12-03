@@ -97,7 +97,7 @@ jobs:
         run: xvfb-run -a ./gradlew buildPlugin --no-daemon --console=plain
       - name: Validate package and record identity
         id: digest
-        run: python scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.0.zip
+        run: python scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.1.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate-zip
@@ -122,13 +122,13 @@ jobs:
           name: candidate-zip
           path: build/distributions
       - name: Check candidate identity
-        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.0.zip
+        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.1.zip
         env:
           EXPECTED_ZIP_SHA256: ${{ needs.package.outputs.sha256 }}
       - name: Verify the shared ZIP without rebuilding
         run: >-
           ./gradlew verifyPlugin verifyPluginStructure
-          "-PcandidateZip=$GITHUB_WORKSPACE/build/distributions/sillbeam-phpstorm-0.1.0.zip"
+          "-PcandidateZip=$GITHUB_WORKSPACE/build/distributions/sillbeam-phpstorm-0.1.1.zip"
           --no-daemon --console=plain
       - name: Retain verifier reports
         if: always()
@@ -160,20 +160,20 @@ jobs:
           name: candidate-zip
           path: build/distributions
       - name: Verify exact candidate before installation
-        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.0.zip
+        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.1.zip
         env:
           EXPECTED_ZIP_SHA256: ${{ needs.package.outputs.sha256 }}
       - name: Install candidate in isolated PhpStorm host and exercise both real Core versions
         shell: bash
         run: >-
           ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}./gradlew -p ci/installed test
-          "-PcandidateZip=$GITHUB_WORKSPACE/build/distributions/sillbeam-phpstorm-0.1.0.zip"
+          "-PcandidateZip=$GITHUB_WORKSPACE/build/distributions/sillbeam-phpstorm-0.1.1.zip"
           "-PintegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/legacy"
           "-PliveIntegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/live"
           --no-daemon --console=plain
       - run: python scripts/ci/package.py reports ci/installed/build/test-results/test
       - name: Confirm unchanged candidate after host tests
-        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.0.zip
+        run: python scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.1.zip
         env:
           EXPECTED_ZIP_SHA256: ${{ needs.package.outputs.sha256 }}
       - name: Retain installed host reports
@@ -224,7 +224,7 @@ jobs:
           name: candidate-zip
           path: build/distributions
       - name: Recheck tested ZIP without rebuilding
-        run: python3 scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.0.zip
+        run: python3 scripts/ci/package.py verify build/distributions/sillbeam-phpstorm-0.1.1.zip
         env:
           EXPECTED_ZIP_SHA256: ${{ needs.package.outputs.sha256 }}
       - name: Require successful dev push CI for the adopted commit

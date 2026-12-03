@@ -34,14 +34,14 @@ On Linux without a display, prefix IDE/test commands with `xvfb-run -a`. On Wind
 
 JUnit XML and HTML reports live in `build/test-results/test` and `build/reports/tests/test`. Native layout screenshots are written to `build/screenshots`. The full suite includes platform tests, local subprocesses, both locked Core integrations, editor highlighting, trust/cancellation, locale, schema and native layout checks. Missing, failing or skipped tests fail the CI report gate.
 
-The ZIP is `build/distributions/sillbeam-phpstorm-0.1.0.zip`. Validate its contents and record its SHA-256:
+The ZIP is `build/distributions/sillbeam-phpstorm-0.1.1.zip`. Validate its contents and record its SHA-256:
 
 ```sh
-python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.0.zip
+python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.1.zip
 ./gradlew verifyPlugin verifyPluginStructure \
-  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.0.zip"
+  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.1.zip"
 ./gradlew -p ci/installed test \
-  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.0.zip" \
+  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.1.zip" \
   -PintegrationRoot="$PWD/build/ci-fixtures/legacy" \
   -PliveIntegrationRoot="$PWD/build/ci-fixtures/live"
 ```

@@ -99,11 +99,11 @@ python3 scripts/ci/check-workflow.py
 ./gradlew compileKotlin compileTestKotlin verifyPluginProjectConfiguration test \
   -PintegrationRoot="$PWD/build/ci-fixtures/legacy"
 ./gradlew buildPlugin
-python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.0.zip
+python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.1.zip
 ./gradlew verifyPlugin verifyPluginStructure \
-  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.0.zip"
+  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.1.zip"
 ./gradlew -p ci/installed test \
-  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.0.zip" \
+  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.1.zip" \
   -PintegrationRoot="$PWD/build/ci-fixtures/legacy" \
   -PliveIntegrationRoot="$PWD/build/ci-fixtures/live"
 ```

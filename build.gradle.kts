@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 group = "dev.websign.sillbeam"
-version = "0.1.0"
+version = "0.1.1"
 repositories {
     mavenCentral()
     intellijPlatform { defaultRepositories() }
@@ -20,6 +20,10 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 kotlin { jvmToolchain(25) }
+
+tasks.processResources {
+    into("META-INF") { from("LICENSE", "THIRD_PARTY_NOTICES.md") }
+}
 intellijPlatform {
     pluginConfiguration {
         name = "Sillbeam"
