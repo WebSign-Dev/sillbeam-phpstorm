@@ -1,5 +1,6 @@
 package dev.websign.sillbeam
 
+import com.google.gson.JsonParser
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -34,6 +35,13 @@ class CoreToolsPlatformTest : BasePlatformTestCase() {
         await("$command process started") { Files.exists(pidFile) && Files.readString(pidFile).toLongOrNull() != null }
         return TestProcesses.runningProxy(Files.readString(pidFile).toLong())
     }
+    private fun recordedCalls(root: Path): List<List<String>> =
+        Files.newDirectoryStream(root.resolve("var/calls"), "*.json").use { entries ->
+            entries.map { entry ->
+                JsonParser.parseString(Files.readString(entry)).asJsonArray.map { it.asString }
+            }
+        }
+
     private fun app(name: String): Path {
         val root = Path.of(project.basePath!!).resolve(name); created.add(root)
         fun write(path: String, text: String) { val file = root.resolve(path); Files.createDirectories(file.parent); Files.writeString(file, text) }
@@ -42,13 +50,19 @@ class CoreToolsPlatformTest : BasePlatformTestCase() {
         write("vendor/websign-dev/sillbeam-core/composer.json", """{"name":"websign-dev/sillbeam-core"}""")
         write("var/report.json", javaClass.getResource("/reports/violations.json")!!.readText().replace("__PROJECT__", root.toString().replace('\\', '/')))
         write("var/core.svg", javaClass.getResource("/auxiliary/core-architecture.svg")!!.readText())
+        Files.createDirectory(root.resolve("var/calls"))
         write("php-proxy", """#!/usr/bin/env python3
-import sys, os, pathlib, time, json
+import sys, os, pathlib, time, json, tempfile
 root = pathlib.Path.cwd()
 if os.name == 'nt': sys.stdout.reconfigure(newline='\n')
 if '-r' in sys.argv: print('80400', end=''); sys.exit(0)
 command = sys.argv[2]
-with (root / 'var/calls.log').open('a') as f: f.write(json.dumps(sys.argv[2:])+'\n')
+# Publish one complete entry per process. Concurrent Windows appends can overlap.
+with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=root / 'var/calls',
+                                 suffix='.tmp', delete=False) as call:
+    json.dump(sys.argv[2:], call)
+entry = pathlib.Path(call.name)
+entry.rename(entry.with_suffix('.json'))
 (root / ('var/pid-' + command.replace(':','-'))).write_text(str(os.getpid()))
 while (root / ('var/hold-' + command.replace(':','-'))).exists(): time.sleep(.01)
 if command == 'sillbeam:doctor':
@@ -111,7 +125,7 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         tools.inspectModule(owner, descriptor, true); await("Inspection ready") { tools.inspection.phase == ToolPhase.READY }
         assertEquals("Core module text $descriptor verbose\n", tools.inspection.value!!.text)
         assertEquals(2, tools.inspection.value!!.exitCode)
-        assertTrue(Files.readAllLines(root.resolve("var/calls.log")).map { com.google.gson.JsonParser.parseString(it).asJsonArray.map { value -> value.asString } }.any { "--module=$descriptor" in it })
+        assertTrue(recordedCalls(root).any { "--module=$descriptor" in it })
         Files.writeString(root.resolve("var/bad-svg"), "bad")
         tools.generateGraph(); await("Rejected SVG") { tools.graph.phase == ToolPhase.ERROR }
         assertFalse(Files.exists(Path.of(Files.readString(root.resolve("var/output-path"))).parent))
@@ -128,7 +142,7 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         tools.generateGraph(); tools.runDoctor()
         val graphProcesses = runningProxy(a, "sillbeam-graph")
         val doctorProcesses = runningProxy(a, "sillbeam-doctor")
-        val calls = Files.readAllLines(a.resolve("var/calls.log")).map { com.google.gson.JsonParser.parseString(it).asJsonArray.map { value -> value.asString } }
+        val calls = recordedCalls(a)
         val output = Path.of(calls.single { it.first() == "sillbeam:graph" }.single { it.startsWith("--output=") }.substringAfter('='))
         assertTrue(Files.isDirectory(output.parent))
         tools.cancelDoctor()
