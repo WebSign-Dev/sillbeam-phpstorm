@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'check-workflow.py'
-ASSET = 'https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz'
+ASSET = 'https://github.com/rhysd/actionlint/releases/download/v1.7.8/actionlint_1.7.8_linux_amd64.tar.gz'
 
 
 class WorkflowDownloadTest(unittest.TestCase):

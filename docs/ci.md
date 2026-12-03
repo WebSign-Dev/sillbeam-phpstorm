@@ -15,7 +15,7 @@ am 01.12.2026 über GitHub abgeglichen. Die beiden Evidence-Skripte sind unverä
 JDK 25 (Temurin), Gradle Wrapper 9.1.0, Kotlin 2.3.20,
 IntelliJ Platform Gradle Plugin 2.19.0, PhpStorm 2026.2.3 (Build 262.10968.76),
 PHP 8.5 und Composer 2.11.2. Node 22.23.5 führt die Referenzpolicy aus;
-Python 3.13 die Fixture-/Paketprüfungen. Action-Revisionen und Actionlint 1.7.7
+Python 3.13 die Fixture-/Paketprüfungen. Action-Revisionen und Actionlint 1.7.8
 sind über Commit bzw. SHA-256 fixiert. Plugin Verifier ist auf 1.411 fixiert. Der Wrapper prüft auch den Distributionshash.
 
 Der Actionlint-Download fordert für jeden Versuch eine frische GitHub-Release-
@@ -40,7 +40,7 @@ Navigation und Core-Diagnosen; für 0.4.x zusätzlich echte Live-API-Diagnosen.
 `build/core-roundtrip`. Die übrigen Tests einschließlich Prozess-, Editor-, Lifecycle-, Theme-, HiDPI-
 und Layoutprüfungen bleiben vollständig aktiv.
 
-Linux verwendet Xvfb. Windows bekommt native Teststarter für die Python-Proxies
+Linux verwendet Xvfb. Die nativen macOS-Suiten laufen auf `macos-26` (ARM64). Windows bekommt native Teststarter für die Python-Proxies
 und prüft Symlink-Rechte ausdrücklich. PHP wird mit nativem Dateinamen aufgelöst;
 Git-Fixtures bleiben LF und JSON-Pfade gültig. Fehlende Voraussetzungen,
 fehlende Testergebnisse und jeder übersprungene Test lassen die CI scheitern.

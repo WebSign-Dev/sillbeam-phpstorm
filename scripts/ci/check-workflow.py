@@ -12,7 +12,7 @@ import urllib.request
 
 if platform.system() != 'Linux' or platform.machine() != 'x86_64':
     raise RuntimeError('Run the workflow linter on Linux x86_64')
-url = 'https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz'
+url = 'https://github.com/rhysd/actionlint/releases/download/v1.7.8/actionlint_1.7.8_linux_amd64.tar.gz'
 for attempt in range(3):
     # Release redirects contain expiring JWTs. Fetch a fresh redirect on every
     # attempt instead of reusing a cached, already expired asset URL.
@@ -30,7 +30,7 @@ for attempt in range(3):
         error.close()
         print('Expired GitHub release redirect (HTTP 618); retrying download.', file=sys.stderr)
         time.sleep(attempt + 1)
-if hashlib.sha256(data).hexdigest() != '023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757':
+if hashlib.sha256(data).hexdigest() != 'be92c2652ab7b6d08425428797ceabeb16e31a781c07bc388456b4e592f3e36a':
     raise ValueError('actionlint checksum mismatch')
 output = Path('build/ci-tools/actionlint')
 output.parent.mkdir(parents=True, exist_ok=True)
