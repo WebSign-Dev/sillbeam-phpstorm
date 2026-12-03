@@ -1,9 +1,23 @@
-<idea-plugin>
+<idea-plugin url="https://www.sillbeam.dev/en/phpstorm/">
     <id>dev.websign.sillbeam</id>
     <name>Sillbeam</name>
     <vendor>WebSign</vendor>
     <resource-bundle>messages.SillbeamBundle</resource-bundle>
-    <description><![CDATA[Displays real Sillbeam Core v0.3.0+ architecture findings in PHP editors and the Sillbeam tool window. Local PHP only.]]></description>
+    <description><![CDATA[
+<p>Local architecture checks for Symfony in PhpStorm. Sillbeam uses the Sillbeam Core already installed in your application to detect architectural violations and explain how to address them.</p>
+<ul>
+<li>Detect issues such as circular module dependencies and undeclared dependencies.</li>
+<li>Read Core diagnoses and suggested next steps, and jump to reported source locations when available.</li>
+<li>Open Core-generated module graphs and run Doctor to check the application setup.</li>
+<li>Run checks on demand or automatically after saving, and select the active Symfony application when several are detected.</li>
+</ul>
+<p><strong>Requirements:</strong> PhpStorm 2026.2 (build 262; tested baseline 2026.2.3), a local PHP 8.4+ interpreter, and a trusted Symfony application with Sillbeam Core installed through Composer. The plugin supports the Core 0.3.x and 0.4.x integration paths. The screenshots use Core 0.4.x.</p>
+<p>Analysis runs locally against saved project files. The plugin sends no telemetry and uploads no source code. Remote and Docker PHP interpreters are unsupported.</p>
+<p><a href="https://github.com/WebSign-Dev/sillbeam-phpstorm/blob/main/docs/user-guide.md">User guide and troubleshooting</a> · <a href="https://github.com/WebSign-Dev/sillbeam-phpstorm/issues">Report an issue</a></p>
+    ]]></description>
+    <change-notes><![CDATA[
+<p>Module graphs now render through the public IntelliJ Platform icon API. This resolves the internal API usages reported for the original 0.1.0 Marketplace submission.</p>
+    ]]></change-notes>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.jetbrains.php</depends>
     <extensions defaultExtensionNs="com.intellij">
