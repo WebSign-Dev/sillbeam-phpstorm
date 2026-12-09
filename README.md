@@ -27,7 +27,7 @@ In this Symfony example, **Billing** uses order data from **Orders** without dec
 
 ![PhpStorm shows the missing Billing-to-Orders dependency, opens BillingModule.php, then reports zero findings after the fix.](docs/media/sillbeam-phpstorm-demo.gif)
 
-[Try the example with the Sillbeam Core Playground quickstart (German)](https://github.com/WebSign-Dev/sillbeam-core-playground#schnellstart).
+[Try the example with the Sillbeam Core Playground quick start](https://github.com/WebSign-Dev/sillbeam-core-playground#quick-start).
 
 ## What you can do
 
