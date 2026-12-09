@@ -6,6 +6,7 @@
 
 - [English overview and settings](../README.md)
 - [Deutsche Übersicht und Einstellungen](../README.de.md)
+- [Animated PhpStorm demo](../README.md#phpstorm-demo) · [Animierte PhpStorm-Demo auf Deutsch](../README.de.md#phpstorm-demo) · [Playground-Schnellstart](https://github.com/WebSign-Dev/sillbeam-core-playground#schnellstart)
 - [User guide and troubleshooting](user-guide.md)
 - [Changelog](../CHANGELOG.md)
 - [Security and local data handling](../SECURITY.md)
