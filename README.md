@@ -25,7 +25,9 @@ Sillbeam brings local architecture checks, actionable Core explanations and sour
 
 In this Symfony example, **Billing** uses order data from **Orders** without declaring the dependency. The clip shows how to follow the suggested fix to `BillingModule.php`, declare the dependency and run the check again to confirm there are no findings.
 
-[Watch the PhpStorm demo](docs/media/sillbeam-phpstorm-demo.mp4) (MP4, 19 seconds, no audio).
+![PhpStorm shows the missing Billing-to-Orders dependency, opens BillingModule.php, then reports zero findings after the fix.](docs/media/sillbeam-phpstorm-demo.gif)
+
+[Try the example with the Sillbeam Core Playground quickstart (German)](https://github.com/WebSign-Dev/sillbeam-core-playground#schnellstart).
 
 ## What you can do
 

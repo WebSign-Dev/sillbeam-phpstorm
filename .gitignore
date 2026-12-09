@@ -22,6 +22,9 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 
+# Local demo source recording
+/docs/media/sillbeam-phpstorm-demo.mp4
+
 # Local environment files
 .env
 .env.*

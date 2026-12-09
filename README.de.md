@@ -25,7 +25,9 @@ Sillbeam bringt lokale Architekturprüfungen, konkrete Core-Erklärungen und Que
 
 In diesem Symfony-Beispiel nutzt **Billing** Bestelldaten aus **Orders**. Die Abhängigkeit fehlt im Moduldeskriptor. Der Clip zeigt, wie du dem Lösungsvorschlag zu `BillingModule.php` folgst, die Abhängigkeit deklarierst und bei der erneuten Prüfung siehst, dass keine Findings mehr vorliegen.
 
-[PhpStorm-Demo ansehen](docs/media/sillbeam-phpstorm-demo.mp4) (MP4, 19 Sekunden, ohne Ton).
+![PhpStorm zeigt die fehlende Abhängigkeit von Billing zu Orders, öffnet BillingModule.php und meldet nach der Korrektur null Findings.](docs/media/sillbeam-phpstorm-demo.gif)
+
+[Beispiel mit dem Schnellstart des Sillbeam Core Playgrounds ausprobieren](https://github.com/WebSign-Dev/sillbeam-core-playground#schnellstart).
 
 ## Funktionen
 
