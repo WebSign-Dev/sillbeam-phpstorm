@@ -21,6 +21,12 @@
 
 Sillbeam brings local architecture checks, actionable Core explanations and source navigation into PhpStorm. It uses the **Sillbeam Core already installed in your application** and keeps your source code on your machine.
 
+## PhpStorm demo
+
+In this Symfony example, **Billing** uses order data from **Orders** without declaring the dependency. The clip shows how to follow the suggested fix to `BillingModule.php`, declare the dependency and run the check again to confirm there are no findings.
+
+[Watch the PhpStorm demo](docs/media/sillbeam-phpstorm-demo.mp4) (MP4, 19 seconds, no audio).
+
 ## What you can do
 
 - **Check architecture as you work.** Run checks manually or automatically after saving, with debounce and cancellation.

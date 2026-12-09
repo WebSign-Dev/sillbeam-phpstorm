@@ -6,6 +6,7 @@
 
 - [English overview and settings](../README.md)
 - [Deutsche Übersicht und Einstellungen](../README.de.md)
+- [PhpStorm demo](../README.md#phpstorm-demo) · [Beschreibung auf Deutsch](../README.de.md#phpstorm-demo)
 - [User guide and troubleshooting](user-guide.md)
 - [Changelog](../CHANGELOG.md)
 - [Security and local data handling](../SECURITY.md)
