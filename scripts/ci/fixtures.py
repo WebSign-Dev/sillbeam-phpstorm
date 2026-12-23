@@ -9,7 +9,7 @@ COMPOSER = shutil.which('composer')
 if not COMPOSER:
     raise RuntimeError('Composer is required')
 PINS = {'legacy': ('v0.3.0', '5a6694c5a06fb78adc08ab61215922e953a9368d'),
-        'live': ('dev-dev-v0.4.x', '522511fc4e68a6f163cca72a53c47f35cf3a493c')}
+        'live': ('v0.4.0', 'd6682ed0d5b867ea923eef14320d2a3bf6bc26fa')}
 for name, (version, revision) in PINS.items():
     target = ROOT / 'build/ci-fixtures' / name
     if target.exists():

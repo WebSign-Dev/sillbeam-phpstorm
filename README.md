@@ -60,7 +60,7 @@ To test a development build, follow the [development guide](docs/development.md)
 - **PHP 8.4+** and a Symfony application with [Sillbeam Core](https://github.com/WebSign-Dev/sillbeam-core) installed through Composer.
 - A trusted local JetBrains project. PHP and the application must be accessible on the local filesystem; remote and Docker PHP interpreters are not supported.
 
-Core v0.3.x uses architecture JSON and original CLI explanations. The Core v0.4.x line uses structured **Core Data Live v1** diagnoses. Test baselines are Core v0.3.0 and a pinned v0.4.x development revision; see [Core compatibility and exact contracts](docs/reference/core-integration.md).
+Core v0.3.x uses architecture JSON and original CLI explanations. The Core v0.4.x line uses structured **Core Data Live v1** diagnoses. Test baselines are the stable releases Core v0.3.0 and v0.4.0; see [Core compatibility and exact contracts](docs/reference/core-integration.md).
 
 ## Get started
 

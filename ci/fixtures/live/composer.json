@@ -1,8 +1,9 @@
 {
   "name": "sillbeam/phpstorm-fixture",
+  "description": "Symfony application for the Sillbeam PhpStorm Live integration",
   "require": {
     "php": "^8.4",
-    "websign-dev/sillbeam-core": "dev-dev-v0.4.x",
+    "websign-dev/sillbeam-core": "0.4.0",
     "symfony/framework-bundle": "^7.4",
     "symfony/console": "^7.4",
     "symfony/yaml": "^7.4"

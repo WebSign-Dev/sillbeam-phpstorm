@@ -17,7 +17,7 @@ python3 scripts/ci/fixtures.py
 python3 integration/verify.py --app build/ci-fixtures/legacy --output build/core-roundtrip
 ```
 
-The fixture installer recreates **only** `build/ci-fixtures/{legacy,live}` from `ci/fixture-template` and the lockfiles under `ci/fixtures`. It validates Composer metadata, platform requirements and exact installed Core versions/commits. This needs dependency access or an existing Composer cache. It never changes the developer's `integration/app` working copy.
+The fixture installer pins stable Core v0.3.0 and v0.4.0 and recreates **only** `build/ci-fixtures/{legacy,live}` from `ci/fixture-template` and the lockfiles under `ci/fixtures`. It validates Composer metadata, platform requirements and exact installed Core versions/commits. This needs dependency access or an existing Composer cache. It never changes the developer's `integration/app` working copy. Keep development Core installs in a separate local fixture so the stable locks remain reproducible. The fixture locks use patched HttpKernel 7.4 because patched HttpKernel 8.x rejects FrameworkBundle 7.4. The Live fixture also resolves DependencyInjection 8.1.11 because 8.1.13 and newer in the 8.x line reject the patched HttpKernel 7.4 baseline.
 
 The CLI roundtrip exercises 11 real legacy scenarios: valid architecture, undeclared/private/inactive/unknown references, related and independent diagnoses, a correction, a cycle, a parse failure and a configuration failure. With `--output`, JSON, original CLI text and timings go under `build/core-roundtrip`; the temporary application edits are restored afterward.
 

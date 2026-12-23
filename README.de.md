@@ -60,7 +60,7 @@ Zum Testen eines Entwicklungsstands die [Entwicklungsanleitung](docs/development
 - **PHP 8.4+** und eine Symfony-Anwendung mit über Composer installiertem [Sillbeam Core](https://github.com/WebSign-Dev/sillbeam-core).
 - Ein vertrauenswürdiges lokales JetBrains-Projekt. PHP und Anwendung müssen im lokalen Dateisystem erreichbar sein; Remote- und Docker-PHP-Interpreter werden nicht unterstützt.
 
-Core v0.3.x verwendet Architektur-JSON und ursprüngliche CLI-Erklärungen. Die Core-v0.4.x-Linie liefert strukturierte **Core-Data-Live-v1**-Diagnosen. Prüfstände sind Core v0.3.0 und eine festgelegte v0.4.x-Entwicklungsrevision. [Core-Kompatibilität und genaue Verträge](docs/reference/core-integration.md).
+Core v0.3.x verwendet Architektur-JSON und ursprüngliche CLI-Erklärungen. Die Core-v0.4.x-Linie liefert strukturierte **Core-Data-Live-v1**-Diagnosen. Prüfstände sind die stabilen Core-Releases v0.3.0 und v0.4.0. [Core-Kompatibilität und genaue Verträge](docs/reference/core-integration.md).
 
 ## Schnellstart
 
