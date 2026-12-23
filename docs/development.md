@@ -4,7 +4,9 @@
 
 ## Toolchain
 
-The build pins **Kotlin 2.3.20**, **IntelliJ Platform Gradle Plugin 2.19.0**, **Gradle Wrapper 9.1.0** and **PhpStorm 2026.2.3 / PS-262.10968.76**. Use **JDK 25** in `JAVA_HOME`; the plugin depends on `com.jetbrains.php`. The minimum IDE build is `262`, with no fixed upper bound. Plugin Verifier **1.411** checks the packaged artifact separately.
+The build pins **Kotlin 2.3.20**, **IntelliJ Platform Gradle Plugin 2.19.0**, **Gradle Wrapper 9.9.4** and **PhpStorm 2026.2.3 / PS-262.10968.76**. Use **JDK 25** in `JAVA_HOME`; the plugin depends on `com.jetbrains.php`. The minimum IDE build is `262`, with no fixed upper bound. Plugin Verifier **1.411** checks the packaged artifact separately.
+
+The wrapper verifies the distribution ZIP against the hash in `gradle/wrapper/gradle-wrapper.properties`. The setup action verifies the committed wrapper JAR. When updating Gradle, verify both files against the [official Gradle checksums](https://gradle.org/release-checksums/) and update the two pins together.
 
 Tests additionally require local **PHP 8.4+**, **Composer**, **Python 3** and **Node.js**. CI pins its exact versions in the [setup action](../.github/actions/setup/action.yml). Run commands from the repository root. No developer-specific JDK, IDE or Gradle-cache path is required.
 
