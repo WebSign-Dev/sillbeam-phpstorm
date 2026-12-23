@@ -1,4 +1,4 @@
-<idea-plugin url="https://www.sillbeam.dev/en/phpstorm/">
+<idea-plugin url="https://sillbeam.dev/en/phpstorm/">
     <id>dev.websign.sillbeam</id>
     <name>Sillbeam</name>
     <vendor>WebSign</vendor>

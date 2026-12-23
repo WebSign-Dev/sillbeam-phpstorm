@@ -1,7 +1,7 @@
 <a id="readme-top"></a>
 
 <p align="center">
-  <a href="https://www.sillbeam.dev/"><img src="docs/assets/sillbeam.png" width="128" height="128" alt="Sillbeam-Logo"></a>
+  <a href="https://sillbeam.dev/"><img src="docs/assets/sillbeam.png" width="128" height="128" alt="Sillbeam-Logo"></a>
 </p>
 
 <div align="center">
@@ -15,7 +15,7 @@
 
 **Die Symfony-Architektur verstehen, direkt im Editor.**
 
-[**JetBrains Marketplace**][marketplace-url] · [English](README.md) · [Dokumentation](docs/README.md) · [Sillbeam](https://www.sillbeam.dev/) · [Fehler melden][issues-url]
+[**JetBrains Marketplace**][marketplace-url] · [English](README.md) · [Dokumentation](docs/README.md) · [Sillbeam](https://sillbeam.dev/) · [Fehler melden][issues-url]
 
 </div>
 
