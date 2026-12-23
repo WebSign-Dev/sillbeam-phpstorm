@@ -77,7 +77,7 @@ class SillbeamConfigurable(private val project: Project) : Configurable {
     }
     override fun apply() {
         val path = php.text.trim()
-        if (path.isNotEmpty() && (!java.nio.file.Path.of(path).isAbsolute || !java.nio.file.Files.isExecutable(java.nio.file.Path.of(path))))
+        if (path.isNotEmpty() && PhpExecutable.resolve(path) == null)
             throw ConfigurationException(SillbeamBundle.message("settings.invalid"))
         settings().apply {
             this.automatic = this@SillbeamConfigurable.automatic.isSelected

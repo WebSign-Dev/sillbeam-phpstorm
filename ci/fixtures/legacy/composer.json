@@ -1,5 +1,6 @@
 {
   "name": "sillbeam/phpstorm-fixture",
+  "description": "Symfony application for the Sillbeam PhpStorm legacy integration",
   "require": {
     "php": "^8.4",
     "websign-dev/sillbeam-core": "0.3.0",

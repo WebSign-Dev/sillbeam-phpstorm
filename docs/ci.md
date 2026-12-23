@@ -12,7 +12,7 @@ am 01.12.2026 über GitHub abgeglichen. Die beiden Evidence-Skripte sind unverä
 | dev | Workflow-Lint, CI-Skripttests, Wrapper-Prüfsumme, Kotlin-/Testkompilierung, `verifyPluginProjectConfiguration`, vollständige Tests auf Linux einschließlich Layout und echter Core-Integration |
 | main | Alle dev-Prüfungen erneut auf Linux, zusätzlich vollständige native Windows-/macOS-Suiten; ZIP-Bau, Paketvalidierung, SHA-256, Plugin Verifier und JetBrains-Strukturprüfung; Installation des gemeinsamen ZIPs in separaten PhpStorm-Testhosts auf allen drei Plattformen |
 
-JDK 25 (Temurin), Gradle Wrapper 9.1.0, Kotlin 2.3.20,
+JDK 25 (Temurin), Gradle Wrapper 9.9.4, Kotlin 2.3.20,
 IntelliJ Platform Gradle Plugin 2.19.0, PhpStorm 2026.2.3 (Build 262.10968.76),
 PHP 8.5 und Composer 2.11.2. Node 22.23.5 führt die Referenzpolicy aus;
 Python 3.13 die Fixture-/Paketprüfungen. Action-Revisionen und Actionlint 1.7.8

@@ -80,6 +80,41 @@ class CoreApiTest {
         assertThrows(IllegalArgumentException::class.java) { parse(live().apply { getAsJsonObject("completeness").addProperty("references", "partial") }) }
     }
 
+    @Test fun liveRejectsContradictoryArchitectureVerdicts() {
+        val validWithFinding = live().apply {
+            getAsJsonObject("analysis").apply { addProperty("status", "valid"); addProperty("valid", true) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { parse(validWithFinding, 0) }
+        val completeWithFatal = live().apply {
+            getAsJsonObject("diagnostics").apply {
+                getAsJsonArray("findings")[0].asJsonObject.addProperty("severity", "fatal")
+                getAsJsonArray("diagnoses")[0].asJsonObject.addProperty("severity", "fatal")
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) { parse(completeWithFatal) }
+        val violationsWithoutFindings = live().apply {
+            getAsJsonObject("diagnostics").apply {
+                getAsJsonArray("findings").remove(0)
+                getAsJsonArray("diagnoses").remove(0)
+            }
+            getAsJsonObject("summary").apply { addProperty("finding_count", 0); addProperty("diagnosis_count", 0) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { parse(violationsWithoutFindings) }
+        val partial = violationsWithoutFindings.apply {
+            getAsJsonObject("export").addProperty("status", "partial")
+            getAsJsonObject("completeness").addProperty("diagnostics", "partial")
+        }
+        assertFalse(parse(partial, 3).hasCompleteEvidence)
+    }
+
+    @Test fun legacyRejectsCompleteFatalAndEmptyViolationReports() {
+        fun report() = JsonParser.parseString(javaClass.getResource("/reports/violations.json")!!.readText()).asJsonObject
+        val completeWithFatal = report().apply { getAsJsonArray("findings")[0].asJsonObject.addProperty("severity", "fatal") }
+        assertThrows(IllegalArgumentException::class.java) { ReportParser.parse(completeWithFatal.toString(), 1) }
+        val violationsWithoutFindings = report().apply { add("findings", com.google.gson.JsonArray()) }
+        assertThrows(IllegalArgumentException::class.java) { ReportParser.parse(violationsWithoutFindings.toString(), 1) }
+    }
+
     @Test fun localeSelectionUsesAdvertisedExactBaseThenDefaultAndSupportsOverrides() {
         val caps = output(0, fixture("capabilities"))
         for ((language, expected) in listOf("de-DE" to "de", "DE" to "de", "fr" to "en", "en-US" to "en"))
@@ -264,11 +299,32 @@ class CoreApiTest {
         assertNull(parse(doc, 3).findings.single().diagnosisId)
     }
 
-    @Test fun fatalMemberRequiresFatalDiagnosis() {
-        val doc = live()
-        doc.getAsJsonObject("diagnostics").getAsJsonArray("findings")[0].asJsonObject.addProperty("severity", "fatal")
-        assertThrows(IllegalArgumentException::class.java) { parse(doc) }
-        doc.getAsJsonObject("diagnostics").getAsJsonArray("diagnoses")[0].asJsonObject.addProperty("severity", "fatal")
-        assertEquals("fatal", parse(doc).diagnoses.single().severity)
+    @Test fun partialDiagnosticsValidateTheMembersOfEveryEmittedGroup() {
+        val source = javaClass.getResource("/core-data/contracts/live-unavailable-with-finding.json")!!.readText()
+        val doc = JsonParser.parseString(source).asJsonObject
+        assertEquals("fatal", parse(doc, 2, "en").diagnoses.single().severity)
+        val mutations: List<(com.google.gson.JsonObject) -> Unit> = listOf(
+            { it.getAsJsonArray("diagnoses")[0].asJsonObject.addProperty("severity", "error") },
+            { it.getAsJsonArray("diagnoses")[0].asJsonObject.add("finding_indexes", com.google.gson.JsonArray()) },
+            { it.getAsJsonArray("diagnoses")[0].asJsonObject.getAsJsonArray("rule_codes").set(0, com.google.gson.JsonPrimitive("other.rule")) },
+            { it.getAsJsonArray("findings")[0].asJsonObject.add("diagnosis_id", com.google.gson.JsonNull.INSTANCE) },
+            { it.getAsJsonArray("diagnoses")[0].asJsonObject.getAsJsonArray("details")[0].asJsonObject.addProperty("finding_index", 1) },
+        )
+        for (mutate in mutations) {
+            val invalid = doc.deepCopy().apply { mutate(getAsJsonObject("diagnostics")) }
+            assertThrows(IllegalArgumentException::class.java) { parse(invalid, 2, "en") }
+        }
+    }
+
+    @Test fun liveRejectsMissingFingerprintPairAndContradictoryDomainEvidence() {
+        val missingFingerprint = live().apply { getAsJsonObject("metadata").addProperty("fingerprint_version", 1) }
+        assertThrows(IllegalArgumentException::class.java) { parse(missingFingerprint) }
+
+        val source = javaClass.getResource("/core-data/contracts/live-unavailable-without-finding.json")!!.readText()
+        val unavailable = JsonParser.parseString(source).asJsonObject
+        val partialWithoutEvidence = unavailable.deepCopy().apply { getAsJsonObject("export").addProperty("status", "partial") }
+        assertThrows(IllegalArgumentException::class.java) { parse(partialWithoutEvidence, 2, "en") }
+        val unavailableWithEvidence = unavailable.deepCopy().apply { getAsJsonObject("completeness").addProperty("references", "complete") }
+        assertThrows(IllegalArgumentException::class.java) { parse(unavailableWithEvidence, 2, "en") }
     }
 }

@@ -50,9 +50,9 @@ class CoreToolsContractTest {
     }
 
     @Test fun doctorRejectsSchemaInconsistencyAndMalformedJson() {
-        val json = """{"schema_version":1,"status":"verified","exit_code":0,"summary":{"verified":0,"action required":0,"not verified":0},"checks":[],"errors":[]}"""
+        val json = """{"schema_version":1,"status":"verified","exit_code":0,"summary":{"verified":1,"action required":0,"not verified":0},"checks":[{"id":"bundle.registration","status":"verified","description":"Bundle","detail":""}],"errors":[]}"""
         assertEquals("verified", DoctorParser.parse(json, 0).status)
-        for (invalid in listOf("not JSON", json.replace("\"verified\":0", "\"verified\":-1"), json.replace("\"errors\":[]", "\"errors\":[{\"code\":\"doctor.execution\",\"message\":\"Core error\"}]")))
+        for (invalid in listOf("not JSON", json.replace("\"verified\":1", "\"verified\":-1"), json.replace("\"errors\":[]", "\"errors\":[{\"code\":\"doctor.execution\",\"message\":\"Core error\"}]")))
             assertThrows(IllegalArgumentException::class.java) { DoctorParser.parse(invalid, 0) }
     }
 }

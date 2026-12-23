@@ -1,5 +1,7 @@
 package dev.websign.sillbeam
 
+import com.google.gson.JsonNull
+import com.google.gson.JsonParser
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.openapi.util.Disposer
@@ -7,6 +9,73 @@ import com.intellij.util.ui.UIUtil
 import java.nio.file.Path
 
 class ProblemsPanelTest : BasePlatformTestCase() {
+    fun testPartialReportsAreIncompleteAndUnassignedFindingsRemainVisible() {
+        fun load(name: String) = javaClass.getResource("/core-data/contracts/$name.json")!!.readText()
+        val panel = panel()
+        val valid = CoreData.parseLive(LocalProcess.Output(3, load("live-partial-valid"), ""), "en")
+        val validSnapshot = Snapshot(valid, emptyMap())
+        assertTrue(valid.valid)
+        assertEquals(ArchitecturePhase.INCOMPLETE, ArchitecturePresentation.from("", validSnapshot).phase)
+        val status = SillbeamBundle.message("state.partial_valid")
+        assertEquals(status, ArchitecturePresentation.from("", validSnapshot).title)
+        val snapshots = project.getService(AnalysisService::class.java).snapshots
+        val widget = SillbeamStatusWidget(project)
+        Disposer.register(testRootDisposable, widget)
+        try {
+            assertTrue(snapshots.publish(snapshots.invalidate(), valid, emptyMap()))
+            assertEquals("Sillbeam: $status", widget.getText())
+        } finally { snapshots.invalidate() }
+        panel.update("", validSnapshot, OriginalView())
+        assertEquals(0, panel.findingsList.model.size)
+        fun containsText(component: java.awt.Component, text: String): Boolean =
+            component is javax.swing.text.JTextComponent && component.text == text ||
+                component is java.awt.Container && component.components.any { containsText(it, text) }
+        assertTrue(containsText(panel.liveView, SillbeamBundle.message("live.partial")))
+
+        val body = JsonParser.parseString(load("live-billing-orders-violation")).asJsonObject.apply {
+            getAsJsonObject("export").addProperty("status", "partial")
+            getAsJsonObject("completeness").addProperty("diagnostics", "partial")
+            getAsJsonObject("summary").addProperty("diagnosis_count", 0)
+            getAsJsonObject("diagnostics").apply {
+                getAsJsonArray("diagnoses").remove(0)
+                getAsJsonArray("findings")[0].asJsonObject.add("diagnosis_id", JsonNull.INSTANCE)
+            }
+        }
+        val partial = CoreData.parseLive(LocalProcess.Output(3, body.toString(), ""), "en")
+        val partialSnapshot = Snapshot(partial, emptyMap())
+        panel.update("", partialSnapshot, OriginalView())
+        assertEquals(SillbeamBundle.message("state.partial_violations"), ArchitecturePresentation.from("", partialSnapshot).title)
+        assertEquals(1, panel.findingsList.model.size)
+        assertEquals(partial.findings.single(), panel.findingsList.model.getElementAt(0))
+        assertNull(panel.findingsList.model.getElementAt(0).diagnosisId)
+        assertTrue(containsText(panel.liveView, SillbeamBundle.message("live.unassigned")))
+    }
+
+    fun testApplicationPickerPromptsAndDistinguishesIdenticalDirectoryNames() {
+        val panel = ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, {}, {})
+        Disposer.register(testRootDisposable, panel)
+        val root = Path.of(project.basePath!!)
+        val first = CoreApplication(root.resolve("one/app"), "0.3.0", root.resolve("one/app/vendor"))
+        val second = CoreApplication(root.resolve("two/app"), "0.3.0", root.resolve("two/app/vendor"))
+        val selected = mutableListOf<CoreApplication>()
+        panel.selectApplication = selected::add
+        panel.setSize(700, 500)
+        panel.updateApplications(listOf(first, second), null, false)
+        assertTrue(panel.applicationBox.isVisible)
+        val picker = panel.applicationBox
+        assertEquals(-1, picker.selectedIndex)
+        val prompt = picker.renderer.getListCellRendererComponent(javax.swing.JList<String>(), null, -1, false, false) as javax.swing.JLabel
+        assertEquals(SillbeamBundle.message("live.application"), prompt.text)
+        assertTrue(picker.getItemAt(0).contains(first.root.toString()))
+        assertTrue(picker.getItemAt(1).contains(second.root.toString()))
+        assertFalse(panel.runButton.isEnabled)
+        picker.selectedIndex = 1
+        panel.updateApplications(listOf(first, second), second, true)
+        assertEquals(listOf(second), selected)
+        assertEquals(1, picker.selectedIndex)
+        assertTrue(panel.runButton.isEnabled)
+    }
+
     companion object { private val DESCRIPTOR = object : com.intellij.testFramework.LightProjectDescriptor() {} }
     override fun getProjectDescriptor() = DESCRIPTOR
     private fun panel(load: () -> Unit = {}, navigate: (Finding) -> Unit = {}): ProblemsPanel =

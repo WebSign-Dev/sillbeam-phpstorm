@@ -7,7 +7,7 @@
 | Core line | Transport | Locked test baseline |
 | --- | --- | --- |
 | 0.3.x | Architecture JSON schema 1 plus original CLI explanation text | v0.3.0, `5a6694c5a06fb78adc08ab61215922e953a9368d` |
-| 0.4.x development | Capabilities and Core Data Live v1 | `dev-dev-v0.4.x`, `522511fc4e68a6f163cca72a53c47f35cf3a493c` |
+| 0.4.x | Capabilities and Core Data Live v1 | v0.4.0, `d6682ed0d5b867ea923eef14320d2a3bf6bc26fa` |
 
 Actual versions/commits are pinned in `ci/fixtures/{legacy,live}/composer.lock`. The editable `integration/app` has its own legacy lockfile. Accepted newer versions must still satisfy the supported CLI and schema contracts; acceptance by version detection is not a blanket compatibility guarantee. The designated `dev-v0.4.x` / `dev-dev-v0.4.x` development names are recognized explicitly. Core 0.2.x and unknown version strings are unsupported.
 
@@ -27,13 +27,13 @@ All commands run in the captured application's directory through the verified lo
 
 Core 0.3.x runs the legacy command directly without probing unknown Symfony commands. Newer supported Core uses capabilities followed by Live export. Capabilities/API failure stops the run; there is no silent legacy fallback.
 
-Legacy exit 1 is an ordinary architecture result; exit 2 preserves available findings and marks incomplete execution. Live exit 3 can carry a complete architecture verdict with a partial export. Doctor validates process/report exit agreement. Module output accepts exits 0–2. Graph exits 0–2 can supply usable graphs; 3/4 represent usage/selection and rendering/output failures. All report/exit combinations are validated rather than assuming every nonzero exit is a process crash.
+Legacy exit 1 is an ordinary architecture result; exit 2 preserves available findings and marks incomplete execution. Live exit 3 can carry a complete architecture verdict with a partial export. The IDE displays incomplete evidence in this case, and exit 2 takes precedence when analysis is unavailable. Doctor counts every observation, including repeated IDs, and validates the aggregate status and both exit codes. A command error can return no checks. Module output accepts exits 0–2. Graph exits 0–2 can supply usable graphs; 3/4 represent usage/selection and rendering/output failures. All report/exit combinations are validated rather than assuming every nonzero exit is a process crash.
 
 ## Data ownership and validation
 
 Core owns verdicts, classifications, diagnosis associations, prose, translations and resolutions. Models retain modules, projects, diagnoses, details, references, metadata and errors. The validated JSON is preserved in `coreDocument`; adapting legacy field names does not invent Live state.
 
-`Report.complete` describes architecture completeness. `coreData.exportState` and per-domain completeness separately retain complete/partial/unavailable/not_collected information. Locale, summary counts, positions and reciprocal diagnosis/detail/finding associations must agree. Complete diagnostics assign each finding exactly once; a diagnosis containing a fatal finding must be fatal. Partial diagnostics may leave findings unassigned but cannot contain invalid emitted links.
+`Report.complete` describes architecture completeness. `coreData.exportState` and per-domain completeness separately retain complete/partial/unavailable/not_collected information. Locale, summary counts, positions and reciprocal diagnosis/detail/finding associations must agree. Complete diagnostics assign each finding exactly once. A diagnosis containing a fatal finding must be fatal. The IDE still lists unassigned findings from partial diagnostics under Reported Locations. A complete architecture verdict cannot contain a fatal finding, and a violation verdict with complete diagnostics must contain at least one finding.
 
 Locale selection tries an advertised exact locale, its base language and then Core's advertised default. UI labels follow the IDE independently. Live resolutions retain their actual exported-locale steps; legacy CLI text is not translated.
 
@@ -55,4 +55,4 @@ The schemas are copied unchanged from Sillbeam Core; Core is copyright 2026 Benj
 
 ## Regression evidence
 
-The existing tests cover schema rejection beyond the editor projection, exits 0–3, partial exports, locale selection, exact identities/associations, no fallback after Live failure and cancellation between commands. Platform tests retain saved-snapshot/editor/trust checks and exercise both real locked Core baselines. Doctor/Graph/inspection tests cover their separate transport and rendering boundaries. See [development](../development.md) for commands and [verification](../verification.md) for actual results and limits.
+The [shared Core cases](../../src/test/resources/core-data/contracts/manifest.json) come from Core revision `50d9f9be2508db6bb05dd65e619e241e2c08fc0f`. Tests check the manifest and all 22 file hashes before replaying the recorded exit codes. Additional tests cover schema rejection beyond the editor projection, exits 0–3, partial exports, locale selection, exact identities/associations, no fallback after Live failure and cancellation between commands. Platform tests retain saved-snapshot/editor/trust checks and exercise both real locked Core baselines. Doctor/Graph/inspection tests cover their separate transport and rendering boundaries. See [development](../development.md) for commands and [verification](../verification.md) for actual results and limits.

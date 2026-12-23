@@ -12,7 +12,7 @@ Configure PhpStorm's **local** PHP interpreter, or enter an absolute executable 
 
 ## Applications and trust
 
-Sillbeam searches the project base directory and local JetBrains content roots, including nested Symfony applications. One application is selected automatically; multiple candidates require an explicit choice in the tool window or settings. **Reload** refreshes discovery. An application search root can target a deeper application, but must remain inside a project content root. Discovery stops at depth 8 or 5,000 directories and skips directory symlinks, generated folders and vendor trees.
+Sillbeam searches the project base directory and local JetBrains content roots, including nested Symfony applications. One application is selected automatically. For multiple candidates use **Select application…** in the tool window. The same action is available in the **More** menu when the selector is hidden. **Reload** refreshes discovery. An application search root can target a deeper application, but must remain inside a project content root. Discovery stops at depth 8 or 5,000 directories and skips directory symlinks, generated folders and vendor trees.
 
 Switching applications cancels pending operations, invalidates diagnostics and closes old auxiliary views. Each operation captures its application root and source state. The project must be trusted before any PHP or Core execution; revoking trust cancels current work. Sillbeam never grants trust itself.
 
@@ -33,7 +33,7 @@ Defaults are automatic checks **on**, check after save **on**, live mode **off**
 
 Core analyzes the **whole saved application**, not an unsaved editor buffer. With automatic checks enabled, relevant source and configuration events trigger work. PHP, YAML/YML, XML, JSON, lock files, console files and root `.env` variants participate in invalidation. Generated/vendor trees are excluded.
 
-Live mode requests a check after a typing pause. Saving after that pause is a separate opt-in and only saves edited PHP documents belonging to the active application. It never saves all IDE documents. A manual check never saves documents. Turning off check-after-save does not disable external VFS events; turn off **Automatic checks** for a fully manual workflow.
+Live mode requests a check after a typing pause. With the save opt-in enabled, Sillbeam saves edited PHP files in the active trusted application, then checks the files on disk. Edited YAML, root `.env` variants such as `.env.local.php` and files belonging to a separate nested application stay unsaved until you or the IDE save them. If a PHP file cannot be saved, save it manually before retrying the check. A manual check reads the current disk state and leaves all buffers untouched. Turning off check-after-save does not disable external VFS events; turn off **Automatic checks** for a fully manual workflow.
 
 One serialized worker coordinates analysis and legacy explanation loading per project. New changes revoke old results and cancel obsolete processes. Search, selection, folding and hovering do not run additional analyses. Legacy explanation text is loaded once per current visible snapshot; hidden tool windows do not request it.
 
@@ -53,7 +53,7 @@ Module inspection uses the selected snapshot's full descriptor class and shows o
 | --- | --- |
 | Core not installed / no application | Run Composer in the application yourself, check `vendor/composer/installed.json`, confirm `bin/console` resolves inside the application, then Reload. Custom `vendor-dir` and Composer path installations are supported. |
 | Several applications or a deeply nested project | Select the active application, or set an application search root inside a content root and Reload. |
-| PHP unavailable or unsupported | Select a local PHP 8.4+ interpreter. An explicit override must be an absolute executable without shell arguments. |
+| PHP unavailable or unsupported | Select a local PHP 8.4+ interpreter. Enter the absolute path to a regular local executable file without shell arguments. Sillbeam validates the file before starting PHP. |
 | Run disabled | Trust the project and select an available application. |
 | Symfony fails before JSON output | Use the official Core console adapter described below; the plugin never edits `bin/console`. |
 | Invalid JSON, unsupported schema, timeout or inconsistent exit code | Read the visible execution error, check the installed Core version and process timeout, and compare the command in the application's directory. Live API failures do not silently fall back to legacy output. |
