@@ -15,7 +15,7 @@
 
 **Die Symfony-Architektur verstehen, direkt im Editor.**
 
-[**JetBrains Marketplace — demnächst**][marketplace-url] · [English](README.md) · [Dokumentation](docs/README.md) · [Sillbeam](https://www.sillbeam.dev/) · [Fehler melden][issues-url]
+[**JetBrains Marketplace**][marketplace-url] · [English](README.md) · [Dokumentation](docs/README.md) · [Sillbeam](https://www.sillbeam.dev/) · [Fehler melden][issues-url]
 
 </div>
 
@@ -44,17 +44,15 @@ Core liefert die Architekturregeln und Erklärungen. Das Plugin stellt sie mit n
 
 ### JetBrains Marketplace
 
-Die Freigabe für den [Marketplace-Eintrag von Sillbeam][marketplace-url] steht aus. Der Kandidat lässt sich wie unten beschrieben lokal aus der ZIP installieren.
+Version **0.1.1** ist im [JetBrains Marketplace][marketplace-url] verfügbar. In PhpStorm **Settings → Plugins → Marketplace** öffnen, nach **Sillbeam** suchen und **Install** wählen.
 
-### Aus einer lokalen ZIP
+### Aus der GitHub-Release-ZIP
 
-Das Plugin nach der [Entwicklungsanleitung](docs/development.md) bauen und anschließend:
-
-1. **Settings → Plugins → ⚙ → Install Plugin from Disk…** öffnen.
-2. `build/distributions/sillbeam-phpstorm-0.1.1.zip` auswählen.
+1. `sillbeam-phpstorm-0.1.1.zip` aus dem [GitHub-Release v0.1.1](https://github.com/WebSign-Dev/sillbeam-phpstorm/releases/tag/v0.1.1) herunterladen. Dort steht auch die SHA-256-Prüfsumme.
+2. **Settings → Plugins → ⚙ → Install Plugin from Disk…** öffnen und die heruntergeladene ZIP auswählen.
 3. PhpStorm bei Aufforderung neu starten.
 
-Der lokale Build besteht die strenge Plugin-Verifier-Prüfung gegen die Compile-Basis. Die ausstehende native CI-Bestätigung steht im [Prüfstatus und den Freigabegrenzen](docs/verification.md).
+Zum Testen eines Entwicklungsstands die [Entwicklungsanleitung](docs/development.md) verwenden.
 
 ### Voraussetzungen
 
@@ -68,7 +66,7 @@ Core v0.3.x verwendet Architektur-JSON und ursprüngliche CLI-Erklärungen. Die 
 
 1. Symfony-Projekt mit installiertem Core öffnen und als vertrauenswürdig einstufen.
 2. Einen lokalen PHP-Interpreter in PhpStorm wählen oder unter **Settings → Sillbeam** ein absolutes Executable angeben.
-3. **View → Tool Windows → Sillbeam** öffnen und bei mehreren gefundenen Anwendungen eine auswählen.
+3. **View → Tool Windows → Sillbeam** öffnen und bei mehreren gefundenen Anwendungen **Anwendung auswählen…** verwenden. Zum Wechseln die Anwendungsauswahl oder **Weitere Aktionen → Anwendung auswählen…** öffnen.
 4. **Architektur prüfen** wählen, Core-Erklärungen lesen und eine verifizierte Fundstelle öffnen.
 5. Änderungen speichern, um mit den Standardeinstellungen erneut zu prüfen.
 
@@ -76,7 +74,7 @@ Das Tool Window öffnet standardmäßig links und respektiert bereits gespeicher
 
 ## Einstellungen
 
-Die Projekteinstellungen stehen unter **Settings → Sillbeam** und werden in `.idea/sillbeam.xml` gespeichert.
+Die folgenden Einstellungen beschreiben den aktuellen Entwicklungsbranch. Die Projekteinstellungen stehen unter **Settings → Sillbeam** und werden in `.idea/sillbeam.xml` gespeichert.
 
 | Einstellung | Standard | Bedeutung |
 | --- | --- | --- |
@@ -86,10 +84,10 @@ Die Projekteinstellungen stehen unter **Settings → Sillbeam** und werden in `.
 | Automatische Prüfungen | An | Initiale und ereignisgesteuerte Prüfungen. Manuelle Prüfungen bleiben verfügbar. |
 | Prüfung nach Speichern | An | Bei aktivierter Automatik relevante gespeicherte Dokumente prüfen. |
 | Live-Modus | Aus | Nach einer Schreibpause prüfen; Core liest weiterhin gespeicherte Dateien. |
-| Speichern nach Schreibpause | Aus | Im Live-Modus nur bearbeitete PHP-Dokumente der aktiven Anwendung speichern. |
+| Speichern nach Schreibpause | Aus | Im Live-Modus bearbeitete PHP-Dateien der aktiven vertrauenswürdigen Anwendung speichern. Bei einem Speicherfehler die Datei speichern und die Prüfung erneut starten. |
 | Debounce | 800 ms | Änderungen zusammenfassen; einstellbar von 100 bis 10.000 ms. |
 | Prozess-Timeout | 60 s | Zeitlimit je Core-Prozess; einstellbar von 1 bis 600 s. |
-| PHP-Executable | Leer | Lokalen PhpStorm-Interpreter verwenden; ein absolutes Executable überschreibt ihn ausdrücklich. |
+| PHP-Executable | Leer | Den lokalen PhpStorm-Interpreter verwenden oder den absoluten Pfad zu einer lokalen ausführbaren Datei angeben. |
 
 Die Oberfläche folgt der IDE-Sprache. Die Core-Sprachwahl übersetzt keine älteren CLI-Texte. Für ausschließlich manuelle Prüfungen die Automatik deaktivieren; Prüfung nach Speichern allein schaltet externe Dateiänderungen nicht ab. [Ereignisse und Sprachverhalten](docs/user-guide.md).
 
@@ -100,7 +98,7 @@ Das Plugin sendet keine Telemetrie, stellt keine Netzwerkanfragen und lädt kein
 - Ungespeicherte Puffer werden nicht analysiert. Findings ohne verifizierte Datei und Zeile bleiben unter Fundstellen sichtbar.
 - Nicht vertrauenswürdige Projekte dürfen Core nicht ausführen. Remote-PHP-Interpreter werden abgelehnt.
 - Die Anwendungssuche reicht bis Tiefe 8 und höchstens 5.000 Verzeichnisse. Für tiefere Anwendungen die Suchwurzel setzen.
-- Der Kandidat 0.1.1 wurde lokal unter Linux geprüft. Native Windows- und macOS-Ergebnisse für diesen Kandidaten sowie Tests an physischen HiDPI-Monitoren stehen aus.
+- Die GitHub-ZIP v0.1.1 hat die Installationstests unter Linux, Windows und macOS bestanden. Die Prüfung auf physischen HiDPI-Monitoren steht aus. Siehe [Prüfverlauf](docs/verification.md).
 
 ## Dokumentation und Support
 

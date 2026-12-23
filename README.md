@@ -15,7 +15,7 @@
 
 **Understand your Symfony architecture without leaving the editor.**
 
-[**JetBrains Marketplace — coming soon**][marketplace-url] · [Deutsch](README.de.md) · [Documentation](docs/README.md) · [Sillbeam](https://www.sillbeam.dev/) · [Report an issue][issues-url]
+[**JetBrains Marketplace**][marketplace-url] · [Deutsch](README.de.md) · [Documentation](docs/README.md) · [Sillbeam](https://www.sillbeam.dev/) · [Report an issue][issues-url]
 
 </div>
 
@@ -44,17 +44,15 @@ Core supplies the architecture rules and explanations. The plugin presents them 
 
 ### JetBrains Marketplace
 
-The [Sillbeam Marketplace listing][marketplace-url] is awaiting approval. To try the candidate locally, install the ZIP as described below.
+Version **0.1.1** is available on the [JetBrains Marketplace][marketplace-url]. In PhpStorm, open **Settings → Plugins → Marketplace**, search for **Sillbeam**, and choose **Install**.
 
-### From a local ZIP
+### From the GitHub release ZIP
 
-Build the plugin using the [development guide](docs/development.md), then:
-
-1. Open **Settings → Plugins → ⚙ → Install Plugin from Disk…**.
-2. Select `build/distributions/sillbeam-phpstorm-0.1.1.zip`.
+1. Download `sillbeam-phpstorm-0.1.1.zip` from the [GitHub release v0.1.1](https://github.com/WebSign-Dev/sillbeam-phpstorm/releases/tag/v0.1.1). The release also provides the SHA-256 checksum.
+2. Open **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select the downloaded ZIP.
 3. Restart PhpStorm if prompted.
 
-The local build passes the strict Plugin Verifier check against the compile baseline. See [verification status and release limits](docs/verification.md) for the outstanding native CI confirmation.
+To test a development build, follow the [development guide](docs/development.md).
 
 ### Requirements
 
@@ -68,7 +66,7 @@ Core v0.3.x uses architecture JSON and original CLI explanations. The Core v0.4.
 
 1. Open and trust your Symfony project with Core installed.
 2. Select a local PHP interpreter in PhpStorm, or set an absolute executable in **Settings → Sillbeam**.
-3. Open **View → Tool Windows → Sillbeam**. Select the active application if several are found.
+3. Open **View → Tool Windows → Sillbeam**. Choose **Select application…** in the tool window if several are found. To switch later, use the application selector or **More → Select application…**.
 4. Choose **Run check**. Read Core explanations and open a verified finding to navigate to its source.
 5. Save your changes to trigger another check with the default settings.
 
@@ -76,7 +74,7 @@ The tool window opens in the left sidebar by default and respects previously sav
 
 ## Settings
 
-Configure the project under **Settings → Sillbeam**. Settings persist in `.idea/sillbeam.xml`.
+The settings below describe the current development branch. Configure the project under **Settings → Sillbeam**. Settings persist in `.idea/sillbeam.xml`.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -86,10 +84,10 @@ Configure the project under **Settings → Sillbeam**. Settings persist in `.ide
 | Automatic checks | On | Enable initial and event-driven checks. Manual checks remain available. |
 | Check after save | On | Check relevant saved documents when automatic checks are enabled. |
 | Live mode | Off | Check after a typing pause; Core still reads saved files. |
-| Save after typing pause | Off | Allow live mode to save only edited PHP documents in the active application. |
+| Save after typing pause | Off | In live mode, save edited PHP files in the active trusted application. If a PHP file cannot be saved, the automatic check waits for you to save and retry. |
 | Debounce | 800 ms | Coalesce changes; configurable from 100 to 10,000 ms. |
 | Process timeout | 60 s | Timeout per Core process; configurable from 1 to 600 s. |
-| PHP executable | Empty | Use PhpStorm's local interpreter; an absolute executable explicitly overrides it. |
+| PHP executable | Empty | Use PhpStorm's local interpreter or specify the absolute path to a local executable file. |
 
 UI labels follow the IDE language. The Core language setting does not translate legacy CLI output. Disable automatic checks for a fully manual workflow; disabling check-after-save alone does not disable external file events. [Event and language behavior](docs/user-guide.md).
 
@@ -100,7 +98,7 @@ The plugin sends no telemetry, makes no network requests and uploads no source c
 - Unsaved buffers are not analyzed. Findings without verified files and lines remain in Reported Locations.
 - Untrusted projects cannot run Core. Remote PHP interpreters are rejected.
 - Discovery is bounded at depth 8 and 5,000 directories. Use the application search root for deeper applications.
-- The 0.1.1 candidate has been tested locally on Linux. Native Windows and macOS results for this candidate and testing on physical HiDPI monitors are pending.
+- The GitHub v0.1.1 ZIP passed installed-package tests on Linux, Windows and macOS. Physical HiDPI testing remains open. See the [verification history](docs/verification.md).
 
 ## Documentation and support
 
