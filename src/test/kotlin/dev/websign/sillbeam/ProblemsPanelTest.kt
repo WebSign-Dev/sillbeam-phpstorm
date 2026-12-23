@@ -7,6 +7,31 @@ import com.intellij.util.ui.UIUtil
 import java.nio.file.Path
 
 class ProblemsPanelTest : BasePlatformTestCase() {
+    fun testApplicationPickerPromptsAndDistinguishesIdenticalDirectoryNames() {
+        val panel = ProblemsPanel(project, Path.of(project.basePath!!), {}, {}, {}, {})
+        Disposer.register(testRootDisposable, panel)
+        val root = Path.of(project.basePath!!)
+        val first = CoreApplication(root.resolve("one/app"), "0.3.0", root.resolve("one/app/vendor"))
+        val second = CoreApplication(root.resolve("two/app"), "0.3.0", root.resolve("two/app/vendor"))
+        val selected = mutableListOf<CoreApplication>()
+        panel.selectApplication = selected::add
+        panel.setSize(700, 500)
+        panel.updateApplications(listOf(first, second), null, false)
+        assertTrue(panel.applicationBox.isVisible)
+        val picker = panel.applicationBox
+        assertEquals(-1, picker.selectedIndex)
+        val prompt = picker.renderer.getListCellRendererComponent(javax.swing.JList<String>(), null, -1, false, false) as javax.swing.JLabel
+        assertEquals(SillbeamBundle.message("live.application"), prompt.text)
+        assertTrue(picker.getItemAt(0).contains(first.root.toString()))
+        assertTrue(picker.getItemAt(1).contains(second.root.toString()))
+        assertFalse(panel.runButton.isEnabled)
+        picker.selectedIndex = 1
+        panel.updateApplications(listOf(first, second), second, true)
+        assertEquals(listOf(second), selected)
+        assertEquals(1, picker.selectedIndex)
+        assertTrue(panel.runButton.isEnabled)
+    }
+
     companion object { private val DESCRIPTOR = object : com.intellij.testFramework.LightProjectDescriptor() {} }
     override fun getProjectDescriptor() = DESCRIPTOR
     private fun panel(load: () -> Unit = {}, navigate: (Finding) -> Unit = {}): ProblemsPanel =

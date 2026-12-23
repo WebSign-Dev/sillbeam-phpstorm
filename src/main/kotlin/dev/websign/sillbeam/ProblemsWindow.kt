@@ -53,6 +53,10 @@ class ProblemsPanel(
     val applicationBox = JComboBox<String>().apply {
         isVisible = false; toolTipText = text("live.application")
         accessibleContext.accessibleName = text("live.application")
+        renderer = object : DefaultListCellRenderer() {
+            override fun getListCellRendererComponent(list: JList<*>?, value: Any?, index: Int, selected: Boolean, focus: Boolean): java.awt.Component =
+                super.getListCellRendererComponent(list, value ?: text("live.application"), index, selected, focus)
+        }
         addActionListener { if (!updatingApplications) applicationChoices.getOrNull(selectedIndex)?.let { selectApplication(it) } }
     }
     val reloadButton = JButton(AllIcons.Actions.Refresh).apply {
@@ -571,7 +575,8 @@ class ProblemsPanel(
         technicalToggle.isVisible = inlineDetails || detailsToggle.isSelected
         reloadButton.text = if (width >= JBUI.scale(900)) text("live.reload.short") else ""
         if (reloadButton.text.isNullOrEmpty()) SillbeamUi.compactControl(reloadButton) else SillbeamUi.control(reloadButton)
-        applicationBox.isVisible = applicationContext && applicationChoices.isNotEmpty() && (narrow || width >= JBUI.scale(900))
+        applicationBox.isVisible = applicationContext && applicationChoices.isNotEmpty() &&
+            (applicationBox.selectedIndex == -1 || narrow || width >= JBUI.scale(900))
         applicationBox.preferredSize = Dimension(JBUI.scale(190), maxOf(JBUI.scale(24), runButton.preferredSize.height))
         val compact = width < JBUI.scale(620)
         runButton.text = text(if (compact) "run.compact" else "run")
@@ -645,7 +650,11 @@ class ProblemsPanel(
         try {
             if (applicationChoices != applications) {
                 applicationChoices = applications.toList()
-                applicationBox.model = DefaultComboBoxModel(applications.map { "${it.root.fileName} · Core ${it.version}" }.toTypedArray())
+                val names = applications.groupingBy { it.root.fileName }.eachCount()
+                applicationBox.model = DefaultComboBoxModel(applications.map { app ->
+                    val name = if (names[app.root.fileName] == 1) app.root.fileName else app.root
+                    "$name · Core ${app.version}"
+                }.toTypedArray())
             }
             applicationBox.selectedIndex = applications.indexOfFirst { it.root == selected?.root }
             applicationBox.toolTipText = selected?.root?.toString() ?: text("live.application")

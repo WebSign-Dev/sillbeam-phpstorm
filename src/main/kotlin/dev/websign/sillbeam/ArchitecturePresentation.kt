@@ -22,7 +22,11 @@ data class ArchitecturePresentation(val phase: ArchitecturePhase, val title: Str
                 else -> ArchitecturePhase.READY
             }
             val title = SillbeamBundle.message("state.${phase.name.lowercase()}")
-            return ArchitecturePresentation(phase, title, status.takeUnless { it == "Ready" || it == "Analysis running" } ?: "")
+            val detail = when (phase) {
+                ArchitecturePhase.SELECT_APPLICATION -> SillbeamBundle.message("state.select_application.detail")
+                else -> status.takeUnless { it == "Ready" || it == "Analysis running" } ?: ""
+            }
+            return ArchitecturePresentation(phase, title, detail)
         }
     }
 }
