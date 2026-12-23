@@ -6,7 +6,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.TempDirTestFixture
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
-import com.intellij.util.ui.UIUtil
+import com.intellij.testFramework.PlatformTestUtil
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -15,11 +15,13 @@ class DiagnosticsCancellationPlatformTest : BasePlatformTestCase() {
     companion object { private val DESCRIPTOR = object : com.intellij.testFramework.LightProjectDescriptor() {} }
     override fun getProjectDescriptor() = DESCRIPTOR
     override fun createTempDirTestFixture(): TempDirTestFixture = TempDirTestFixtureImpl()
-    private fun await(label: String, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 30_000_000_000L
-        while (!condition() && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(15) }
-        assertTrue(label, condition())
+
+    private fun waitForState(service: AnalysisService, calls: Path, label: String, condition: () -> Boolean) {
+        PlatformTestUtil.waitWithEventsDispatching(
+            { "$label: ${service.status}; Core calls=${if (Files.exists(calls)) Files.readAllLines(calls) else emptyList()}" },
+            { condition() }, 30, {})
     }
+
     fun testIndependentCancellationRetrySourceChangesAndDisposalWithRealCoreAndAnnotations() {
         val fixture = Path.of(System.getProperty("sillbeam.integration.root"))
         val root = Path.of(project.basePath!!)
@@ -65,13 +67,20 @@ os.execv(php, [php] + sys.argv[1:])
 """)
         val settings = project.getService(SillbeamSettings::class.java)
         settings.automatic = false; settings.phpExecutable = TestProcesses.executable(proxy).toString()
-        val consumer = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve("src/Module/A/Consumer.php"))!!
+        settings.applicationRoot = "."
+        val fileSystem = LocalFileSystem.getInstance()
+        fileSystem.refreshAndFindFileByNioFile(root)!!.refresh(false, true)
+        val consumer = fileSystem.findFileByNioFile(root.resolve("src/Module/A/Consumer.php"))!!
         myFixture.configureFromExistingVirtualFile(consumer)
         val service = project.getService(AnalysisService::class.java)
         fun recorded(kind: String): List<Long> = if (!Files.exists(calls)) emptyList() else Files.readAllLines(calls).mapNotNull {
             val parts = it.split(' ')
             if (parts.firstOrNull() == kind) parts.getOrNull(1)?.toLongOrNull() else null
         }
+        fun await(label: String, condition: () -> Boolean) = waitForState(service, calls, label, condition)
+        val applicationRoot = root.toRealPath()
+        service.reloadApplications(detectionOnly = true)
+        await("Real Core application must be discovered") { service.activeApplication?.root == applicationRoot }
         fun exited(pid: Long) = !ProcessHandle.of(pid).map { it.isAlive }.orElse(false)
         fun nextOriginal(): Long {
             val count = recorded("original").size
@@ -81,7 +90,7 @@ os.execv(php, [php] + sys.argv[1:])
         }
         fun analyze(): Snapshot {
             service.request()
-            await("Real architecture report must contain its original finding: ${service.status}") { service.snapshots.current?.report?.findings?.size == 1 }
+            await("Real architecture report must contain its original finding") { service.snapshots.current?.report?.findings?.size == 1 }
             return service.snapshots.current!!
         }
         val owner = analyze()
