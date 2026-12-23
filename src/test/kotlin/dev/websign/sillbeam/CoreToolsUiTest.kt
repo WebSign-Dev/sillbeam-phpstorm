@@ -88,17 +88,20 @@ class CoreToolsUiTest : BasePlatformTestCase() {
         assertEquals("Sillbeam: Architecture check cancelled", widget.getText())
     }
 
-    fun testStatusWidgetPrioritizesIncompleteAnalysisOverUnavailablePaths() {
+    fun testStatusWidgetDistinguishesUnavailableAnalysisFromPartialExport() {
         val analysis = project.getService(AnalysisService::class.java)
-        val report = CoreData.parseLive(LocalProcess.Output(1, javaClass.getResource("/core-data/live.de.json")!!.readText(), ""), "de")
-        val error = CoreExportError("export.path_unavailable", "references", "warning", null, emptyMap(), emptyMap())
-        val incomplete = report.copy(complete = false, coreData = report.coreData!!.copy(errors = listOf(error)))
-        analysis.snapshots.publish(analysis.snapshots.invalidate(), incomplete, emptyMap())
+        fun report(name: String, exit: Int) = CoreData.parseLive(
+            LocalProcess.Output(exit, javaClass.getResource("/core-data/contracts/$name.json")!!.readText(), ""), "en",
+        )
+        val unavailable = report("live-unavailable-with-finding", 2)
+        analysis.snapshots.publish(analysis.snapshots.invalidate(), unavailable, emptyMap())
         val widget = SillbeamStatusWidget(project)
         Disposer.register(testRootDisposable, widget)
         assertEquals("Sillbeam: Architecture analysis unavailable", widget.getText())
-        analysis.snapshots.publish(analysis.snapshots.invalidate(), incomplete.copy(complete = true), emptyMap())
-        assertEquals("Sillbeam: Architecture violations at last check", widget.getText())
+        val partial = report("live-partial-valid", 3)
+        assertTrue(partial.coreData!!.errors.any { it.code == "export.path_unavailable" })
+        analysis.snapshots.publish(analysis.snapshots.invalidate(), partial, emptyMap())
+        assertEquals("Sillbeam: Architecture valid (partial export)", widget.getText())
         analysis.cancel()
     }
 

@@ -147,6 +147,7 @@ class LiveDiagnosisView(
                 "unavailable" -> paragraph(column, text("live.unavailable"), true)
             }
             if (data.completeness.diagnostics != "complete") paragraph(column, text("live.incomplete"))
+            if (data.diagnostics.findings.any { it.diagnosisId == null }) paragraph(column, text("live.unassigned"))
             if (data.errors.any { it.code == "export.path_unavailable" }) paragraph(column, text("live.paths.unavailable"))
             val locale = data.i18n.includedLocales.first()
             data.errors.map { error -> text("live.issue", text("live.domain.${error.domain}"), CoreData.translation(error.translations, locale)?.message ?: error.code) }.distinct().forEach { paragraph(column, it) }

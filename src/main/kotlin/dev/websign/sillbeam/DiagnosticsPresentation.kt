@@ -7,11 +7,11 @@ object DiagnosticsPresentation {
     fun summary(status: String, snapshot: Snapshot?): String {
         if (snapshot == null) return status
         val report = snapshot.report
-        val outcome = if (!report.complete) SillbeamBundle.message("state.incomplete") else if (report.valid) SillbeamBundle.message("state.valid") else SillbeamBundle.message("state.violations")
+        val outcome = ArchitecturePresentation.from("", snapshot).title
         val duration = snapshot.durationMs?.let { " · $it ms" } ?: ""
         val counts = listOfNotNull(report.moduleCount?.let { SillbeamBundle.message("modules", it) }, report.projectCount?.let { SillbeamBundle.message("projects", it) }).joinToString(" · ")
         return "$outcome\n" + SillbeamBundle.message("counts", report.findings.size, report.findings.count { it.severity == "fatal" }) + " · " +
-            (if (report.complete) SillbeamBundle.message("complete") else SillbeamBundle.message("incomplete")) + (if (counts.isEmpty()) "" else " · $counts") + duration
+            (if (report.hasCompleteEvidence) SillbeamBundle.message("complete") else SillbeamBundle.message("incomplete")) + (if (counts.isEmpty()) "" else " · $counts") + duration
     }
     fun metrics(snapshot: Snapshot): String = listOfNotNull(
         SillbeamBundle.message("finding.count", snapshot.report.findings.size),

@@ -16,12 +16,16 @@ data class ArchitecturePresentation(val phase: ArchitecturePhase, val title: Str
                 status.startsWith("Not installed") -> ArchitecturePhase.MISSING
                 status.startsWith("Execution error") && (status.contains("interpreter", true) || status.contains("bin/console")) -> ArchitecturePhase.CONFIGURATION
                 status.startsWith("Execution error") -> ArchitecturePhase.ERROR
-                snapshot != null && !snapshot.report.complete -> ArchitecturePhase.INCOMPLETE
+                snapshot != null && !snapshot.report.hasCompleteEvidence -> ArchitecturePhase.INCOMPLETE
                 snapshot?.report?.valid == true -> ArchitecturePhase.VALID
                 snapshot != null -> ArchitecturePhase.VIOLATIONS
                 else -> ArchitecturePhase.READY
             }
-            val title = SillbeamBundle.message("state.${phase.name.lowercase()}")
+            val title = when {
+                phase == ArchitecturePhase.INCOMPLETE && snapshot?.report?.complete == true ->
+                    SillbeamBundle.message(if (snapshot.report.valid) "state.partial_valid" else "state.partial_violations")
+                else -> SillbeamBundle.message("state.${phase.name.lowercase()}")
+            }
             val detail = when (phase) {
                 ArchitecturePhase.SELECT_APPLICATION -> SillbeamBundle.message("state.select_application.detail")
                 else -> status.takeUnless { it == "Ready" || it == "Analysis running" } ?: ""

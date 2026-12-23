@@ -15,9 +15,18 @@ data class Report(
 ) {
     val status: String get() = if (!complete) "unavailable" else if (valid) "valid" else "violations"
     val exportStatus: String? get() = coreData?.exportState?.status
+    val hasCompleteEvidence: Boolean get() = complete && (coreData == null || exportStatus == "complete")
     val diagnoses: List<CoreDiagnosis> get() = coreData?.diagnostics?.diagnoses.orEmpty()
     fun findingsFor(diagnosis: CoreDiagnosis): List<Finding> = diagnosis.findingIndexes.map { findings[it.toInt()] }
 }
+internal fun validateArchitectureVerdict(valid: Boolean, complete: Boolean, findingsComplete: Boolean, severities: Collection<String>) {
+    require(!valid || severities.isEmpty()) { "Valid architecture contains findings" }
+    require(!complete || "fatal" !in severities) { "Complete architecture analysis contains a fatal finding" }
+    require(!complete || valid || !findingsComplete || severities.isNotEmpty()) {
+        "Architecture violations have no findings in the complete diagnostics"
+    }
+}
+
 object ReportParser {
     fun parse(json: String, exit: Int): Report {
         val obj = CoreSchema.read(json, "architecture-report.schema.json", "Architecture", exit)
@@ -37,7 +46,7 @@ object ReportParser {
             Finding(f["rule"].asString, f["severity"].asString, f["message"].asString, string("file"), line, string("suggestion"),
                 context.entrySet().associate { (key, value) -> key to if (value.isJsonNull) null else value.asString })
         }
-        require(!valid || findings.isEmpty()) { "Valid architecture contains findings" }
+        validateArchitectureVerdict(valid, complete, true, findings.map { it.severity })
         val gson = com.google.gson.Gson()
         val modules = obj["modules"].asJsonArray.map { gson.fromJson(it, CoreModule::class.java) }
         val projects = obj["projects"].asJsonArray.map { gson.fromJson(it, CoreProject::class.java) }

@@ -328,7 +328,7 @@ class AnalysisService(private val project: Project) : Disposable {
             synchronized(this) {
                 if (cancelled()) return
                 if (snapshots.publish(token, report, before.contents, elapsed, php, app, before.fingerprint, before.directories)) state(when {
-                    !report.complete -> "Analysis incomplete — available findings only"
+                    !report.hasCompleteEvidence -> "Analysis incomplete — available findings only"
                     report.valid -> "Architecture valid"
                     else -> "Architecture violations found"
                 } + " (${elapsed} ms)")
