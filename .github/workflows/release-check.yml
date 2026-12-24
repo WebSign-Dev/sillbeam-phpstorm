@@ -39,6 +39,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install Linux accessibility bus
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu_sources[@]}" update
+          sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends at-spi2-core dbus-daemon
       - uses: ./.github/actions/setup
         with:
           fixtures: 'true'
@@ -47,7 +54,7 @@ jobs:
       - name: Compile, validate configuration and run the complete suite with real Core
         shell: bash
         run: >-
-          ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}./gradlew
+          ${{ runner.os == 'Linux' && 'xvfb-run -a dbus-run-session -- ' || '' }}./gradlew
           compileKotlin compileTestKotlin verifyPluginProjectConfiguration test
           "-PintegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/legacy"
           "-PliveIntegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/live"
@@ -153,6 +160,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install Linux accessibility bus
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu_sources[@]}" update
+          sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends at-spi2-core dbus-daemon
       - uses: ./.github/actions/setup
         with:
           fixtures: 'true'
@@ -168,7 +182,7 @@ jobs:
       - name: Install candidate in isolated PhpStorm host and exercise both real Core versions
         shell: bash
         run: >-
-          ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}./gradlew -p ci/installed test
+          ${{ runner.os == 'Linux' && 'xvfb-run -a dbus-run-session -- ' || '' }}./gradlew -p ci/installed test
           "-PcandidateZip=$GITHUB_WORKSPACE/build/distributions/sillbeam-phpstorm-0.1.1.zip"
           "-PintegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/legacy"
           "-PliveIntegrationRoot=$GITHUB_WORKSPACE/build/ci-fixtures/live"
