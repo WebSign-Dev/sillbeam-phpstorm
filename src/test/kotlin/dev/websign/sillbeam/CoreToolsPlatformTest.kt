@@ -122,6 +122,9 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         tools.inspectModule(owner, descriptor, false); await("Normal inspection ready") { tools.inspection.phase == ToolPhase.READY }
         assertEquals("Core module text $descriptor\n", tools.inspection.value!!.text)
         assertFalse(tools.inspection.value!!.verbose)
+        await("Separate inspection editor") {
+            FileEditorManager.getInstance(project).openFiles.any { it.name.startsWith("Sillbeam Module") }
+        }
         tools.inspectModule(owner, descriptor, true); await("Inspection ready") { tools.inspection.phase == ToolPhase.READY }
         assertEquals("Core module text $descriptor verbose\n", tools.inspection.value!!.text)
         assertEquals(2, tools.inspection.value!!.exitCode)

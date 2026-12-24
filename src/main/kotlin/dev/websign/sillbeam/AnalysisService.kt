@@ -38,6 +38,7 @@ class AnalysisService(private val project: Project) : Disposable {
     private val changed = ConcurrentHashMap.newKeySet<Document>()
     private var saving = false
     @Volatile private var metadataDirectories: Set<Path> = emptySet()
+    @Volatile private var canonicalWorkspaceRoots: List<Path> = emptyList()
     @Volatile private var sourceDirectories: Set<Path> = emptySet()
     @Volatile private var disposed = false
     var onUpdate: (() -> Unit)? = null
@@ -60,10 +61,18 @@ class AnalysisService(private val project: Project) : Disposable {
         settings().activeApplication = root.toAbsolutePath().normalize().toString()
         reloadApplications()
     }
-    internal fun workspaceRoots(): List<Path> = ReadAction.compute<List<Path>, RuntimeException> {
-        (listOfNotNull(project.basePath) + ProjectRootManager.getInstance(project).contentRoots.map { it.path })
-            .mapNotNull { try { Path.of(it).toRealPath() } catch (_: Exception) { null } }.distinct()
+    private fun <T> readProjectModel(cancelled: () -> Boolean = { disposed || project.isDisposed }, read: () -> T): T {
+        checkCancelled(cancelled)
+        if (ApplicationManager.getApplication().isReadAccessAllowed) return read()
+        return ReadAction.nonBlocking(Callable { read() }).expireWhen(cancelled).executeSynchronously()
     }
+
+    private fun workspaceRootPaths(cancelled: () -> Boolean): List<Path> = readProjectModel(cancelled) {
+        listOfNotNull(project.basePath) + ProjectRootManager.getInstance(project).contentRoots.map { it.path }
+    }.map(Path::of)
+
+    internal fun workspaceRoots(cancelled: () -> Boolean = { disposed || project.isDisposed }): List<Path> =
+        workspaceRootPaths(cancelled).mapNotNull(::realPath).distinct()
     private fun stopSaves() { saveGeneration.incrementAndGet(); pendingSave?.cancel(false); pendingSave = null; changed.clear() }
     /** Invalidation immediately revokes every captured process and publication token. */
     @Synchronized private fun invalidate(): Long {
@@ -81,6 +90,7 @@ class AnalysisService(private val project: Project) : Disposable {
         val token = invalidate()
         activeApplication = null
         clearWatches()
+        canonicalWorkspaceRoots = emptyList()
         sourceDirectories = emptySet()
         status = if (trusted()) "Looking for Sillbeam applications" else "Trust this project before running Core"
         refresh()
@@ -91,7 +101,7 @@ class AnalysisService(private val project: Project) : Disposable {
         fun cancelled() = disposed || project.isDisposed || !snapshots.isCurrent(token) || !trusted()
         try {
             checkCancelled(::cancelled)
-            val roots = workspaceRoots()
+            val roots = workspaceRoots(::cancelled)
             val configured = settings().applicationRoot.trim()
             val found = if (configured.isEmpty()) CoreDetector.discover(roots, ::cancelled) else {
                 val candidates = roots.map { it.resolve(configured).normalize() }.mapNotNull { try { it.toRealPath() } catch (_: Exception) { null } }
@@ -107,6 +117,7 @@ class AnalysisService(private val project: Project) : Disposable {
             }
             val app = synchronized(this) {
                 if (cancelled()) return
+                canonicalWorkspaceRoots = roots
                 applications = found.applications
                 metadataDirectories = found.metadataDirectories
                 val fileSystem = com.intellij.openapi.vfs.LocalFileSystem.getInstance()
@@ -165,7 +176,7 @@ class AnalysisService(private val project: Project) : Disposable {
 
     private fun findAutosaveCandidates(app: CoreApplication, serial: Long): List<AutosaveCandidate> {
         val manager = FileDocumentManager.getInstance()
-        val files = ReadAction.compute<Map<Document, VirtualFile>, RuntimeException> {
+        val files = readProjectModel({ disposed || project.isDisposed || saveGeneration.get() != serial || !trusted() }) {
             changed.mapNotNull { document ->
                 manager.getFile(document)?.takeIf { isLocalPhpFile(it) }?.let { document to it }
             }.toMap()
@@ -274,7 +285,7 @@ class AnalysisService(private val project: Project) : Disposable {
             val directory = event.file?.isDirectory == true || event is com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent && event.isDirectory
             paths.map { SourceChange(Path.of(it).toAbsolutePath().normalize(), event is com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent || paths.size > 1, event.isFromSave, directory && event !is com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent) }
         }
-        val roots = workspaceRoots()
+        val roots = canonicalWorkspaceRoots + workspaceRootPaths { disposed || project.isDisposed }
         if (changes.any { change ->
             val file = change.path
             (roots.any { root -> file.startsWith(root) && root.relativize(file).none { it.toString() in SourceFiles.excludedDirectories } } &&
@@ -295,10 +306,10 @@ class AnalysisService(private val project: Project) : Disposable {
     @Synchronized fun cancel() { stopSaves(); invalidate(); status = "Ready — cancelled"; refresh() }
     internal fun cliClient(app: CoreApplication, cancelled: () -> Boolean): CoreCliClient {
         val configured = settings().phpExecutable.trim()
-        val php = if (configured.isNotEmpty()) configured else ReadAction.compute<String, RuntimeException> {
+        val php = if (configured.isNotEmpty()) configured else readProjectModel(cancelled) {
             val interpreter = PhpProjectConfigurationFacade.getInstance(project).interpreter
             check(interpreter != null && !interpreter.isRemote) { "Configure a local PhpStorm PHP interpreter or explicit PHP executable in Settings > Sillbeam" }
-            interpreter.pathToPhpExecutable
+            checkNotNull(interpreter.pathToPhpExecutable) { "The configured PhpStorm PHP interpreter has no executable path" }
         }
         return CoreCliClient(php, app.root, settings().timeoutSeconds.coerceIn(1, 600), cancelled, ::trusted)
     }

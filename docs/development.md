@@ -8,6 +8,8 @@ The build pins **Kotlin 2.3.20**, **IntelliJ Platform Gradle Plugin 2.19.0**, **
 
 The wrapper verifies the distribution ZIP against the hash in `gradle/wrapper/gradle-wrapper.properties`. The setup action verifies the committed wrapper JAR. When updating Gradle, verify both files against the [official Gradle checksums](https://gradle.org/release-checksums/) and update the two pins together.
 
+The plugin and the separate installed-test project compile without IntelliJ bytecode instrumentation. The build checks for GUI Designer forms and Java `@NotNull` bytecode contracts, which would require instrumentation. Use `-PinstrumentPluginCode=true` to run a comparison or when developing an instrumented source set.
+
 Tests additionally require local **PHP 8.4+**, **Composer**, **Python 3** and **Node.js**. CI pins its exact versions in the [setup action](../.github/actions/setup/action.yml). Run commands from the repository root. No developer-specific JDK, IDE or Gradle-cache path is required.
 
 ## Install isolated Core fixtures

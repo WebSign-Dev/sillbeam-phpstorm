@@ -9,8 +9,9 @@ import java.util.zip.ZipFile
 /** Confirms that the IDE loads the unmodified candidate's JARs from its installed plugin directory. */
 class InstalledPackageTest : BasePlatformTestCase() {
     fun testExactCandidateIsInstalledAndRegistered() {
-        val plugin = PluginManagerCore.getPlugin(PluginId.getId("dev.websign.sillbeam"))!!
-        assertTrue(plugin.isEnabled)
+        val pluginId = PluginId.getId("dev.websign.sillbeam")
+        assertTrue("Candidate must be loaded", pluginId in PluginManagerCore.getLoadedPluginIds())
+        val plugin = PluginManagerCore.getPlugin(pluginId)!!
         val installed = plugin.pluginPath
         val type = plugin.pluginClassLoader!!.loadClass("dev.websign.sillbeam.AnalysisService")
         assertEquals(plugin.pluginClassLoader, type.classLoader)

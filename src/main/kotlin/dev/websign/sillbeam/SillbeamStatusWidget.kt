@@ -15,7 +15,7 @@ class SillbeamStatusWidgetFactory : StatusBarWidgetFactory {
     override fun createWidget(project: Project): StatusBarWidget = SillbeamStatusWidget(project)
     override fun canBeEnabledOn(statusBar: StatusBar) = true
 }
-class SillbeamStatusWidget(private val project: Project) : StatusBarWidget, StatusBarWidget.TextPresentation {
+class SillbeamStatusWidget(private val project: Project) : StatusBarWidgetAdapter(), StatusBarWidget.TextPresentation {
     companion object { const val ID = "Sillbeam.Status" }
     private var bar: StatusBar? = null
     init {

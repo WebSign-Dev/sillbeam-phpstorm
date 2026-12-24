@@ -5,6 +5,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ide.trustedProjects.TrustedProjects
@@ -135,7 +136,7 @@ class CoreToolsService(private val project: Project) : Disposable {
     private fun openDocument(kind: String, file: VirtualFile, revision: Long) {
         if (disposed || project.isDisposed || analysis.revision != revision) return
         documents.getOrPut(kind) { mutableListOf() }.add(OwnedDocument(file, revision))
-        FileEditorManager.getInstance(project).openFile(file, true)
+        OpenFileDescriptor(project, file).navigate(true)
     }
     private fun closeDocuments(kind: String, beforeRevision: Long? = null) {
         val entries = documents[kind] ?: return

@@ -9,7 +9,6 @@ import com.intellij.openapi.editor.colors.EditorColorsListener
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ToolWindow
-import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.openapi.wm.ex.ToolWindowManagerListener
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
@@ -759,7 +758,7 @@ class ProblemsPanel(
     }
     override fun dispose() { disposed = true; active = false; overflow.isVisible = false }
 }
-class ProblemsWindow : ToolWindowFactory {
+class ProblemsWindow : ToolWindowFactoryAdapter() {
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
         toolWindow.title = "Sillbeam"
         val service = project.getService(AnalysisService::class.java)
