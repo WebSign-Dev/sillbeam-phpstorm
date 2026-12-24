@@ -8,6 +8,11 @@ import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileDocumentSynchronizationVetoer
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.openapi.vfs.newvfs.BulkFileListener
+import com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent
+import com.intellij.openapi.vfs.newvfs.events.VFileEvent
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.TempDirTestFixture
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
@@ -40,9 +45,8 @@ class ApplicationLifecyclePlatformTest : BasePlatformTestCase() {
         } finally { super.tearDown() }
     }
     private fun await(label: String, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 30_000_000_000L
-        while (!condition() && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(20) }
-        assertTrue("$label: ${project.getService(AnalysisService::class.java).status}", condition())
+        PlatformTestUtil.waitWithEventsDispatching(
+            { "$label: ${project.getService(AnalysisService::class.java).status}" }, { condition() }, 30, {})
     }
     private fun app(name: String, base: Path = Path.of(project.basePath!!)): Path {
         val root = base.resolve(name)
@@ -78,6 +82,7 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
     private fun exited(pid: Long) = !ProcessHandle.of(pid).map { it.isAlive }.orElse(false)
     fun testSwitchCancelsProcessesClearsEverySnapshotAndRestoresSelection() {
         val a = app("apps/a"); val b = app("apps/b"); configureProxy()
+        LocalFileSystem.getInstance().refreshAndFindFileByNioFile(a.parent)!!.refresh(false, true)
         val service = project.getService(AnalysisService::class.java)
         service.start()
         await("Applications discovered") { service.applications.size == 2 }
@@ -117,7 +122,8 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
     fun testUntrustedProjectCannotLaunchAnyCliAndTrustGrantReloads() {
         val a = app("nested/app"); configureProxy()
         val old = System.getProperty("idea.trust.headless.disabled")
-        System.setProperty("idea.trust.headless.disabled", "true")
+        // Exercise real trust decisions even in a headless test host.
+        System.setProperty("idea.trust.headless.disabled", "false")
         try {
             TrustedProjects.setProjectTrusted(project, false)
             assertFalse(TrustedProjects.isProjectTrusted(project))
@@ -273,8 +279,18 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         Files.writeString(a.resolve("var/hold-json"), "hold")
         service.request(); await("Running check before deletion") { Files.exists(a.resolve("var/pid-json")) }
         val pid = Files.readString(a.resolve("var/pid-json")).toLong()
-        Files.walk(a.resolve("src")).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
-        service.filesChanged(listOf(com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent(null, source, true)))
+        val deletedPaths = mutableListOf<String>()
+        project.messageBus.connect(testRootDisposable).subscribe(VirtualFileManager.VFS_CHANGES, object : BulkFileListener {
+            override fun after(events: List<VFileEvent>) {
+                val deletions = events.filterIsInstance<VFileDeleteEvent>().filter { it.path.startsWith(source.path) }
+                deletedPaths.addAll(deletions.map { it.path })
+                service.filesChanged(deletions)
+            }
+        })
+        val sourcePath = source.path
+        WriteAction.run<RuntimeException> { source.delete(this) }
+        assertEquals(listOf(sourcePath), deletedPaths)
+        assertFalse(Files.exists(a.resolve("src")))
         await("Deleted subtree cancels its running check") { exited(pid) }
         assertNull(service.snapshots.current)
         assertTrue("A directory deletion must invalidate even before a first report was published: ${service.status}", service.status.startsWith("Stale"))
@@ -383,14 +399,16 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         }, testRootDisposable)
         configureProxy()
         val service = project.getService(AnalysisService::class.java)
-        service.start()
-        await("Veto app discovered") { service.activeApplication?.root == root }
         val settings = project.getService(SillbeamSettings::class.java)
-        settings.apply { automatic = true; liveMode = true; saveAfterPause = true; debounceMs = 100 }
         val trustProperty = "idea.trust.headless.disabled"
         val old = System.getProperty(trustProperty)
-        System.setProperty(trustProperty, "true")
+        System.setProperty(trustProperty, "false")
         try {
+            TrustedProjects.setProjectTrusted(project, true)
+            assertTrue("Autosave must start from a trusted project", TrustedProjects.isProjectTrusted(project))
+            service.start()
+            await("Veto app discovered") { service.activeApplication?.root == root }
+            settings.apply { automatic = true; liveMode = true; saveAfterPause = true; debounceMs = 100 }
             WriteCommandAction.runWriteCommandAction(project) { document.insertString(document.textLength, "// pending save\n") }
             service.edited(document)
             await("Veto reported") { service.status.contains(SillbeamBundle.message("autosave.failed", "Foo.php")) }
@@ -399,6 +417,7 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
             assertNull(service.snapshots.current)
             service.edited(document)
             TrustedProjects.setProjectTrusted(project, false)
+            assertFalse("Trust must be revoked before the queued save", TrustedProjects.isProjectTrusted(project))
             val deadline = System.nanoTime() + 300_000_000L
             await("Trust revoked past the queued save deadline") { service.status.contains("Trust") && System.nanoTime() > deadline }
             assertEquals(1, vetoCount)
