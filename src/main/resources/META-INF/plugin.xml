@@ -16,7 +16,12 @@
 <p><a href="https://github.com/WebSign-Dev/sillbeam-phpstorm/blob/main/docs/user-guide.md">User guide and troubleshooting</a> · <a href="https://github.com/WebSign-Dev/sillbeam-phpstorm/issues">Report an issue</a></p>
     ]]></description>
     <change-notes><![CDATA[
-<p>Module graphs now render through the public IntelliJ Platform icon API. This resolves the internal API usages reported for the original 0.1.0 Marketplace submission.</p>
+<ul>
+<li>Opt-in autosave writes only eligible PHP files in the active, trusted application. YAML, root environment files and separate nested applications stay unsaved.</li>
+<li>Choose an application from the tool window or its More menu. Switching applications or revoking trust cancels pending work. The plugin checks the local PHP executable before running Core.</li>
+<li>Partial Live reports show the available findings and identify missing evidence. Inconsistent Core reports and Doctor results produce an error.</li>
+<li>Updated JetBrains API integration for project reads, editor navigation and the tool window. The minimum PhpStorm build remains 262.</li>
+</ul>
     ]]></change-notes>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.jetbrains.php</depends>
