@@ -34,7 +34,7 @@ python3 -m unittest discover -s scripts/ci/test -p 'test_*.py'
 ./gradlew buildPlugin
 ```
 
-On Linux without a display, prefix IDE/test commands with `xvfb-run -a`. On Windows use `gradlew.bat` and run `scripts/ci/windows-launcher.ps1` before the complete test suite. Tests require symlink support. The [CI setup](../.github/actions/setup/action.yml) prepares these prerequisites on each runner.
+On Linux without a display, prefix IDE tests with `xvfb-run -a dbus-run-session --`. The [release workflow](../.github/workflows/release-check.yml) installs Ubuntu's `at-spi2-core` and `dbus-daemon` for the Linux IDE test hosts so their private D-Bus session can activate `org.a11y.Bus`. On Windows use `gradlew.bat` and run `scripts/ci/windows-launcher.ps1` before the complete test suite. Tests require symlink support. The [CI setup](../.github/actions/setup/action.yml) prepares the test fixtures and toolchain.
 
 JUnit XML and HTML reports live in `build/test-results/test` and `build/reports/tests/test`. Native layout screenshots are written to `build/screenshots`. The full suite includes platform tests, local subprocesses, both locked Core integrations, editor highlighting, trust/cancellation, locale, schema and native layout checks. Missing, failing or skipped tests fail the CI report gate.
 

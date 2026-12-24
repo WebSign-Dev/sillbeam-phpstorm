@@ -108,6 +108,7 @@ python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.1
   -PliveIntegrationRoot="$PWD/build/ci-fixtures/live"
 ```
 
-Für Linux ohne Display die IDE-/Testbefehle mit `xvfb-run -a` starten;
-für Windows vor der vollständigen Suite `scripts/ci/windows-launcher.ps1` ausführen.
+Unter Linux ohne Display die IDE-Tests mit `xvfb-run -a dbus-run-session --` starten. Der
+Release-Workflow installiert dafür `at-spi2-core` und `dbus-daemon` aus den Ubuntu-Paketquellen.
+Unter Windows vor der vollständigen Suite `scripts/ci/windows-launcher.ps1` ausführen.
 Lokale Ergebnisse und bekannte Abnahmegrenzen: [Prüfstatus und Freigabegrenzen](verification.md).
