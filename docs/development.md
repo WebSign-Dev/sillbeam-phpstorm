@@ -38,19 +38,19 @@ On Linux without a display, prefix IDE tests with `xvfb-run -a dbus-run-session 
 
 JUnit XML and HTML reports live in `build/test-results/test` and `build/reports/tests/test`. Native layout screenshots are written to `build/screenshots`. The full suite includes platform tests, local subprocesses, both locked Core integrations, editor highlighting, trust/cancellation, locale, schema and native layout checks. Missing, failing or skipped tests fail the CI report gate.
 
-The ZIP is `build/distributions/sillbeam-phpstorm-0.1.1.zip`. Validate its contents and record its SHA-256:
+The ZIP is `build/distributions/sillbeam-phpstorm-0.1.2.zip`. Validate its contents and record its SHA-256:
 
 ```sh
-python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.1.zip
+python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.2.zip
 ./gradlew verifyPlugin verifyPluginStructure \
-  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.1.zip"
+  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.2.zip"
 ./gradlew -p ci/installed test \
-  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.1.zip" \
+  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.2.zip" \
   -PintegrationRoot="$PWD/build/ci-fixtures/legacy" \
   -PliveIntegrationRoot="$PWD/build/ci-fixtures/live"
 ```
 
-`ci/installed` is a separate host with no plugin sources. It installs the candidate ZIP and checks class origins, exact JAR bytes and real services against both Core baselines. All consumers verify the same ZIP; do not rebuild between verification and distribution. The strict Plugin Verifier passes locally against the compile baseline after replacing the internal SVG renderer. [Native CI confirmation remains pending](verification.md); successful local checks alone do not mean release approval.
+`ci/installed` is a separate host with no plugin sources. It installs the candidate ZIP and checks class origins, exact JAR bytes and real services against both Core baselines. Use the same ZIP for the Verifier, installation tests and distribution. For release preparation, check that ZIP against PhpStorm builds 262 and 263 and follow the [CI policy](ci.md) for native platform checks.
 
 ## Local IDE and interactive development
 

@@ -52,7 +52,7 @@ Version **0.1.1** is available on the [JetBrains Marketplace][marketplace-url]. 
 2. Open **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select the downloaded ZIP.
 3. Restart PhpStorm if prompted.
 
-To test a development build, follow the [development guide](docs/development.md).
+Version **0.1.2** is in preparation. To build and test that candidate locally, follow the [development guide](docs/development.md). Changes since 0.1.1 are listed in the [changelog](CHANGELOG.md).
 
 ### Requirements
 
@@ -74,7 +74,7 @@ The tool window opens in the left sidebar by default and respects previously sav
 
 ## Settings
 
-The settings below describe the current development branch. Configure the project under **Settings → Sillbeam**. Settings persist in `.idea/sillbeam.xml`.
+The settings below describe the 0.1.2 candidate. Configure the project under **Settings → Sillbeam**. Settings persist in `.idea/sillbeam.xml`.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ WebSign distributes Sillbeam for PhpStorm under the [MIT License](LICENSE). See 
 [ci-url]: https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/workflows/release-check.yml
 
 <!-- Badges: no published version or install count is claimed before publication. -->
-[marketplace-shield]: https://img.shields.io/badge/Marketplace-coming_soon-ff4b0b
+[marketplace-shield]: https://img.shields.io/badge/Marketplace-JetBrains-ff4b0b
 [ci-shield]: https://github.com/WebSign-Dev/sillbeam-phpstorm/actions/workflows/release-check.yml/badge.svg?branch=main
 [phpstorm-shield]: https://img.shields.io/badge/PhpStorm-2026.2%2B-7651cb
 [php-shield]: https://img.shields.io/badge/PHP-%E2%89%A5%208.4-777bb4?logo=php&logoColor=white
