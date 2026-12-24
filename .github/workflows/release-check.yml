@@ -45,7 +45,7 @@ jobs:
         run: |
           ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
           sudo apt-get "${ubuntu_sources[@]}" update
-          sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends at-spi2-core dbus-daemon
+          sudo apt-get "${ubuntu_sources[@]}" install -y --no-upgrade --no-install-recommends at-spi2-core dbus-daemon
       - uses: ./.github/actions/setup
         with:
           fixtures: 'true'
@@ -166,7 +166,7 @@ jobs:
         run: |
           ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
           sudo apt-get "${ubuntu_sources[@]}" update
-          sudo apt-get "${ubuntu_sources[@]}" install -y --no-install-recommends at-spi2-core dbus-daemon
+          sudo apt-get "${ubuntu_sources[@]}" install -y --no-upgrade --no-install-recommends at-spi2-core dbus-daemon
       - uses: ./.github/actions/setup
         with:
           fixtures: 'true'
