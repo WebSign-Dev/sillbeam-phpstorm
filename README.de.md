@@ -1,7 +1,7 @@
 <a id="readme-top"></a>
 
 <p align="center">
-  <a href="https://sillbeam.dev/"><img src="docs/assets/sillbeam.png" width="128" height="128" alt="Sillbeam-Logo"></a>
+  <a href="https://www.sillbeam.dev/"><img src="docs/assets/sillbeam.png" width="128" height="128" alt="Sillbeam-Logo"></a>
 </p>
 
 <div align="center">
@@ -15,7 +15,7 @@
 
 **Die Symfony-Architektur verstehen, direkt im Editor.**
 
-[**JetBrains Marketplace**][marketplace-url] · [English](README.md) · [Dokumentation](docs/README.md) · [Sillbeam](https://sillbeam.dev/) · [Fehler melden][issues-url]
+[**JetBrains Marketplace**][marketplace-url] · [English](README.md) · [Dokumentation](docs/README.md) · [Sillbeam](https://www.sillbeam.dev/) · [Fehler melden][issues-url]
 
 </div>
 
@@ -44,15 +44,15 @@ Core liefert die Architekturregeln und Erklärungen. Das Plugin stellt sie mit n
 
 ### JetBrains Marketplace
 
-Version **0.1.1** ist im [JetBrains Marketplace][marketplace-url] verfügbar. In PhpStorm **Settings → Plugins → Marketplace** öffnen, nach **Sillbeam** suchen und **Install** wählen.
+Version **0.1.2** ist im [JetBrains Marketplace][marketplace-url] verfügbar. In PhpStorm **Settings → Plugins → Marketplace** öffnen, nach **Sillbeam** suchen und **Install** wählen.
 
 ### Aus der GitHub-Release-ZIP
 
-1. `sillbeam-phpstorm-0.1.1.zip` aus dem [GitHub-Release v0.1.1](https://github.com/WebSign-Dev/sillbeam-phpstorm/releases/tag/v0.1.1) herunterladen. Dort steht auch die SHA-256-Prüfsumme.
+1. `sillbeam-phpstorm-0.1.2.zip` aus dem [GitHub-Release v0.1.2](https://github.com/WebSign-Dev/sillbeam-phpstorm/releases/tag/v0.1.2) herunterladen. Dort steht auch die SHA-256-Prüfsumme.
 2. **Settings → Plugins → ⚙ → Install Plugin from Disk…** öffnen und die heruntergeladene ZIP auswählen.
 3. PhpStorm bei Aufforderung neu starten.
 
-Version **0.1.2** ist in Vorbereitung. Die [Entwicklungsanleitung](docs/development.md) zeigt, wie du den Kandidaten lokal baust und prüfst. Die Änderungen seit 0.1.1 stehen im [Changelog](CHANGELOG.md).
+Die [Entwicklungsanleitung](docs/development.md) zeigt, wie du das Plugin lokal baust und prüfst. Die Änderungen seit 0.1.1 stehen im [Changelog](CHANGELOG.md).
 
 ### Voraussetzungen
 
@@ -74,7 +74,7 @@ Das Tool Window öffnet standardmäßig links und respektiert bereits gespeicher
 
 ## Einstellungen
 
-Die folgenden Einstellungen beschreiben den Kandidaten 0.1.2. Die Projekteinstellungen stehen unter **Settings → Sillbeam** und werden in `.idea/sillbeam.xml` gespeichert.
+Die folgenden Einstellungen gelten für Version 0.1.2. Die Projekteinstellungen stehen unter **Settings → Sillbeam** und werden in `.idea/sillbeam.xml` gespeichert.
 
 | Einstellung | Standard | Bedeutung |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 <a id="readme-top"></a>
 
 <p align="center">
-  <a href="https://sillbeam.dev/"><img src="docs/assets/sillbeam.png" width="128" height="128" alt="Sillbeam logo"></a>
+  <a href="https://www.sillbeam.dev/"><img src="docs/assets/sillbeam.png" width="128" height="128" alt="Sillbeam logo"></a>
 </p>
 
 <div align="center">
@@ -15,7 +15,7 @@
 
 **Understand your Symfony architecture without leaving the editor.**
 
-[**JetBrains Marketplace**][marketplace-url] · [Deutsch](README.de.md) · [Documentation](docs/README.md) · [Sillbeam](https://sillbeam.dev/) · [Report an issue][issues-url]
+[**JetBrains Marketplace**][marketplace-url] · [Deutsch](README.de.md) · [Documentation](docs/README.md) · [Sillbeam](https://www.sillbeam.dev/) · [Report an issue][issues-url]
 
 </div>
 
@@ -44,15 +44,15 @@ Core supplies the architecture rules and explanations. The plugin presents them 
 
 ### JetBrains Marketplace
 
-Version **0.1.1** is available on the [JetBrains Marketplace][marketplace-url]. In PhpStorm, open **Settings → Plugins → Marketplace**, search for **Sillbeam**, and choose **Install**.
+Version **0.1.2** is available on the [JetBrains Marketplace][marketplace-url]. In PhpStorm, open **Settings → Plugins → Marketplace**, search for **Sillbeam**, and choose **Install**.
 
 ### From the GitHub release ZIP
 
-1. Download `sillbeam-phpstorm-0.1.1.zip` from the [GitHub release v0.1.1](https://github.com/WebSign-Dev/sillbeam-phpstorm/releases/tag/v0.1.1). The release also provides the SHA-256 checksum.
+1. Download `sillbeam-phpstorm-0.1.2.zip` from the [GitHub release v0.1.2](https://github.com/WebSign-Dev/sillbeam-phpstorm/releases/tag/v0.1.2). The release also provides the SHA-256 checksum.
 2. Open **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select the downloaded ZIP.
 3. Restart PhpStorm if prompted.
 
-Version **0.1.2** is in preparation. To build and test that candidate locally, follow the [development guide](docs/development.md). Changes since 0.1.1 are listed in the [changelog](CHANGELOG.md).
+To build and test the plugin locally, follow the [development guide](docs/development.md). Changes since 0.1.1 are listed in the [changelog](CHANGELOG.md).
 
 ### Requirements
 
@@ -74,7 +74,7 @@ The tool window opens in the left sidebar by default and respects previously sav
 
 ## Settings
 
-The settings below describe the 0.1.2 candidate. Configure the project under **Settings → Sillbeam**. Settings persist in `.idea/sillbeam.xml`.
+The settings below describe version 0.1.2. Configure the project under **Settings → Sillbeam**. Settings persist in `.idea/sillbeam.xml`.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
