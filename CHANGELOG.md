@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.2 — release candidate
+
+### Fixes
+
+- Limit opt-in autosave to edited PHP files in the active, trusted application. YAML, root environment files such as `.env.local.php`, and files in separately installed nested applications stay unsaved. If an eligible PHP file cannot be saved, the automatic check waits for you to save it and retry.
+- Make application selection available from the tool window and its **More** menu. Switching applications or revoking trust cancels pending work and prevents stale results from being published.
+- Validate the resolved local PHP executable before starting a Core process and report invalid, unavailable or remote interpreters in the IDE.
+- Show when a Live report has partial evidence, even if Core returned an architecture verdict. Keep available findings visible, including findings without a diagnosis, and reject contradictory verdicts, counts and diagnostic links. Doctor validates its summary and exit codes against every reported check.
+
+### Compatibility and packaging
+
+- Migrate deprecated JetBrains APIs used for virtual editor navigation, project-model reads, localization and IDE UI integration. The minimum PhpStorm build remains 262. The stable Core 0.3.0 and 0.4.0 fixtures cover the legacy and Live integrations.
+- Use the canonical [Sillbeam website](https://sillbeam.dev/en/phpstorm/) and document Marketplace and ZIP installation.
+- Update the verified Gradle wrapper to 9.9.4. CI checks the same ZIP in the Verifier and installation jobs and provides the AT-SPI accessibility bus to Linux test hosts.
+
 ## 0.1.1 — Marketplace candidate
 
 - Package the existing public graph-rendering fix under a new version for Marketplace review.

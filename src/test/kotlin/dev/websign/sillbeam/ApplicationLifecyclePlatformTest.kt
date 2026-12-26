@@ -2,6 +2,17 @@ package dev.websign.sillbeam
 
 import com.google.gson.JsonPrimitive
 import com.intellij.ide.trustedProjects.TrustedProjects
+import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.editor.Document
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileEditor.FileDocumentSynchronizationVetoer
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.openapi.vfs.newvfs.BulkFileListener
+import com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent
+import com.intellij.openapi.vfs.newvfs.events.VFileEvent
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.TempDirTestFixture
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
@@ -34,9 +45,8 @@ class ApplicationLifecyclePlatformTest : BasePlatformTestCase() {
         } finally { super.tearDown() }
     }
     private fun await(label: String, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 30_000_000_000L
-        while (!condition() && System.nanoTime() < deadline) { UIUtil.dispatchAllInvocationEvents(); Thread.sleep(20) }
-        assertTrue("$label: ${project.getService(AnalysisService::class.java).status}", condition())
+        PlatformTestUtil.waitWithEventsDispatching(
+            { "$label: ${project.getService(AnalysisService::class.java).status}" }, { condition() }, 30, {})
     }
     private fun app(name: String, base: Path = Path.of(project.basePath!!)): Path {
         val root = base.resolve(name)
@@ -72,6 +82,7 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
     private fun exited(pid: Long) = !ProcessHandle.of(pid).map { it.isAlive }.orElse(false)
     fun testSwitchCancelsProcessesClearsEverySnapshotAndRestoresSelection() {
         val a = app("apps/a"); val b = app("apps/b"); configureProxy()
+        LocalFileSystem.getInstance().refreshAndFindFileByNioFile(a.parent)!!.refresh(false, true)
         val service = project.getService(AnalysisService::class.java)
         service.start()
         await("Applications discovered") { service.applications.size == 2 }
@@ -111,7 +122,8 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
     fun testUntrustedProjectCannotLaunchAnyCliAndTrustGrantReloads() {
         val a = app("nested/app"); configureProxy()
         val old = System.getProperty("idea.trust.headless.disabled")
-        System.setProperty("idea.trust.headless.disabled", "true")
+        // Exercise real trust decisions even in a headless test host.
+        System.setProperty("idea.trust.headless.disabled", "false")
         try {
             TrustedProjects.setProjectTrusted(project, false)
             assertFalse(TrustedProjects.isProjectTrusted(project))
@@ -267,8 +279,18 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         Files.writeString(a.resolve("var/hold-json"), "hold")
         service.request(); await("Running check before deletion") { Files.exists(a.resolve("var/pid-json")) }
         val pid = Files.readString(a.resolve("var/pid-json")).toLong()
-        Files.walk(a.resolve("src")).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
-        service.filesChanged(listOf(com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent(null, source, true)))
+        val deletedPaths = mutableListOf<String>()
+        project.messageBus.connect(testRootDisposable).subscribe(VirtualFileManager.VFS_CHANGES, object : BulkFileListener {
+            override fun after(events: List<VFileEvent>) {
+                val deletions = events.filterIsInstance<VFileDeleteEvent>().filter { it.path.startsWith(source.path) }
+                deletedPaths.addAll(deletions.map { it.path })
+                service.filesChanged(deletions)
+            }
+        })
+        val sourcePath = source.path
+        WriteAction.run<RuntimeException> { source.delete(this) }
+        assertEquals(listOf(sourcePath), deletedPaths)
+        assertFalse(Files.exists(a.resolve("src")))
         await("Deleted subtree cancels its running check") { exited(pid) }
         assertNull(service.snapshots.current)
         assertTrue("A directory deletion must invalidate even before a first report was published: ${service.status}", service.status.startsWith("Stale"))
@@ -300,6 +322,138 @@ print((root / 'var/report.json').read_text()); sys.exit(1)
         } finally {
             com.intellij.openapi.application.WriteAction.run<RuntimeException> { manager.reloadFromDisk(document) }
         }
+    }
+
+    fun testTypingPauseSavesOnlyPhpAndManualCheckUsesSavedFiles() {
+        val root = app("autosave/mixed")
+        val child = app("autosave/mixed/nested/app")
+        val php = root.resolve("src/Foo.php")
+        val childPhp = child.resolve("src/Foo.php")
+        val yaml = root.resolve("services.yaml")
+        val env = root.resolve(".env")
+        val envPhp = root.resolve(".env.local.php")
+        Files.writeString(yaml, "services: {}\n")
+        Files.writeString(env, "SILLBEAM_TEST=original\n")
+        Files.writeString(envPhp, "<?php return [];\n")
+        val untouched = listOf(yaml, env, envPhp, childPhp)
+        val original = (listOf(php) + untouched).associateWith(Files::readString)
+        val manager = FileDocumentManager.getInstance()
+        val documents = original.keys.associateWith { path ->
+            manager.getDocument(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path)!!)!!
+        }
+        configureProxy()
+        val service = project.getService(AnalysisService::class.java)
+        val settings = project.getService(SillbeamSettings::class.java)
+        settings.applicationRoot = "autosave/mixed"
+        service.start()
+        await("Mixed app discovered") { service.activeApplication?.root == root }
+        assertEquals(listOf(root), service.applications.map { it.root })
+        settings.apply { automatic = true; liveMode = true; saveAfterPause = false; debounceMs = 100 }
+        try {
+            WriteCommandAction.runWriteCommandAction(project) {
+                documents.values.forEach { document ->
+                    document.insertString(document.textLength, "# draft\n")
+                    service.edited(document)
+                }
+            }
+            await("Opt-in disabled") { service.status.contains(SillbeamBundle.message("autosave.pending")) }
+            assertNull(service.snapshots.current)
+            assertTrue(documents.values.all(manager::isDocumentUnsaved))
+            assertFalse(Files.exists(root.resolve("var/calls.log")))
+            service.request()
+            await("Manual run reads saved PHP") { service.snapshots.current?.contents?.get(php) == original[php] }
+            assertTrue(documents.values.all(manager::isDocumentUnsaved))
+
+            settings.saveAfterPause = true
+            service.edited(documents.getValue(php))
+            await("Opt-in checks newly saved PHP") {
+                service.snapshots.current?.contents?.get(php) == documents.getValue(php).text
+            }
+            assertEquals(documents.getValue(php).text, Files.readString(php))
+            assertFalse(manager.isDocumentUnsaved(documents.getValue(php)))
+            for (path in untouched) {
+                assertTrue(manager.isDocumentUnsaved(documents.getValue(path)))
+                assertEquals(original[path], Files.readString(path))
+            }
+            service.edited(documents.getValue(env))
+            assertNull("Non-PHP edits still invalidate the report", service.snapshots.current)
+        } finally {
+            service.cancel()
+            WriteAction.run<RuntimeException> { documents.values.filter(manager::isDocumentUnsaved).forEach { manager.reloadFromDisk(it) } }
+        }
+    }
+
+    fun testVetoedPhpSavePreventsAutomaticCheckAndTrustRevocationPreventsRetry() {
+        val root = app("autosave/denied")
+        val file = root.resolve("src/Foo.php")
+        val original = Files.readString(file)
+        val manager = FileDocumentManager.getInstance()
+        val document = manager.getDocument(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file)!!)!!
+        var vetoCount = 0
+        FileDocumentSynchronizationVetoer.EP_NAME.point.registerExtension(object : FileDocumentSynchronizationVetoer() {
+            override fun maySaveDocument(candidate: Document, isSaveExplicit: Boolean): Boolean {
+                if (candidate !== document) return true
+                vetoCount++
+                return false
+            }
+        }, testRootDisposable)
+        configureProxy()
+        val service = project.getService(AnalysisService::class.java)
+        val settings = project.getService(SillbeamSettings::class.java)
+        val trustProperty = "idea.trust.headless.disabled"
+        val old = System.getProperty(trustProperty)
+        System.setProperty(trustProperty, "false")
+        try {
+            TrustedProjects.setProjectTrusted(project, true)
+            assertTrue("Autosave must start from a trusted project", TrustedProjects.isProjectTrusted(project))
+            service.start()
+            await("Veto app discovered") { service.activeApplication?.root == root }
+            settings.apply { automatic = true; liveMode = true; saveAfterPause = true; debounceMs = 100 }
+            WriteCommandAction.runWriteCommandAction(project) { document.insertString(document.textLength, "// pending save\n") }
+            service.edited(document)
+            await("Veto reported") { service.status.contains(SillbeamBundle.message("autosave.failed", "Foo.php")) }
+            assertEquals(1, vetoCount)
+            assertTrue(manager.isDocumentUnsaved(document))
+            assertNull(service.snapshots.current)
+            service.edited(document)
+            TrustedProjects.setProjectTrusted(project, false)
+            assertFalse("Trust must be revoked before the queued save", TrustedProjects.isProjectTrusted(project))
+            val deadline = System.nanoTime() + 300_000_000L
+            await("Trust revoked past the queued save deadline") { service.status.contains("Trust") && System.nanoTime() > deadline }
+            assertEquals(1, vetoCount)
+            assertEquals(original, Files.readString(file))
+            assertFalse(Files.exists(root.resolve("var/calls.log")))
+        } finally {
+            settings.automatic = false
+            service.cancel()
+            WriteAction.run<RuntimeException> { manager.reloadFromDisk(document) }
+            TrustedProjects.setProjectTrusted(project, true)
+            if (old == null) System.clearProperty(trustProperty) else System.setProperty(trustProperty, old)
+        }
+    }
+
+    fun testLoadedInterpreterRejectedAtExecution() {
+        val root = app("interpreter/invalid")
+        configureProxy()
+        val service = project.getService(AnalysisService::class.java)
+        val settings = project.getService(SillbeamSettings::class.java)
+        service.start()
+        await("Test app selected") { service.activeApplication?.root == root }
+        val app = service.activeApplication!!
+        val valid = settings.phpExecutable
+        val relative = Path.of(project.basePath!!).relativize(Path.of(valid)).toString()
+        for (invalid in listOf(relative, root.toString(), root.resolve("missing-php").toString(), "php\u0000")) {
+            settings.loadState(SillbeamSettings().also { it.phpExecutable = invalid })
+            val client = service.cliClient(app) { false }
+            for (launch in listOf<() -> Unit>({ client.verifyPhp() }, { client.run(listOf("sillbeam:doctor")) })) {
+                val error = runCatching(launch).exceptionOrNull()
+                assertTrue("Interpreter must fail validation before process start", error is IllegalStateException)
+                assertEquals(SillbeamBundle.message("settings.invalid"), error?.message)
+            }
+        }
+        settings.phpExecutable = valid
+        service.cliClient(app) { false }.verifyPhp()
+        assertTrue(Files.exists(root.resolve("var/calls.log")))
     }
     fun testOnSaveCanBeDisabledWhileAutomaticRemainsEnabled() {
         val a = app("save-policy/a"); configureProxy()

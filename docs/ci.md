@@ -12,7 +12,7 @@ am 01.12.2026 über GitHub abgeglichen. Die beiden Evidence-Skripte sind unverä
 | dev | Workflow-Lint, CI-Skripttests, Wrapper-Prüfsumme, Kotlin-/Testkompilierung, `verifyPluginProjectConfiguration`, vollständige Tests auf Linux einschließlich Layout und echter Core-Integration |
 | main | Alle dev-Prüfungen erneut auf Linux, zusätzlich vollständige native Windows-/macOS-Suiten; ZIP-Bau, Paketvalidierung, SHA-256, Plugin Verifier und JetBrains-Strukturprüfung; Installation des gemeinsamen ZIPs in separaten PhpStorm-Testhosts auf allen drei Plattformen |
 
-JDK 25 (Temurin), Gradle Wrapper 9.1.0, Kotlin 2.3.20,
+JDK 25 (Temurin), Gradle Wrapper 9.9.4, Kotlin 2.3.20,
 IntelliJ Platform Gradle Plugin 2.19.0, PhpStorm 2026.2.3 (Build 262.10968.76),
 PHP 8.5 und Composer 2.11.2. Node 22.23.5 führt die Referenzpolicy aus;
 Python 3.13 die Fixture-/Paketprüfungen. Action-Revisionen und Actionlint 1.7.8
@@ -99,15 +99,16 @@ python3 scripts/ci/check-workflow.py
 ./gradlew compileKotlin compileTestKotlin verifyPluginProjectConfiguration test \
   -PintegrationRoot="$PWD/build/ci-fixtures/legacy"
 ./gradlew buildPlugin
-python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.1.zip
+python3 scripts/ci/package.py record build/distributions/sillbeam-phpstorm-0.1.2.zip
 ./gradlew verifyPlugin verifyPluginStructure \
-  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.1.zip"
+  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.2.zip"
 ./gradlew -p ci/installed test \
-  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.1.zip" \
+  -PcandidateZip="$PWD/build/distributions/sillbeam-phpstorm-0.1.2.zip" \
   -PintegrationRoot="$PWD/build/ci-fixtures/legacy" \
   -PliveIntegrationRoot="$PWD/build/ci-fixtures/live"
 ```
 
-Für Linux ohne Display die IDE-/Testbefehle mit `xvfb-run -a` starten;
-für Windows vor der vollständigen Suite `scripts/ci/windows-launcher.ps1` ausführen.
+Unter Linux ohne Display die IDE-Tests mit `xvfb-run -a dbus-run-session --` starten. Der
+Release-Workflow installiert dafür `at-spi2-core` und `dbus-daemon` aus den Ubuntu-Paketquellen.
+Unter Windows vor der vollständigen Suite `scripts/ci/windows-launcher.ps1` ausführen.
 Lokale Ergebnisse und bekannte Abnahmegrenzen: [Prüfstatus und Freigabegrenzen](verification.md).

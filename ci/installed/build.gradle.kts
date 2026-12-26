@@ -18,7 +18,11 @@ sourceSets.test {
     kotlin.srcDir("../../src/test/kotlin")
     kotlin.include("**/CoreCompatibilityPlatformTest.kt", "**/InstalledPackageTest.kt", "**/TestProcesses.kt")
 }
-intellijPlatform { pluginConfiguration { ideaVersion { sinceBuild = "262" } } }
+intellijPlatform {
+    instrumentCode = providers.gradleProperty("instrumentPluginCode").map(String::toBooleanStrict).orElse(false)
+    pluginConfiguration { ideaVersion { sinceBuild = "262" } }
+}
+apply(from = "../../gradle/check-instrumentation.gradle.kts")
 tasks.test {
     systemProperty("sillbeam.integration.root", providers.gradleProperty("integrationRoot").get())
     systemProperty("sillbeam.integration.live", providers.gradleProperty("liveIntegrationRoot").get())

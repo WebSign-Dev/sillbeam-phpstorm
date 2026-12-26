@@ -9,9 +9,13 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileTypes.LanguageFileType
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootManager
+import com.intellij.openapi.vfs.VirtualFile
 import com.jetbrains.php.config.PhpProjectConfigurationFacade
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.*
@@ -34,6 +38,7 @@ class AnalysisService(private val project: Project) : Disposable {
     private val changed = ConcurrentHashMap.newKeySet<Document>()
     private var saving = false
     @Volatile private var metadataDirectories: Set<Path> = emptySet()
+    @Volatile private var canonicalWorkspaceRoots: List<Path> = emptyList()
     @Volatile private var sourceDirectories: Set<Path> = emptySet()
     @Volatile private var disposed = false
     var onUpdate: (() -> Unit)? = null
@@ -52,14 +57,22 @@ class AnalysisService(private val project: Project) : Disposable {
     fun start() = reloadApplications()
     fun settingsChanged() = reloadApplications()
     @Synchronized fun selectApplication(root: Path) {
-        if (disposed) return
+        if (disposed || !trusted()) return
         settings().activeApplication = root.toAbsolutePath().normalize().toString()
         reloadApplications()
     }
-    internal fun workspaceRoots(): List<Path> = ReadAction.compute<List<Path>, RuntimeException> {
-        (listOfNotNull(project.basePath) + ProjectRootManager.getInstance(project).contentRoots.map { it.path })
-            .mapNotNull { try { Path.of(it).toRealPath() } catch (_: Exception) { null } }.distinct()
+    private fun <T> readProjectModel(cancelled: () -> Boolean = { disposed || project.isDisposed }, read: () -> T): T {
+        checkCancelled(cancelled)
+        if (ApplicationManager.getApplication().isReadAccessAllowed) return read()
+        return ReadAction.nonBlocking(Callable { read() }).expireWhen(cancelled).executeSynchronously()
     }
+
+    private fun workspaceRootPaths(cancelled: () -> Boolean): List<Path> = readProjectModel(cancelled) {
+        listOfNotNull(project.basePath) + ProjectRootManager.getInstance(project).contentRoots.map { it.path }
+    }.map(Path::of)
+
+    internal fun workspaceRoots(cancelled: () -> Boolean = { disposed || project.isDisposed }): List<Path> =
+        workspaceRootPaths(cancelled).mapNotNull(::realPath).distinct()
     private fun stopSaves() { saveGeneration.incrementAndGet(); pendingSave?.cancel(false); pendingSave = null; changed.clear() }
     /** Invalidation immediately revokes every captured process and publication token. */
     @Synchronized private fun invalidate(): Long {
@@ -77,6 +90,7 @@ class AnalysisService(private val project: Project) : Disposable {
         val token = invalidate()
         activeApplication = null
         clearWatches()
+        canonicalWorkspaceRoots = emptyList()
         sourceDirectories = emptySet()
         status = if (trusted()) "Looking for Sillbeam applications" else "Trust this project before running Core"
         refresh()
@@ -87,7 +101,7 @@ class AnalysisService(private val project: Project) : Disposable {
         fun cancelled() = disposed || project.isDisposed || !snapshots.isCurrent(token) || !trusted()
         try {
             checkCancelled(::cancelled)
-            val roots = workspaceRoots()
+            val roots = workspaceRoots(::cancelled)
             val configured = settings().applicationRoot.trim()
             val found = if (configured.isEmpty()) CoreDetector.discover(roots, ::cancelled) else {
                 val candidates = roots.map { it.resolve(configured).normalize() }.mapNotNull { try { it.toRealPath() } catch (_: Exception) { null } }
@@ -103,6 +117,7 @@ class AnalysisService(private val project: Project) : Disposable {
             }
             val app = synchronized(this) {
                 if (cancelled()) return
+                canonicalWorkspaceRoots = roots
                 applications = found.applications
                 metadataDirectories = found.metadataDirectories
                 val fileSystem = com.intellij.openapi.vfs.LocalFileSystem.getInstance()
@@ -118,7 +133,7 @@ class AnalysisService(private val project: Project) : Disposable {
                         fileSystem.addRootToWatch(path.toString(), true)?.let(watchRequests::add)
                     }
                     status = "Ready — ${selected.root}"
-                } else status = if (found.applications.isNotEmpty()) "Select a Sillbeam application in Settings > Sillbeam"
+                } else status = if (found.applications.isNotEmpty()) "Select a Sillbeam application"
                     else "Not installed: ${found.issues.joinToString("; ").ifEmpty { "Core not installed in project content roots" }}"
                 refresh()
                 selected
@@ -133,7 +148,7 @@ class AnalysisService(private val project: Project) : Disposable {
         return SourceFiles.isRelevant(app, Path.of(file.path))
     }
     @Synchronized fun edited(document: Document) {
-        if (disposed || !owned(document)) return
+        if (disposed || !trusted() || !owned(document)) return
         status = if (settings().automatic && settings().liveMode) "Stale — waiting for typing pause" else "Stale — changes pending save"
         invalidate()
         if (!settings().automatic) return
@@ -149,24 +164,96 @@ class AnalysisService(private val project: Project) : Disposable {
     @Synchronized private fun scheduleSave() {
         pendingSave?.cancel(false)
         val serial = saveGeneration.incrementAndGet()
-        val app = activeApplication
-        pendingSave = com.intellij.util.concurrency.AppExecutorUtil.getAppScheduledExecutorService().schedule({
-            ApplicationManager.getApplication().invokeLater {
-                synchronized(this) {
-                    if (!disposed && activeApplication === app && serial == saveGeneration.get() && trusted() && settings().automatic && settings().liveMode) {
-                        if (!settings().saveAfterPause && changed.any { FileDocumentManager.getInstance().isDocumentUnsaved(it) }) return@synchronized
-                        saving = true
-                        try {
-                            val manager = FileDocumentManager.getInstance()
-                            changed.toList().forEach { if (owned(it) && manager.isDocumentUnsaved(it)) manager.saveDocument(it) }
-                            changed.clear()
-                        } finally { saving = false }
-                        request(0)
-                    }
-                }
-            }
+        val app = activeApplication ?: return
+        val allowSave = settings().saveAfterPause
+        pendingSave = worker.schedule({
+            val candidates = if (allowSave) findAutosaveCandidates(app, serial) else emptyList()
+            ApplicationManager.getApplication().invokeLater { checkAfterPause(app, serial, candidates) }
         }, settings().debounceMs.coerceIn(100, 10000).toLong(), TimeUnit.MILLISECONDS)
     }
+
+    private data class AutosaveCandidate(val document: Document, val file: VirtualFile, val path: Path, val target: Path)
+
+    private fun findAutosaveCandidates(app: CoreApplication, serial: Long): List<AutosaveCandidate> {
+        val manager = FileDocumentManager.getInstance()
+        val files = readProjectModel({ disposed || project.isDisposed || saveGeneration.get() != serial || !trusted() }) {
+            changed.mapNotNull { document ->
+                manager.getFile(document)?.takeIf { isLocalPhpFile(it) }?.let { document to it }
+            }.toMap()
+        }
+        val nestedApplications = mutableMapOf<Path, Boolean>()
+        fun belongsToApp(path: Path): Boolean {
+            if (!SourceFiles.isPhpSource(app, path)) return false
+            // Explicit application selection can hide nested apps from the discovery list.
+            return generateSequence(path.parent) { it.parent }.takeWhile { it != app.root }.none { directory ->
+                nestedApplications.getOrPut(directory) {
+                    Files.isRegularFile(directory.resolve("composer.json")) && CoreDetector.application(directory) != null
+                }
+            }
+        }
+        return files.mapNotNull { (document, file) ->
+            if (disposed || saveGeneration.get() != serial || !trusted()) return emptyList()
+            val path = Path.of(file.path).normalize()
+            if (!belongsToApp(path)) return@mapNotNull null
+            val target = realPath(path) ?: return@mapNotNull null
+            if (!Files.isRegularFile(target) || (path != target && !belongsToApp(target))) return@mapNotNull null
+            AutosaveCandidate(document, file, path, target)
+        }
+    }
+
+    @Synchronized private fun checkAfterPause(app: CoreApplication, serial: Long, candidates: List<AutosaveCandidate>) {
+        fun isCurrent() = !disposed && activeApplication === app && serial == saveGeneration.get() &&
+            trusted() && settings().automatic && settings().liveMode
+        if (!isCurrent()) return
+        pendingSave = null
+        val manager = FileDocumentManager.getInstance()
+        changed.removeIf { !owned(it) || !manager.isDocumentUnsaved(it) }
+        if (changed.isEmpty()) {
+            request()
+            return
+        }
+        var savedPhp = false
+        if (!settings().saveAfterPause) {
+            status = "Stale — ${SillbeamBundle.message("autosave.pending")}"
+            refresh()
+            return
+        }
+        saving = true
+        try {
+            for ((document, file, path, target) in candidates) {
+                if (!isCurrent() || !settings().saveAfterPause) return
+                if (document !in changed || !manager.isDocumentUnsaved(document)) continue
+                if (manager.getFile(document) != file || !isLocalPhpFile(file) ||
+                    Path.of(file.path).normalize() != path || realPath(path) != target) continue
+                val saveFailed = try {
+                    if (file.isWritable) manager.saveDocumentAsIs(document)
+                    manager.isDocumentUnsaved(document) || manager.getFile(document) != file || !file.isValid
+                } catch (e: ProcessCanceledException) {
+                    throw e
+                } catch (_: RuntimeException) {
+                    true
+                }
+                if (!isCurrent()) return
+                if (saveFailed) {
+                    status = "Stale — ${SillbeamBundle.message("autosave.failed", file.name)}"
+                    invalidate()
+                    return
+                }
+                changed.remove(document)
+                savedPhp = true
+            }
+        } finally { saving = false }
+        if (savedPhp) request()
+        else {
+            status = "Stale — ${SillbeamBundle.message("autosave.pending")}"
+            refresh()
+        }
+    }
+
+    private fun isLocalPhpFile(file: VirtualFile): Boolean =
+        file.isValid && file.isInLocalFileSystem && !file.isDirectory && (file.fileType as? LanguageFileType)?.language?.id == "PHP"
+
+    private fun realPath(path: Path): Path? = try { path.toRealPath() } catch (_: IOException) { null }
     @Synchronized fun request(delay: Long = 0, detectionOnly: Boolean = false) {
         if (disposed) return
         if (!trusted()) { reloadApplications(); return }
@@ -198,7 +285,7 @@ class AnalysisService(private val project: Project) : Disposable {
             val directory = event.file?.isDirectory == true || event is com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent && event.isDirectory
             paths.map { SourceChange(Path.of(it).toAbsolutePath().normalize(), event is com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent || paths.size > 1, event.isFromSave, directory && event !is com.intellij.openapi.vfs.newvfs.events.VFileDeleteEvent) }
         }
-        val roots = workspaceRoots()
+        val roots = canonicalWorkspaceRoots + workspaceRootPaths { disposed || project.isDisposed }
         if (changes.any { change ->
             val file = change.path
             (roots.any { root -> file.startsWith(root) && root.relativize(file).none { it.toString() in SourceFiles.excludedDirectories } } &&
@@ -219,12 +306,11 @@ class AnalysisService(private val project: Project) : Disposable {
     @Synchronized fun cancel() { stopSaves(); invalidate(); status = "Ready — cancelled"; refresh() }
     internal fun cliClient(app: CoreApplication, cancelled: () -> Boolean): CoreCliClient {
         val configured = settings().phpExecutable.trim()
-        val php = if (configured.isNotEmpty()) configured else ReadAction.compute<String, RuntimeException> {
+        val php = if (configured.isNotEmpty()) configured else readProjectModel(cancelled) {
             val interpreter = PhpProjectConfigurationFacade.getInstance(project).interpreter
             check(interpreter != null && !interpreter.isRemote) { "Configure a local PhpStorm PHP interpreter or explicit PHP executable in Settings > Sillbeam" }
-            interpreter.pathToPhpExecutable
+            checkNotNull(interpreter.pathToPhpExecutable) { "The configured PhpStorm PHP interpreter has no executable path" }
         }
-        check(php.isNotBlank() && Files.isExecutable(Path.of(php))) { "PHP interpreter is missing or not executable" }
         return CoreCliClient(php, app.root, settings().timeoutSeconds.coerceIn(1, 600), cancelled, ::trusted)
     }
     private fun invalidateTools() {
@@ -253,7 +339,7 @@ class AnalysisService(private val project: Project) : Disposable {
             synchronized(this) {
                 if (cancelled()) return
                 if (snapshots.publish(token, report, before.contents, elapsed, php, app, before.fingerprint, before.directories)) state(when {
-                    !report.complete -> "Analysis incomplete — available findings only"
+                    !report.hasCompleteEvidence -> "Analysis incomplete — available findings only"
                     report.valid -> "Architecture valid"
                     else -> "Architecture violations found"
                 } + " (${elapsed} ms)")

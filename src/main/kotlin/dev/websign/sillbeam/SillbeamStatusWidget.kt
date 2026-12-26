@@ -15,7 +15,7 @@ class SillbeamStatusWidgetFactory : StatusBarWidgetFactory {
     override fun createWidget(project: Project): StatusBarWidget = SillbeamStatusWidget(project)
     override fun canBeEnabledOn(statusBar: StatusBar) = true
 }
-class SillbeamStatusWidget(private val project: Project) : StatusBarWidget, StatusBarWidget.TextPresentation {
+class SillbeamStatusWidget(private val project: Project) : StatusBarWidgetAdapter(), StatusBarWidget.TextPresentation {
     companion object { const val ID = "Sillbeam.Status" }
     private var bar: StatusBar? = null
     init {
@@ -28,9 +28,7 @@ class SillbeamStatusWidget(private val project: Project) : StatusBarWidget, Stat
     override fun getText(): String {
         val analysis = project.getService(AnalysisService::class.java)
         val snapshot = analysis.snapshots.current
-        val label = if (snapshot?.report?.complete == true && snapshot.report.coreData?.errors?.any { it.code == "export.path_unavailable" } == true)
-            SillbeamBundle.message(if (snapshot.report.valid) "tools.status.last.valid" else "tools.status.last.violations")
-        else ArchitecturePresentation.from(if (snapshot == null) analysis.status else "", snapshot).title
+        val label = ArchitecturePresentation.from(if (snapshot == null) analysis.status else "", snapshot).title
         return "Sillbeam: $label"
     }
     override fun getTooltipText(): String {
