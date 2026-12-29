@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — release candidate
+
+- Link directly to the [Sillbeam for PhpStorm website](https://www.sillbeam.dev/en/phpstorm/) from the plugin metadata and use the canonical WWW host in the documentation.
+
 ## 0.1.2 — release candidate
 
 ### Fixes
